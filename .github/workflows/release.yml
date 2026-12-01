@@ -1,9 +1,12 @@
 name: Release
 
-# Push a tag like v4.1 to build the app and publish it on the Releases page.
+# Publishes the app on the Releases page. Either push a tag like v4.1, or press
+# "Run workflow" on this workflow in the Actions tab: it then uses versionName from
+# app/build.gradle.kts and creates the tag for you.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -28,7 +31,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
+          fi
           VER="${TAG#v}"
           cp app/build/outputs/apk/debug/app-debug.apk "NoteCard-$VER.apk"
           # Release notes: this version's section of CHANGELOG.md
@@ -38,4 +45,4 @@ jobs:
             on { print }
           ' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "NoteCard $VER" > notes.md
-          gh release create "$TAG" "NoteCard-$VER.apk" --title "NoteCard $VER" --notes-file notes.md
+          gh release create "$TAG" "NoteCard-$VER.apk" --title "NoteCard $VER" --notes-file notes.md --target "$GITHUB_SHA"

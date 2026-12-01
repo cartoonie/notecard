@@ -126,7 +126,7 @@ Requires Android 11 or newer and NFC (a fingerprint is optional).
 
 GitHub Actions builds every push to `main` and every pull request: it runs the unit tests, then builds the APK and uploads it as the `NoteCard-apk` artifact.
 
-To publish a release, bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section to [CHANGELOG.md](CHANGELOG.md), then push a tag:
+To publish a release, bump `versionCode` and `versionName` in `app/build.gradle.kts` and add a section to [CHANGELOG.md](CHANGELOG.md). Then either open **Actions → Release → Run workflow**, or push a tag:
 
 ```bash
 git tag v4.2
