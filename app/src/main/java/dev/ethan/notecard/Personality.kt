@@ -61,7 +61,9 @@ object Personality {
         C.Theme("Green eyes",       "#0b1411", "#070e0b", "#040806", "#11201a", "#1a3027", "#e6f4ec", "#9cbfae", "#5f8571", "#779c89", "#86efac", "#34d399"),
         C.Theme("Blue eyes",        "#0b1020", "#070b17", "#04060d", "#111a33", "#1b294d", "#e6eefc", "#9fb2d6", "#62759c", "#8094b9", "#7dd3fc", "#60a5fa"),
         C.Theme("Copper eyes",      "#17100b", "#100a07", "#090604", "#241811", "#36251a", "#f6ece4", "#c8ad98", "#8a6f5a", "#a78c77", "#fdba74", "#fb923c"),
-        C.Theme("Yellow and black", "#0a0a0a", "#050505", "#000000", "#171717", "#262626", "#f5f5f5", "#b3b3b3", "#737373", "#8e8e8e", "#facc15", "#fde047")
+        C.Theme("Yellow and black", "#0a0a0a", "#050505", "#000000", "#171717", "#262626", "#f5f5f5", "#b3b3b3", "#737373", "#8e8e8e", "#facc15", "#fde047"),
+        // Sleep Token vibes: warm black, bone-white text, antique gold, blood-red eyes
+        C.Theme("Worship",          "#0d0a09", "#080605", "#040302", "#17110e", "#251a14", "#efe6d8", "#b9a68c", "#6e5c4a", "#988670", "#d4a64a", "#d63a3a")
     )
 
     // ------------------------------------------------------------------ words

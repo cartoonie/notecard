@@ -12,6 +12,7 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 ### Added
 - The cat: glowing eyes in your theme's eye colour that blink, watch for your card, squint at a wrong password and smile when a save works. They appear on the home screen, the lock screen, the save panel, the empty notes list and the tutorial.
 - A little cat voice in messages ("Saved. Purr.").
+- A sixth theme, **Worship**: warm black, bone-white text, antique gold and blood-red cat eyes.
 - `Personality.kt`: one file with the colours, corners, fonts, cat settings and the app's words, editable on GitHub.
 - `docs/CODE_TOUR.md`: a plain-English guide to the code.
 

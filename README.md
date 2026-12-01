@@ -54,7 +54,7 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 **Look and feel**
 - A black cat whose glowing eyes blink, watch for your card, squint at a wrong password and smile when you save
 - Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
-- Five cat-eye themes (Amber, Green, Blue, Copper, Yellow and black), applied live
+- Six cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship), applied live
 - Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
 
 ### Plugins
@@ -127,7 +127,7 @@ Everything about NoteCard's personality lives in one file: [`Personality.kt`](ap
 - **Corners**: sharp and terminal-like, or round and soft
 - **Type**: monospace on or off, the `~/` prefix, the blinking cursor
 - **The cat**: eyes and blinking on or off
-- **Colours**: the five themes as hex colours
+- **Colours**: the six themes as hex colours
 - **Words**: nearly every message the app says
 
 Open it on GitHub, tap the pencil, change a value and commit. A new build starts by itself. New to the code? Read the [code tour](docs/CODE_TOUR.md).
