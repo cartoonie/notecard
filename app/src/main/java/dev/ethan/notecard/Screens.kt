@@ -55,11 +55,11 @@ internal val TEMPLATES = listOf(
 internal class Step(val icon: Int, val title: String, val body: String)
 
 internal val STEPS = listOf(
-    Step(R.drawable.ic_ear_mark, "Hold a card to your phone", "NoteCard listens for an NFC card. Tap one to read it or set it up."),
-    Step(R.drawable.ic_lock, "Pick a password", "A new card asks for a password. Everything on the card is encrypted with it. There is no recovery, so keep it safe."),
+    Step(R.drawable.ic_ear_mark, "Meet the cat", "It watches for NFC cards. Hold one to the back of your phone to read it or set it up."),
+    Step(R.drawable.ic_lock, "Pick a password", "A new card asks for a password, and everything on it is encrypted with that. Pick one you'll remember."),
     Step(R.drawable.ic_fingerprint, "Unlock with your fingerprint", "After your first unlock, turn on fingerprint unlock in Settings so you stop retyping the password."),
     Step(R.drawable.ic_pencil, "Write your way", "Tap + to insert tasks, headings and links. Press Enter to continue a list."),
-    Step(R.drawable.ic_nfc, "Save to the card", "Edits stay on your phone until you tap Save and touch the card again. The bar at the bottom shows unsaved changes.")
+    Step(R.drawable.ic_nfc, "Save to the card", "Edits stay on your phone until you tap Save and touch the card again. The bar at the bottom shows what isn't on the card yet.")
 )
 
 // ==================================================================== notes tab
@@ -103,9 +103,17 @@ private fun MainActivity.noCard() {
     stat("Saves", p.getInt("saves", 0), R.drawable.ic_check, "saves")
     stat("Streak", streak, R.drawable.ic_paw, "day streak")
     content.addView(r, lpm(0, 8))
-    content.addView(Rings(this, getDrawable(R.drawable.ic_ear_mark), 72), lin(-1, dp(160)).apply { setMargins(0, dp(24), 0, dp(16)) })
-    content.addView(tv("Hold a card to your phone", 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm())
-    content.addView(tv("NoteCard opens it automatically.", 14f, C.SUBTEXT).apply { gravity = Gravity.CENTER }, lpm(4, 20))
+    if (Personality.CAT_EYES) {
+        content.addView(CatEyes(this).apply { mood = CatEyes.WATCH }, lin(dp(240), dp(110)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(36), 0, dp(24))
+        })
+    } else {
+        content.addView(icon(R.drawable.ic_nfc, 64, C.GEM), lin(dp(64), dp(64)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(36), 0, dp(24))
+        })
+    }
+    content.addView(tv(Personality.Say.HOME_TITLE, 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD }, lpm())
+    content.addView(tv(Personality.Say.HOME_SUB, 14f, C.SUBTEXT).apply { gravity = Gravity.CENTER }, lpm(4, 20))
     if (nfcState != 0) {
         val b = row()
         b.background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
@@ -115,7 +123,7 @@ private fun MainActivity.noCard() {
             b.addView(tv("NFC is off", 15f, C.TEXT, medium = true), lin(0, -2, 1f))
             b.addView(Btn(this, "Open settings", Btn.QUIET, height = T.TOUCH).tap { openNfcSettings() })
         } else {
-            b.addView(tv("This phone has no NFC. NoteCard needs it to read cards.", 14f, C.TEXT), lin(0, -2, 1f).apply { setMargins(0, dp(8), 0, dp(8)) })
+            b.addView(tv(Personality.Say.NO_NFC, 14f, C.TEXT), lin(0, -2, 1f).apply { setMargins(0, dp(8), 0, dp(8)) })
         }
         content.addView(b, lpm())
     }
@@ -139,7 +147,7 @@ internal class StrengthMeter(ctx: Context) : LinearLayout(ctx) {
         word = ctx.tv("", 12f, C.TEXT_MUTED, bold = true)
         r.addView(word, LayoutParams(ctx.dp(56), -2).apply { setMargins(ctx.dp(6), 0, 0, 0) })
         addView(r)
-        tip = ctx.caption("Anyone can copy this card and guess offline. Try 3–4 random words.")
+        tip = ctx.caption(Personality.Say.WEAK_TIP)
         addView(tip, LayoutParams(-1, -2).apply { setMargins(0, ctx.dp(4), 0, 0) })
     }
 
@@ -149,7 +157,7 @@ internal class StrengthMeter(ctx: Context) : LinearLayout(ctx) {
         val (n, c, w) = when (s) {
             2 -> Triple(5, C.GREEN, "Strong")
             1 -> Triple(3, C.AMBER, "OK")
-            else -> Triple(1, C.RED, "Weak")
+            else -> Triple(1, C.AMBER, "Weak")
         }
         segs.forEachIndexed { i, v -> v.background = context.shape(if (i < n) c else C.SURFACE2, 2) }
         word.text = w
@@ -168,17 +176,18 @@ private fun Context.setMatch(t: TextView, a: String, b: String) {
     else { t.text = "Doesn't match"; t.setTextColor(C.RED) }
 }
 
-private fun Context.warnRow(t: String): View {
+/** A calm side note (info icon, quiet text). */
+private fun Context.noteRow(t: String): View {
     val r = row().apply { gravity = Gravity.TOP }
-    r.addView(icon(R.drawable.ic_warn, 16, C.AMBER), lin(dp(16), dp(16)).apply { setMargins(0, dp(1), dp(8), 0) })
-    r.addView(tv(t, 13f, C.AMBER), lin(0, -2, 1f))
+    r.addView(icon(R.drawable.ic_info, 16, C.TEXT_MUTED), lin(dp(16), dp(16)).apply { setMargins(0, dp(1), dp(8), 0) })
+    r.addView(tv(t, 13f, C.SUBTEXT), lin(0, -2, 1f))
     return r
 }
 
 private fun MainActivity.newCardForm() {
     val c = card(pad = T.S5)
-    c.addView(tv("Set up this card", 20f, C.TEXT, bold = true))
-    c.addView(tv("Everything is encrypted with your password before it's written.", 14f, C.SUBTEXT), lpm(4, 16))
+    c.addView(tv(Personality.Say.SETUP_TITLE, 20f, C.TEXT, bold = true).apply { typeface = HEAD })
+    c.addView(tv(Personality.Say.SETUP_SUB, 14f, C.SUBTEXT), lpm(4, 16))
     val pw = Field(this, "Password (8+ characters)", R.drawable.ic_key, secret = true)
     c.addView(pw, lpm())
     val meter = StrengthMeter(this)
@@ -187,7 +196,7 @@ private fun MainActivity.newCardForm() {
     c.addView(cf, lpm(12, 0))
     val match = matchLine()
     c.addView(match, lpm(6, 0))
-    c.addView(warnRow("No recovery. Forget it and the notes are gone for good."), lpm(14, 14))
+    c.addView(noteRow(Personality.Say.SETUP_NOTE), lpm(14, 14))
     val create = Btn(this, "Create card", Btn.PRIMARY, R.drawable.ic_lock)
     create.setOn(false)
     c.addView(create, lpm())
@@ -206,7 +215,7 @@ private fun MainActivity.newCardForm() {
         hideKeyboard()
         root.buzz(HapticFeedbackConstants.CONFIRM)
         render()
-        snack("Card ready. Add notes, then tap Save.")
+        snack(Personality.Say.CARD_READY)
     }
     pw.onChange { check() }
     cf.onChange { check() }
@@ -224,8 +233,14 @@ private fun MainActivity.newCardForm() {
 
 private fun MainActivity.lockedCard() {
     val c = card(pad = T.S5).apply { gravity = Gravity.CENTER_HORIZONTAL }
-    c.addView(icon(R.drawable.ic_lock, 48, C.AMBER), lin(dp(48), dp(48)))
-    c.addView(tv("This card is locked", 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm(12, 2))
+    if (Personality.CAT_EYES) {
+        val eyes = CatEyes(this).apply { mood = CatEyes.SLEEPY }
+        lockEyes = eyes
+        c.addView(eyes, lin(dp(160), dp(64)))
+    } else {
+        c.addView(icon(R.drawable.ic_lock, 48, C.AMBER), lin(dp(48), dp(48)))
+    }
+    c.addView(tv(Personality.Say.LOCKED_TITLE, 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD }, lpm(12, 2))
     val used = Vault.ndefSize(payload?.size ?: 0)
     val pct = used * 100 / maxOf(1, maxSize)
     c.addView(caption("$maxSize-byte card · $pct% full").apply { gravity = Gravity.CENTER }, lpm(0, 18))
@@ -241,7 +256,7 @@ private fun MainActivity.lockedCard() {
         c.addView(or, lpm(14, 14))
     }
     val f = Field(this, "Password", R.drawable.ic_key, secret = true)
-    val err = tv("Wrong password for this card", 13f, C.RED).apply { visibility = View.GONE }
+    val err = tv(Personality.Say.WRONG_PASSWORD, 13f, C.RED).apply { visibility = View.GONE }
     f.onDone = { tryOpen(f.value) }
     f.onChange { if (f.error) { f.error = false; err.visibility = View.GONE } }
     c.addView(f, lpm())
@@ -278,9 +293,10 @@ private fun MainActivity.notesList() {
     val rest = shownNotes.filter { it !in pinned }
     if (notes.isEmpty()) {
         val e = col().apply { gravity = Gravity.CENTER_HORIZONTAL }
-        e.addView(icon(R.drawable.ic_cat, 64, C.MUTED), lin(dp(64), dp(64)))
-        e.addView(tv("No notes yet", 17f, C.TEXT, bold = true), lpm(14, 4).apply { width = -2 })
-        e.addView(tv("Tap + to write your first one.", 14f, C.SUBTEXT), lpm(0, 0).apply { width = -2 })
+        if (Personality.CAT_EYES) e.addView(CatEyes(this), lin(dp(140), dp(60)))
+        else e.addView(icon(R.drawable.ic_cat, 64, C.MUTED), lin(dp(64), dp(64)))
+        e.addView(tv(Personality.Say.EMPTY_TITLE, 17f, C.TEXT, bold = true).apply { typeface = HEAD }, lpm(14, 4).apply { width = -2 })
+        e.addView(tv(Personality.Say.EMPTY_SUB, 14f, C.SUBTEXT), lpm(0, 0).apply { width = -2 })
         content.addView(e, lpm(40, 24))
     }
     if (pinned.isNotEmpty()) {
@@ -328,7 +344,8 @@ private fun MainActivity.noteCard(n: Note): View {
     val b = card()
     b.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
     val top = row()
-    top.addView(tv(n.title, T.CARD_TITLE_SP, C.TEXT, medium = true).apply {
+    top.addView(tv(n.title, if (Personality.MONO) 16f else T.CARD_TITLE_SP, C.TEXT, medium = true).apply {
+        if (Personality.MONO) typeface = MONO_BOLD
         maxLines = 1; ellipsize = TextUtils.TruncateAt.END
     }, lin(0, -2, 1f))
     val burn = isBurn(n)
@@ -376,7 +393,7 @@ internal fun MainActivity.noteActions(n: Note) {
         val r = row()
         r.minimumHeight = dp(56)
         r.setPadding(dp(4), 0, dp(4), 0)
-        r.background = ripple(null, 12)
+        r.background = ripple(null, T.R_SMALL)
         r.addView(icon(ic, 22, if (color == C.TEXT) C.GEM else color), lin(dp(22), dp(22)).apply { setMargins(dp(4), 0, dp(16), 0) })
         r.addView(tv(t, T.BODY_SP, color), lin(0, -2, 1f))
         if (trailing != null) r.addView(trailing)
@@ -429,7 +446,7 @@ private fun MainActivity.confirmDelete(n: Note) {
             screen = MainActivity.Screen.TAB
         }
         render()
-        snack("Note deleted")
+        snack(Personality.Say.DELETED)
     }, 0, 8)
     s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
     s.show()
@@ -443,7 +460,7 @@ internal fun MainActivity.newNote() {
     TEMPLATES.forEachIndexed { i, (name, text) ->
         val r = row()
         r.minimumHeight = dp(56)
-        r.background = ripple(null, 12)
+        r.background = ripple(null, T.R_SMALL)
         r.setPadding(dp(4), 0, dp(4), 0)
         r.addView(icon(icons[i % icons.size], 22, C.GEM), lin(dp(22), dp(22)).apply { setMargins(dp(4), 0, dp(16), 0) })
         r.addView(tv(name, T.BODY_SP, C.TEXT), lin(0, -2, 1f))
@@ -571,7 +588,7 @@ private fun MainActivity.pluginRow(p: Plugin, onCard: Boolean): View {
     val r = row()
     r.setPadding(dp(16), dp(14), dp(12), dp(14))
     r.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
-    val tile = FrameLayout(this).apply { background = shape(C.SURFACE2, 12) }
+    val tile = FrameLayout(this).apply { background = shape(C.SURFACE2, T.R_SMALL) }
     tile.addView(icon(p.icon, 22, C.GEM), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
     r.addView(tile, lin(dp(40), dp(40)).apply { setMargins(0, 0, dp(14), 0) })
     val c = col()
@@ -702,7 +719,7 @@ internal fun MainActivity.settingsTab() {
     group("Help") {
         chevronItem(R.drawable.ic_help, "Replay tutorial") { tutStep = 0; tutDir = 0; screen = MainActivity.Screen.TUTORIAL; render() }
     }
-    content.addView(caption("NoteCard 4.1 · notes live only on your card").apply { gravity = Gravity.CENTER }, lpm(4, 8))
+    content.addView(caption(Personality.Say.FOOTER).apply { gravity = Gravity.CENTER; typeface = Typeface.MONOSPACE }, lpm(4, 8))
 }
 
 private fun MainActivity.themeSheet() {
@@ -712,7 +729,7 @@ private fun MainActivity.themeSheet() {
     C.THEMES.forEachIndexed { i, t ->
         val r = row()
         r.minimumHeight = dp(64)
-        r.background = ripple(null, 12)
+        r.background = ripple(null, T.R_SMALL)
         r.setPadding(dp(4), 0, dp(8), 0)
         val tile = FrameLayout(this).apply { background = shape(Color.parseColor(t.bg), 12, C.HAIRLINE, 1) }
         val dots = row().apply { gravity = Gravity.CENTER }
@@ -745,8 +762,7 @@ private fun MainActivity.changePasswordSheet() {
     s.add(cur); s.add(curErr, 6, 0)
     s.add(nw, 12, 0); s.add(meter, 8, 0)
     s.add(cf, 12, 0); s.add(match, 6, 0)
-    s.add(warnRow("No recovery. Forget it and the notes are gone for good."), 14, 14)
-    s.add(go, 0, 8)
+    s.add(go, 20, 8)
     s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
     fun valid() = cur.value.isNotEmpty() && nw.value.length >= 8 && nw.value == cf.value
     fun check() { meter.update(nw.value); setMatch(match, nw.value, cf.value); go.setOn(valid()) }
@@ -764,7 +780,7 @@ private fun MainActivity.changePasswordSheet() {
         s.dismiss()
         hideKeyboard()
         render()
-        snack("New password set. Save to card to apply it.")
+        snack(Personality.Say.PASSWORD_SET)
     }
     cur.onChange { if (cur.error) { cur.error = false; curErr.visibility = View.GONE }; check() }
     nw.onChange { check() }
@@ -780,10 +796,10 @@ internal fun MainActivity.wipeSheet() {
     val s = newSheet()
     val head = row()
     head.addView(icon(R.drawable.ic_trash, 24, C.RED), lin(dp(24), dp(24)).apply { setMargins(0, 0, dp(10), 0) })
-    head.addView(tv("Wipe a card?", 20f, C.RED, bold = true))
+    head.addView(tv(Personality.Say.WIPE_TITLE, 20f, C.RED, bold = true).apply { typeface = HEAD })
     s.add(head)
-    s.add(tv("Erases everything on the card you tap next. This can't be undone.", 14f, C.SUBTEXT), 6, 0)
-    if (hasUnsaved()) s.add(warnRow("Your unsaved changes here will be lost too."), 10, 0)
+    s.add(tv(Personality.Say.WIPE_SUB, 14f, C.SUBTEXT), 6, 0)
+    if (hasUnsaved()) s.add(noteRow("Changes that aren't on a card yet will be dropped too."), 10, 0)
     s.add(HoldButton(this, "Hold to wipe") { s.dismiss(); main.post { startWipe() } }, 20, 8)
     s.add(caption("Hold the button for about a second.").apply { gravity = Gravity.CENTER }, 0, 8)
     s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
@@ -796,13 +812,17 @@ internal fun MainActivity.tutorial() {
     val step = STEPS[tutStep]
     val c = col().apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(4), dp(40), dp(4), dp(16)) }
     if (tutStep == 0) {
-        c.addView(Rings(this, getDrawable(R.drawable.ic_ear_mark), 80), lin(-1, dp(200)))
+        if (Personality.CAT_EYES) {
+            c.addView(CatEyes(this).apply { mood = CatEyes.WATCH }, lin(dp(260), dp(120)).apply { setMargins(0, dp(40), 0, dp(40)) })
+        } else {
+            c.addView(icon(R.drawable.ic_ear_mark, 120, null), lin(dp(120), dp(120)).apply { setMargins(0, dp(40), 0, dp(40)) })
+        }
     } else {
         val circ = FrameLayout(this).apply { background = oval(C.SURFACE) }
         circ.addView(icon(step.icon, 96, C.GEM), FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
         c.addView(circ, lin(dp(160), dp(160)).apply { setMargins(0, dp(20), 0, dp(20)) })
     }
-    c.addView(tv(step.title, 26f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm(24, 10))
+    c.addView(tv(step.title, 24f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD }, lpm(24, 10))
     c.addView(tv(step.body, 16f, C.SUBTEXT).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.2f) }, lpm())
     val dots = row().apply { gravity = Gravity.CENTER }
     STEPS.indices.forEach { i ->
@@ -895,7 +915,7 @@ internal fun MainActivity.cardsScreen() {
         gravity = Gravity.CENTER
         minimumHeight = dp(240)
         setPadding(dp(24), dp(28), dp(24), dp(28))
-        background = shape(C.SURFACE, 28, C.HAIRLINE, 1)
+        background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
         cameraDistance = 8000 * resources.displayMetrics.density
     }
     fc.addView(tv(q, 22f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm())
@@ -1006,7 +1026,7 @@ private fun MainActivity.fillBoard(n: Note, r: LinearLayout) {
             val item = row()
             item.setPadding(dp(12), dp(12), dp(12), dp(12))
             item.minimumHeight = dp(T.TOUCH)
-            item.background = ripple(shape(C.SURFACE2, 14), 14)
+            item.background = ripple(shape(C.SURFACE2, T.R_SMALL), T.R_SMALL)
             if (lastCol) item.addView(icon(R.drawable.ic_check, 16, C.GREEN), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(8), 0) })
             item.addView(tv(label.ifBlank { "(empty)" }, 15f, C.TEXT), lin(0, -2, 1f))
             item.asButton("${label.ifBlank { "Empty item" }}, in ${c.title}")
@@ -1023,7 +1043,7 @@ private fun MainActivity.fillBoard(n: Note, r: LinearLayout) {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(T.TOUCH)
             setPadding(dp(8), 0, dp(8), 0)
-            background = ripple(null, 12)
+            background = ripple(null, T.R_SMALL)
             asButton("Add to ${c.title}")
             onTap { addItemSheet(n, ci, c.title) { fillBoard(n, r) } }
         }

@@ -6,12 +6,12 @@
   <a href="https://github.com/cartoonie/notecard/actions/workflows/build.yml"><img src="https://github.com/cartoonie/notecard/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <img src="https://img.shields.io/badge/Android-11%2B-8bd5a0" alt="Android 11+">
   <img src="https://img.shields.io/badge/Kotlin-1.9.22-a78bfa" alt="Kotlin 1.9.22">
-  <img src="https://img.shields.io/badge/version-4.1-f5b942" alt="Version 4.1">
+  <img src="https://img.shields.io/badge/version-4.2-f5b942" alt="Version 4.2">
 </p>
 
 **NoteCard** keeps your private notes on an NFC card, not on your phone. Tap the card, unlock it with your fingerprint or password, edit, then tap Save and touch the card again. Everything is encrypted before it's written, and there's no cloud, no account and no network access.
 
-Black cat meets Obsidian: near-black surfaces, a gem accent, cat-eye highlights, and Markdown that formats itself as you type.
+Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a pair of glowing cat eyes that watch for your card, and Markdown that formats itself as you type.
 
 <p align="center">
   <a href="https://github.com/cartoonie/notecard/releases/latest"><b>⬇ Download the latest APK</b></a>
@@ -19,6 +19,8 @@ Black cat meets Obsidian: near-black surfaces, a gem accent, cat-eye highlights,
   <a href="CHANGELOG.md">What's new</a>
   &nbsp;·&nbsp;
   <a href="docs/TESTING.md">Testing</a>
+  &nbsp;·&nbsp;
+  <a href="docs/CODE_TOUR.md">Code tour</a>
 </p>
 
 ---
@@ -29,6 +31,7 @@ Black cat meets Obsidian: near-black surfaces, a gem accent, cat-eye highlights,
 - [How it works](#how-it-works)
 - [Security](#security)
 - [Supported cards](#supported-cards)
+- [Make it yours](#make-it-yours)
 - [Install](#install)
 - [Build from source](#build-from-source)
 - [Project layout](#project-layout)
@@ -49,6 +52,8 @@ Black cat meets Obsidian: near-black surfaces, a gem accent, cat-eye highlights,
 - Wipe a card (hold to confirm) if you forget the password
 
 **Look and feel**
+- A black cat whose glowing eyes blink, watch for your card, squint at a wrong password and smile when you save
+- Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
 - Five cat-eye themes (Amber, Green, Blue, Copper, Yellow and black), applied live
 - Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
 
@@ -115,6 +120,18 @@ Any card Android can read and write as NDEF. NoteCard reads each card's capacity
 
 Don't write to a live hotel or access key card; it can stop it opening doors.
 
+## Make it yours
+
+Everything about NoteCard's personality lives in one file: [`Personality.kt`](app/src/main/java/dev/ethan/notecard/Personality.kt).
+
+- **Corners**: sharp and terminal-like, or round and soft
+- **Type**: monospace on or off, the `~/` prefix, the blinking cursor
+- **The cat**: eyes and blinking on or off
+- **Colours**: the five themes as hex colours
+- **Words**: nearly every message the app says
+
+Open it on GitHub, tap the pencil, change a value and commit. A new build starts by itself. New to the code? Read the [code tour](docs/CODE_TOUR.md).
+
 ## Install
 
 Requires Android 11 or newer and NFC (a fingerprint is optional).
@@ -145,10 +162,11 @@ gradle testDebugUnitTest assembleDebug
 
 ```
 app/src/main/java/dev/ethan/notecard/
+  Personality.kt    look, cat, colours and words: start here
   MainActivity.kt   state, lifecycle, NFC, unlock, save and wipe flow
   Screens.kt        Notes, Search, Plugins, Settings, tutorial, flashcards, kanban
   Editor.kt         note editor, list continuation, Insert sheet
-  Ui.kt             shared components: Sheet, Snack, Field, Btn, Pill, Rings
+  Ui.kt             shared components: Sheet, Snack, Field, Btn, Pill, CatEyes
   Theme.kt          cat-eye colours and design tokens
   Model.kt          notes, tags, links, previews, card item format    (pure Kotlin)
   Features.kt       flashcards, kanban, passwords, list helpers       (pure Kotlin)
@@ -157,7 +175,7 @@ app/src/main/java/dev/ethan/notecard/
   Live.kt           live Markdown preview spans
   LiveEdit.kt       the editor view
 app/src/test/java/dev/ethan/notecard/   JVM unit tests
-docs/                                    banner and testing guide
+docs/                                    banner, testing guide, code tour
 ```
 
 ## License

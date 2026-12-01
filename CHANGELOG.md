@@ -2,6 +2,19 @@
 
 All notable changes to NoteCard. Versions match `versionName` in `app/build.gradle.kts`.
 
+## [4.2] - 2026-12-01
+
+### Changed
+- A terminal-style look: sharper corners, monospace titles, labels, tags and buttons, `~/` before screen titles and a slowly blinking cursor.
+- A calmer app: no pulsing dot, softer colours for changes that aren't saved yet ("Not on the card yet"), the "no password reset" note only at setup, and relaxed wording throughout.
+- Weak passwords show amber, not red. Red is kept for real danger (wiping, deleting, errors).
+
+### Added
+- The cat: glowing eyes in your theme's eye colour that blink, watch for your card, squint at a wrong password and smile when a save works. They appear on the home screen, the lock screen, the save panel, the empty notes list and the tutorial.
+- A little cat voice in messages ("Saved. Purr.").
+- `Personality.kt`: one file with the colours, corners, fonts, cat settings and the app's words, editable on GitHub.
+- `docs/CODE_TOUR.md`: a plain-English guide to the code.
+
 ## [4.1] - 2026-12-01
 
 ### Fixed

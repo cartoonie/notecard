@@ -12,6 +12,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -51,6 +53,11 @@ fun Context.dp(n: Int): Int = Math.round(n * resources.displayMetrics.density)
 fun Context.dpf(n: Float): Float = n * resources.displayMetrics.density
 
 val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+val MONO_BOLD: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+
+/** Titles, labels, tags and buttons: monospace when Personality.MONO is on. */
+val HEAD: Typeface get() = if (Personality.MONO) MONO_BOLD else Typeface.DEFAULT_BOLD
+val TAG_FONT: Typeface get() = if (Personality.MONO) Typeface.MONOSPACE else MEDIUM
 
 fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0) = GradientDrawable().apply {
     setColor(color)
@@ -131,11 +138,15 @@ fun Context.tv(
 
 /** Section label: 12sp, bold, ALL CAPS, letter-spacing 0.08, TEXT_MUTED. */
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
-    letterSpacing = 0.08f
+    typeface = HEAD
+    letterSpacing = if (Personality.MONO) 0.04f else 0.08f
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
-fun Context.screenTitle(t: String) =tv(t, T.TITLE_SP, C.TEXT, bold = true).apply { letterSpacing = -0.01f }
+fun Context.screenTitle(t: String) = tv(Personality.TITLE_PREFIX + t, if (Personality.MONO) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
+    typeface = HEAD
+    letterSpacing = if (Personality.MONO) -0.02f else -0.01f
+}
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)
 
@@ -193,7 +204,7 @@ fun Context.pill(
     if (iconRes != 0) {
         r.addView(icon(iconRes, 13, color), lin(dp(13), dp(13)).apply { setMargins(0, 0, dp(5), 0) })
     }
-    r.addView(tv(t, 12f, color, medium = true))
+    r.addView(tv(t, 12f, color).apply { typeface = TAG_FONT })
     return r
 }
 
@@ -201,7 +212,7 @@ fun Context.pill(
 fun Context.chip(t: String, selected: Boolean = false, onClick: () -> Unit) = TextView(this).apply {
     text = t
     textSize = 13f
-    typeface = MEDIUM
+    typeface = TAG_FONT
     setTextColor(if (selected) C.CRUST else C.GEM)
     gravity = Gravity.CENTER
     minHeight = dp(T.TOUCH)
@@ -279,7 +290,8 @@ class Btn(ctx: Context, label: String, style: Int = PRIMARY, iconRes: Int = 0, h
         glyph = if (iconRes != 0) ctx.icon(iconRes, 20, fg).also {
             addView(it, lin(ctx.dp(20), ctx.dp(20)).apply { setMargins(0, 0, ctx.dp(8), 0) })
         } else null
-        text = ctx.tv(label, T.BODY_SP, fg, bold = true).apply {
+        text = ctx.tv(label, if (Personality.MONO) 15f else T.BODY_SP, fg, bold = true).apply {
+            typeface = HEAD
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
@@ -316,7 +328,7 @@ class HoldButton(ctx: Context, label: String, private val ms: Long = 1200, priva
         fill.pivotX = 0f
         fill.scaleX = 0f
         addView(fill, LayoutParams(-1, -1))
-        addView(ctx.tv(label, T.BODY_SP, C.TEXT, bold = true).apply { gravity = Gravity.CENTER },
+        addView(ctx.tv(label, T.BODY_SP, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD },
             LayoutParams(-1, -1).apply { gravity = Gravity.CENTER })
         asButton("$label. Hold to confirm")
     }
@@ -583,7 +595,7 @@ class Snack(private val host: FrameLayout) {
         view?.let { host.removeView(it) }
         host.removeCallbacks(hide)
         val r = ctx.row()
-        r.background = ctx.shape(C.SURFACE2, 24)
+        r.background = ctx.shape(C.SURFACE2, T.R_CARD)
         r.clipToOutline = true
         r.minimumHeight = ctx.dp(48)
         if (error) r.addView(View(ctx).apply { setBackgroundColor(C.RED) }, lin(ctx.dp(4), -1))
@@ -594,7 +606,7 @@ class Snack(private val host: FrameLayout) {
                 gravity = Gravity.CENTER
                 minHeight = ctx.dp(T.TOUCH)
                 setPadding(ctx.dp(14), 0, ctx.dp(18), 0)
-                background = ctx.ripple(null, 24)
+                background = ctx.ripple(null, T.R_CARD)
                 asButton()
                 onTap { hide(); onAction() }
             }, lin(-2, -1))
@@ -621,58 +633,6 @@ class Snack(private val host: FrameLayout) {
 }
 
 // =================================================================== custom views
-
-/** The cat logo (or any icon) with three expanding, fading AMBER rings. 1.6 s loop. */
-class Rings(ctx: Context, private var center: Drawable?, private val centerDp: Int) : View(ctx) {
-    var speed = 1f
-    var paused = false
-    var color = C.AMBER
-    private var phase = 0f
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = ctx.dpf(2f) }
-    private var anim: TimeAnimator? = null
-
-    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-
-    fun setCenter(d: Drawable?) { center = d; invalidate() }
-
-    /** Animate only while attached and actually shown, so hidden rings cost nothing. */
-    private fun sync() {
-        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
-            if (anim == null) anim = TimeAnimator().apply {
-                setTimeListener { _, _, dt ->
-                    if (!paused) phase = (phase + dt * speed / 1600f) % 1f
-                    invalidate()
-                }
-                start()
-            }
-        } else {
-            anim?.cancel(); anim = null
-        }
-    }
-
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
-    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
-    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
-    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
-
-    override fun onDraw(canvas: Canvas) {
-        val cx = width / 2f
-        val cy = height / 2f
-        val maxR = minOf(width, height) / 2f - p.strokeWidth
-        val r0 = context.dpf(centerDp / 2f) * 1.05f
-        for (i in 0 until 3) {
-            val t = (phase + i / 3f) % 1f
-            p.color = color
-            p.alpha = ((1f - t) * (if (paused) 90 else 170)).toInt()
-            canvas.drawCircle(cx, cy, r0 + (maxR - r0) * t, p)
-        }
-        center?.let { d ->
-            val h = context.dp(centerDp) / 2
-            d.setBounds((cx - h).toInt(), (cy - h).toInt(), (cx + h).toInt(), (cy + h).toInt())
-            d.draw(canvas)
-        }
-    }
-}
 
 /** Small rotating arc. */
 class Spinner(ctx: Context, var color: Int) : View(ctx) {
@@ -795,22 +755,126 @@ class ScoreRing(ctx: Context, private val got: Int, private val total: Int) : Vi
     }
 }
 
-/** An AMBER dot that pulses (alpha 0.4 <-> 1, 1.2 s). */
-class PulseDot(ctx: Context, color: Int) : View(ctx) {
-    private var anim: ObjectAnimator? = null
+/** A small still dot (unsaved markers, status). */
+fun Context.dot(color: Int, size: Int = 8) = View(this).apply {
+    background = oval(color)
+    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
+}
+
+/** A terminal-style block cursor that blinks slowly while shown. */
+class BlinkCursor(ctx: Context) : View(ctx) {
+    private var on = true
+    private val tick = object : Runnable {
+        override fun run() {
+            on = !on
+            alpha = if (on) 1f else 0f
+            postDelayed(this, 700)
+        }
+    }
 
     init {
-        background = ctx.oval(color)
+        background = ctx.shape(C.GEM, 1)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    /** Pulse only while shown: the unsaved bar keeps this dot attached while it's hidden. */
+    private fun sync() {
+        removeCallbacks(tick)
+        on = true
+        alpha = 1f
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) postDelayed(tick, 700)
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+}
+
+/**
+ * The black cat: two glowing eyes in the current theme's eye colour, with slit pupils that drift,
+ * blink now and then, widen when watching for a card, squint at a wrong password and smile (^ ^)
+ * when something works.
+ */
+class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
+    companion object {
+        const val IDLE = 0
+        const val WATCH = 1
+        const val HAPPY = 2
+        const val SQUINT = 3
+        const val SLEEPY = 4
+    }
+
+    var mood = IDLE
+        set(v) { field = v; invalidate() }
+    var color = color
+        set(v) { field = v; prepare(); invalidate() }
+
+    private var t = 0f
+    private var blinkAt = 2f
+    private var blinkStart = -1f
+    private var anim: TimeAnimator? = null
+    private val rnd = java.util.Random()
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pupil = Paint(Paint.ANTI_ALIAS_FLAG).apply { setColor(Color.parseColor("#07050c")) }
+    private val shine = Paint(Paint.ANTI_ALIAS_FLAG).apply { setColor(Color.WHITE); alpha = 170 }
+    private val smile = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val lens = Path()
+    private var ew = 0f
+    private var eh = 0f
+    private val cxs = FloatArray(2)
+    private var cy = 0f
+    private val glows = arrayOfNulls<Shader>(2)
+    private val fills = arrayOfNulls<Shader>(2)
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    /** Show a mood for a moment, then go back. */
+    fun flash(m: Int, ms: Long) {
+        val prev = mood
+        mood = m
+        postDelayed({ if (mood == m) mood = prev }, ms)
+    }
+
+    private fun mix(a: Int, b: Int, f: Float): Int {
+        fun ch(x: Int, y: Int) = (x + (y - x) * f).toInt().coerceIn(0, 255)
+        return Color.rgb(ch(Color.red(a), Color.red(b)), ch(Color.green(a), Color.green(b)), ch(Color.blue(a), Color.blue(b)))
+    }
+
+    private fun prepare() {
+        if (width == 0 || height == 0) return
+        ew = width * 0.36f
+        eh = minOf(height * 0.66f, ew * 0.62f)
+        cy = height / 2f
+        cxs[0] = width * 0.28f
+        cxs[1] = width * 0.72f
+        for (i in 0..1) {
+            val cx = cxs[i]
+            glows[i] = RadialGradient(cx, cy, ew * 0.95f,
+                intArrayOf(C.alpha(color, 0.30f), C.alpha(color, 0f)), null, Shader.TileMode.CLAMP)
+            fills[i] = RadialGradient(cx, cy - eh * 0.1f, ew * 0.58f,
+                intArrayOf(mix(color, Color.WHITE, 0.35f), color, mix(color, Color.BLACK, 0.35f)),
+                floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); prepare() }
+
     private fun sync() {
         if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
-            if (anim == null) anim = ObjectAnimator.ofFloat(this, View.ALPHA, 1f, 0.4f).apply {
-                duration = 600
-                repeatCount = ValueAnimator.INFINITE
-                repeatMode = ValueAnimator.REVERSE
+            if (anim == null) anim = TimeAnimator().apply {
+                setTimeListener { _, _, dt ->
+                    t += dt / 1000f
+                    if (Personality.CAT_BLINKS && (mood == IDLE || mood == WATCH)) {
+                        if (blinkStart < 0f && t >= blinkAt) blinkStart = t
+                        if (blinkStart >= 0f && t - blinkStart > 0.18f) {
+                            blinkStart = -1f
+                            blinkAt = t + 2.5f + rnd.nextFloat() * 4f
+                        }
+                    }
+                    invalidate()
+                }
                 start()
             }
         } else {
@@ -822,4 +886,48 @@ class PulseDot(ctx: Context, color: Int) : View(ctx) {
     override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
     override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
     override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    private fun openness(): Float {
+        val base = when (mood) { SQUINT -> 0.42f; SLEEPY -> 0.32f; else -> 1f }
+        if (blinkStart < 0f) return base
+        val p = ((t - blinkStart) / 0.18f).coerceIn(0f, 1f)
+        val closed = if (p < 0.5f) p * 2f else (1f - p) * 2f
+        return base * (1f - 0.92f * closed)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (ew == 0f) prepare()
+        if (ew == 0f) return
+        val open = openness()
+        for (i in 0..1) {
+            val cx = cxs[i]
+            glow.shader = glows[i]
+            canvas.drawCircle(cx, cy, ew * 0.95f, glow)
+            if (mood == HAPPY) {
+                smile.color = color
+                smile.strokeWidth = eh * 0.2f
+                lens.reset()
+                lens.moveTo(cx - ew * 0.38f, cy + eh * 0.18f)
+                lens.quadTo(cx, cy - eh * 0.6f, cx + ew * 0.38f, cy + eh * 0.18f)
+                canvas.drawPath(lens, smile)
+                continue
+            }
+            val hh = eh / 2f * open
+            lens.reset()
+            lens.moveTo(cx - ew / 2f, cy)
+            lens.quadTo(cx, cy - hh * 2f, cx + ew / 2f, cy)
+            lens.quadTo(cx, cy + hh * 2f, cx - ew / 2f, cy)
+            lens.close()
+            fill.shader = fills[i]
+            canvas.drawPath(lens, fill)
+            canvas.save()
+            canvas.clipPath(lens)
+            val pw = ew * when (mood) { WATCH -> 0.30f; SQUINT -> 0.07f; SLEEPY -> 0.10f; else -> 0.13f }
+            val ph = eh * 0.95f
+            val dx = if (mood == WATCH) 0f else (Math.sin(t * 0.5).toFloat() * ew * 0.10f)
+            canvas.drawOval(cx + dx - pw / 2f, cy - ph / 2f, cx + dx + pw / 2f, cy + ph / 2f, pupil)
+            canvas.drawCircle(cx + dx - ew * 0.14f, cy - eh * 0.18f, ew * 0.05f, shine)
+            canvas.restore()
+        }
+    }
 }

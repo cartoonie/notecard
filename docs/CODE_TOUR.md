@@ -1,0 +1,70 @@
+# Code tour
+
+A plain-English walk through NoteCard's code, so you can find your way around and change things yourself. All the app's code is in `app/src/main/java/dev/ethan/notecard/`.
+
+## The big picture
+
+NoteCard is one screen (an Android `Activity`) that redraws itself whenever something changes. There are no layout XML files: every button, card and bar is built in Kotlin code. That sounds like a lot, but it means everything about a screen lives in one function you can read top to bottom.
+
+The flow is always the same:
+
+1. Something happens (you tap a card, type, press a button).
+2. The code changes some **state**: a variable like `cardState` or the `notes` list.
+3. It calls **`render()`**, which clears the screen and builds it again from that state.
+
+If you understand that loop, you understand the app.
+
+## Start here: `Personality.kt`
+
+The file to open first. It holds everything about how NoteCard looks and talks:
+
+- **Corners**: how round or sharp cards, buttons and panels are.
+- **Type**: monospace on or off, the `~/` before titles, and the blinking cursor.
+- **The cat**: eyes on or off, and blinking on or off.
+- **Colour themes**: all five cat-eye themes, as hex colours.
+- **Words**: almost every message the app shows, in `Personality.Say`.
+
+You can edit it right on GitHub (open the file, tap the pencil). Committing starts a new build by itself.
+
+## The files, from "what you see" to "what's underneath"
+
+| File | What it does | You'd edit it to… |
+|------|--------------|-------------------|
+| `Personality.kt` | Look, cat and words | Change colours, corners, wording |
+| `Screens.kt` | The Notes, Search, Plugins and Settings tabs, the tutorial, flashcards and the kanban board. Each screen is one function, e.g. `notesTab()`, `settingsTab()`. | Move things around on a screen, add a setting |
+| `Editor.kt` | The note editor, its bottom bar, the Insert panel, and what Enter and Backspace do in lists | Add an Insert tile, change editor behaviour |
+| `Ui.kt` | The building blocks: buttons (`Btn`), text boxes (`Field`), panels that slide up (`Sheet`), the bottom messages (`Snack`), pills, chips, switches, and the cat eyes (`CatEyes`) | Change how every button or panel looks at once |
+| `MainActivity.kt` | The brain: holds the state, reads and writes cards over NFC, unlocks, saves, wipes, and decides which screen to show in `render()` | Change how saving or unlocking works |
+| `Theme.kt` | Turns the chosen theme into colour values (`C.BG`, `C.GEM`…) and sizes (`T.SIDE`…) | Rarely; use `Personality.kt` instead |
+| `Live.kt` | The live Markdown preview: hides `**`, draws checkboxes and bullets, colours tags and links | Add a new Markdown style |
+| `LiveEdit.kt` | The text box itself: what happens when you tap a checkbox or a link | Change tap behaviour |
+| `Model.kt` | What a note is, how titles, tags and links are found, and how notes are packed for the card | Rarely |
+| `Features.kt` | Small helpers: flashcards, kanban moves, password generator, list continuation | Tweak a plugin's logic |
+| `Vault.kt` | The encryption. Turns notes into scrambled bytes and back | Almost never; tests guard it |
+| `PassVault.kt` | Stores the password for fingerprint unlock in Android's secure Keystore | Almost never |
+
+## Following one action: tapping Save
+
+A good way to learn the code is to follow one thing all the way through:
+
+1. The **Save** button in the bottom bar is built in `buildUnsavedBar()` (MainActivity). Tapping it calls `trySave()`.
+2. `startSave()` copies your notes, shows the save panel (`showSaveSheet`), and hands the slow encryption to a background thread called `worker`, so the screen never freezes.
+3. When encryption finishes, the panel switches to "Hold your card to the phone" (`setSaveState(WAITING)`), and the cat's eyes widen.
+4. You tap the card. Android calls `onTagDiscovered()`, which goes to `writeTag()`. That function only talks to the card; it never touches the screen.
+5. The result comes back to `onWriteDone()`, which marks everything as saved, plays the success buzz, and shows the happy cat.
+
+## Small things that are good to know
+
+- **`dp(16)`** means 16 "density pixels", a size that looks the same on every phone.
+- **`C.SOMETHING`** is a colour from the current theme, e.g. `C.GEM` (accent) or `C.AMBER` (cat-eye colour).
+- **`snack("…")`** shows a short message at the bottom of the screen.
+- **`newSheet()`** makes a panel that slides up from the bottom. Add things with `s.add(view)`, then `s.show()`.
+- **`has('t')`** checks whether a plugin is on (letters are listed at the top of `Screens.kt`).
+- Files marked "pure Kotlin" (`Model.kt`, `Features.kt`, `Vault.kt`) don't use Android at all, which is why the unit tests in `app/src/test/` can check them on GitHub without a phone.
+
+## Making a change safely
+
+1. Make the edit on GitHub (or tell Claude what you want).
+2. Commit. The **Build** workflow runs the tests and builds the app.
+3. A green check means it built. A red ✕ means something broke; open the run to see the line it complained about.
+4. Install the APK from the run's **Artifacts** and try it.

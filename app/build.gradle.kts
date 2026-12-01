@@ -11,8 +11,8 @@ android {
         applicationId = "dev.ethan.notecard"
         minSdk = 30
         targetSdk = 34
-        versionCode = 2
-        versionName = "4.1"
+        versionCode = 3
+        versionName = "4.2"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -28,14 +28,14 @@
     <path fill="none" stroke="#F5B942" stroke-opacity="0.65" stroke-width="4" stroke-linecap="round" d="M84.9 42.4A23.2 23.2 0 0 1 84.9 65.6"/>
     <path fill="none" stroke="#F5B942" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round" d="M93.2 37.6A32.8 32.8 0 0 1 93.2 70.4"/>
   </g>
-  <text x="520" y="190" fill="#ece8f8" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="88" font-weight="700" letter-spacing="-1.5">NoteCard</text>
+  <text x="520" y="186" fill="#ece8f8" font-family="JetBrains Mono, Fira Code, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="76" font-weight="700" letter-spacing="-2"><tspan fill="#a79fc4">~/</tspan>notecard<tspan fill="#a78bfa">▌</tspan></text>
   <text x="524" y="248" fill="#a79fc4" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="30">Encrypted notes that live on an NFC card.</text>
   <g font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="600">
-    <rect x="524" y="282" width="172" height="40" rx="20" fill="#251d42"/>
+    <rect x="524" y="282" width="172" height="40" rx="6" fill="#251d42"/>
     <text x="610" y="309" fill="#a78bfa" text-anchor="middle">AES-256-GCM</text>
-    <rect x="710" y="282" width="128" height="40" rx="20" fill="#251d42"/>
+    <rect x="710" y="282" width="128" height="40" rx="6" fill="#251d42"/>
     <text x="774" y="309" fill="#f5b942" text-anchor="middle">No cloud</text>
-    <rect x="852" y="282" width="150" height="40" rx="20" fill="#251d42"/>
+    <rect x="852" y="282" width="150" height="40" rx="6" fill="#251d42"/>
     <text x="927" y="309" fill="#8bd5a0" text-anchor="middle">Android 11+</text>
   </g>
 </svg>

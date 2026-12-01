@@ -10,13 +10,8 @@ object C {
         val muted: String, val textMuted: String, val accent: String, val eye: String
     )
 
-    val THEMES = listOf(
-        Theme("Amber eyes", "#100c1c", "#0b0813", "#07050c", "#1a1430", "#251d42", "#ece8f8", "#a79fc4", "#6f6790", "#8e86ad", "#a78bfa", "#f5b942"),
-        Theme("Green eyes", "#0b1411", "#070e0b", "#040806", "#11201a", "#1a3027", "#e6f4ec", "#9cbfae", "#5f8571", "#779c89", "#86efac", "#34d399"),
-        Theme("Blue eyes", "#0b1020", "#070b17", "#04060d", "#111a33", "#1b294d", "#e6eefc", "#9fb2d6", "#62759c", "#8094b9", "#7dd3fc", "#60a5fa"),
-        Theme("Copper eyes", "#17100b", "#100a07", "#090604", "#241811", "#36251a", "#f6ece4", "#c8ad98", "#8a6f5a", "#a78c77", "#fdba74", "#fb923c"),
-        Theme("Yellow and black", "#0a0a0a", "#050505", "#000000", "#171717", "#262626", "#f5f5f5", "#b3b3b3", "#737373", "#8e8e8e", "#facc15", "#fde047")
-    )
+    /** The themes themselves live in Personality.kt. */
+    val THEMES: List<Theme> get() = Personality.THEMES
 
     var BG = 0; var MANTLE = 0; var CRUST = 0; var SURFACE = 0; var SURFACE2 = 0
     var TEXT = 0; var SUBTEXT = 0; var GEM = 0; var AMBER = 0
@@ -63,11 +58,14 @@ object T {
     const val S8 = 32
 
     const val SIDE = 20          // screen side padding
-    const val R_CARD = 20
-    const val R_BTN = 16
-    const val R_FIELD = 14
-    const val R_PILL = 999
-    const val R_SHEET = 28
+    // Corners come from Personality.kt
+    const val R_CARD = Personality.CORNER_CARD
+    const val R_BTN = Personality.CORNER_BUTTON
+    const val R_FIELD = Personality.CORNER_SMALL
+    const val R_SMALL = Personality.CORNER_SMALL
+    const val R_PILL = Personality.CORNER_SMALL
+    const val R_SHEET = Personality.CORNER_SHEET
+    const val R_ROUND = 999      // true circles and dots (FAB, + button)
 
     const val BTN_H = 52
     const val FIELD_H = 52
