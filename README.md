@@ -1,141 +1,165 @@
-# NoteCard
+<p align="center">
+  <img src="docs/banner.svg" alt="NoteCard: encrypted notes that live on an NFC card" width="100%">
+</p>
 
-An Android app that keeps **encrypted private notes on an NFC card**. Tap the card, unlock it with your fingerprint, edit your notes, tap again to save. The notes live only on the card, with no cloud, no account, and no network access.
+<p align="center">
+  <a href="https://github.com/cartoonie/notecard/actions/workflows/build.yml"><img src="https://github.com/cartoonie/notecard/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <img src="https://img.shields.io/badge/Android-11%2B-8bd5a0" alt="Android 11+">
+  <img src="https://img.shields.io/badge/Kotlin-1.9.22-a78bfa" alt="Kotlin 1.9.22">
+  <img src="https://img.shields.io/badge/version-4.1-f5b942" alt="Version 4.1">
+</p>
 
-Black cat meets Obsidian: near-black backgrounds, a gem accent, and cat-eye highlights.
+**NoteCard** keeps your private notes on an NFC card, not on your phone. Tap the card, unlock it with your fingerprint or password, edit, then tap Save and touch the card again. Everything is encrypted before it's written, and there's no cloud, no account and no network access.
 
-> Status: personal project, work in progress. Built without a compiler available, so the first build may need a small fix.
+Black cat meets Obsidian: near-black surfaces, a gem accent, cat-eye highlights, and Markdown that formats itself as you type.
+
+<p align="center">
+  <a href="https://github.com/cartoonie/notecard/releases/latest"><b>⬇ Download the latest APK</b></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">What's new</a>
+  &nbsp;·&nbsp;
+  <a href="docs/TESTING.md">Testing</a>
+</p>
+
+---
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Security](#security)
+- [Supported cards](#supported-cards)
+- [Install](#install)
+- [Build from source](#build-from-source)
+- [Project layout](#project-layout)
 
 ## Features
 
-- Encrypted notes stored entirely on the card (AES-256-GCM, key derived from your password)
-- Obsidian-style **live preview**: markup like `**bold**`, `# headings` and `[links](url)` hides itself except where your cursor is
-- Tap a checkbox right in the note to tick it
-- Tappable web addresses (`youtube.com`) and links behind text (`[my list](shop.com)`), with a one-time warning about card space
-- A **+** button above the keyboard opens an insert menu (task, bullet, heading, bold, links, tags, callouts, and more)
-- Bottom tabs: Notes, Search, Plugins, Settings (cat-themed icons, label on the selected tab)
-- Search across titles, text, and tags together
-- `#tags` (shown with the `#`), nested tags like `#work/shifts`, filter chips
-- Cat-eye themes: Amber, Green, Blue, Copper, Yellow and black
-- Fingerprint unlock: the password is held in the Android Keystore and released only by your fingerprint
-- Compression before encryption, with a live "bytes used" meter
-- Unsaved-changes bar with a Save to card button
-- Password protection: the app only overwrites a card that is blank or that you unlocked with its current password
-- Wipe Card (with confirmation) for forgotten passwords
-- First-run tutorial, stats (cards read, saves, day streak)
+**Writing**
+- Live Markdown preview: `**bold**`, `# headings`, `[links](url)` and `[[note links]]` hide their markup except where your cursor is
+- Checkboxes you tick right in the note; lists continue when you press Enter; Backspace removes a whole checkbox
+- An Insert sheet for tasks, headings, links, tags, callouts, kanban columns, flashcards and generated passwords
+- Search across titles, text and `#tags`, with matches highlighted
+
+**Your card**
+- Capacity meter ("62% full · about 180 words left") and a live unsaved-changes count
+- Saving needs only a brief tap: encryption happens before you touch the card
+- Only overwrites a card that's blank, the one you last used, or one your password opens
+- Fingerprint unlock through the Android Keystore
+- Wipe a card (hold to confirm) if you forget the password
+
+**Look and feel**
+- Five cat-eye themes (Amber, Green, Blue, Copper, Yellow and black), applied live
+- Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
 
 ### Plugins
 
-**Saved on the card** (travel with it, use a few bytes; all off on a fresh card)
-- Links: `[[Note title]]` links and "Linked from" backlinks
-- Tags: filter chips on the Notes tab
-- Pinned notes
-- Templates: shopping list, work shift log, class or meeting notes
-
-**Saved in the app** (use no card space)
-- Word count and reading time
-- Callouts: colored boxes from lines like `> [!tip] Title`
-- Flashcards: `Question :: Answer` lines become a quiz
-- Kanban board: `## Column` headings with checkbox items, tap a card to move it along
-- Password generator
-- Repeating checklists: untick themselves daily or weekly (the schedule is saved on the card)
-- Burn after reading: a note that is removed when you close it (it is erased from the card once you save)
+| Saved on the card (travel with it) | Saved in the app (no card space) |
+|---|---|
+| **Links** – `[[Note]]` links and backlinks | **Word count** and reading time |
+| **Tags** – nested tags and filter chips | **Callouts** – `> [!tip]` coloured boxes |
+| **Pinned notes** | **Flashcards** – `Question :: Answer` quizzes |
+| **Templates** – shopping, shift log, class notes | **Kanban board** – `## Columns` of checkboxes |
+| | **Password generator** |
+| | **Repeating checklists** – untick daily or weekly |
+| | **Burn after reading** – removed once opened |
 
 ## How it works
 
-1. Notes (plus a tiny plugin config item) are joined into one block of text and compressed with deflate.
+1. Notes and a tiny plugin config are joined and compressed with raw deflate.
 2. A key is derived from your password with PBKDF2-HMAC-SHA256 (200,000 rounds, random 16-byte salt).
-3. The block is encrypted with AES-256-GCM (random 12-byte IV, 128-bit tag).
-4. `salt + IV + ciphertext` is written to the card as one NDEF record with MIME type `x/n`.
+3. The data is encrypted with AES-256-GCM (random 12-byte IV, 128-bit tag).
+4. The result is written to the card as one NDEF record with MIME type `x/n`.
 
-The card only ever holds scrambled bytes. Without the password it is unreadable.
+<details>
+<summary><b>Card format v3</b></summary>
 
-## Security notes
+| Bytes | Content |
+|-------|---------|
+| 0 | `0x03`, the format version (also authenticated by GCM as additional data) |
+| 1–16 | salt |
+| 17–28 | IV |
+| 29… | AES-256-GCM(deflate_raw(items joined by U+001E)) + 128-bit tag |
 
-- **Use a strong passphrase.** The salt sits on the card, so a short password could be guessed offline by someone who copies the card's contents.
-- **There is no password recovery.** Forget it and the notes are gone. Wipe Card erases the card so you can reuse it.
-- **The card itself is not locked.** Anyone with an NFC app can still erase or overwrite it. NoteCard's password checks protect against accidents, not deliberate wiping.
-- The size of the stored data hints at how much text is on the card.
-- A saved fingerprint password is invalidated when a new fingerprint is enrolled. The app then asks for the password again.
+Each item is either the plugin config (`U+0003` + plugin letters) or a note. A note may start with flag characters: `U+0002` pinned, `U+0004` burn, `U+0005` + `d`/`w` + 3 base-36 digits (repeat schedule and last reset day).
+
+Older v1 (plain text) and v2 (deflated) cards have no version byte and still open. NoteCard tries v3 first when a card starts with `0x03`, then falls back to the legacy reader. Saving always writes v3.
+</details>
+
+## Security
+
+- **Notes never touch the phone's storage.** No note text, title, draft or password is written to files, settings, saved state, logs or the clipboard. If Android closes the app, unsaved edits are lost by design.
+- **Hidden from screenshots** by default, with a blank Recents preview.
+- **No keyboard learning** in any field. Editor suggestions can be turned off; password fields never get them.
+- **Burn-after-reading notes stay hidden** in the list, search, tags and flashcards until opened.
+- **Copied passwords** are marked sensitive and cleared from the clipboard after 60 seconds.
+- **Fingerprint unlock saves one password.** On a card with a different password, NoteCard says so and offers to switch.
+
+Limits worth knowing:
+- **Use a strong passphrase.** The salt is on the card, so a short password can be guessed offline by anyone who copies the card. Three or four random words work well.
+- **There is no recovery.** Forget the password and the notes are gone.
+- **The card isn't write-protected.** Any NFC app can erase it. NoteCard's checks prevent accidents, not deliberate wiping.
+- **No auto-lock.** An unlocked card stays open in the app until you tap another card or close the app.
 
 ## Supported cards
 
-NoteCard works with cards Android can read and write as NDEF. The app reads each card's capacity automatically.
+Any card Android can read and write as NDEF. NoteCard reads each card's capacity automatically.
 
-| Card | Approx. NDEF capacity | Notes |
-|------|----------------------|-------|
-| Mifare Classic 1K | ~716 bytes | Tested. Android only (iPhone can't read Mifare Classic) |
-| Mifare Classic 4K | ~3.3 KB | Should work (same family as 1K), untested. Android only |
+| Card | Capacity | Notes |
+|------|----------|-------|
+| Mifare Classic 1K | ~716 bytes | Tested. Android only |
+| Mifare Classic 4K | ~3.3 KB | Should work, untested |
 | NTAG213 | ~144 bytes | Too small for useful notes |
 | NTAG215 | ~504 bytes | Works, small |
-| NTAG216 | ~888 bytes | Works. Readable on iPhone, but the app itself is Android only |
+| NTAG216 | ~888 bytes | Works |
 
-Plugins and long notes use card space, so small cards fill up quickly. Don't use a live hotel or access key card. Writing to it can stop it opening doors.
+Don't write to a live hotel or access key card; it can stop it opening doors.
 
-## Requirements
+## Install
 
-- Android 11 or newer (API 30)
-- NFC
-- A fingerprint enrolled (only for fingerprint unlock)
+Requires Android 11 or newer and NFC (a fingerprint is optional).
 
-## Build
+1. Open the [latest release](https://github.com/cartoonie/notecard/releases/latest).
+2. Download `NoteCard-<version>.apk` and open it. Allow installs from your browser or file manager if Android asks.
 
-No Android Studio needed. GitHub builds the APK for you.
+## Build from source
 
-1. Create a private GitHub repo and upload the project as `NoteCard.zip`.
-2. Add `.github/workflows/build.yml`:
+GitHub Actions builds every push to `main` and every pull request: it runs the unit tests, then builds the APK and uploads it as the `NoteCard-apk` artifact.
 
-```yaml
-name: Build
-on: workflow_dispatch
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: unzip -q NoteCard.zip
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - run: gradle assembleDebug --no-daemon
-        working-directory: NoteCard
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NoteCard-apk
-          path: NoteCard/app/build/outputs/apk/debug/app-debug.apk
+To publish a release, bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section to [CHANGELOG.md](CHANGELOG.md), then push a tag:
+
+```bash
+git tag v4.2
+git push origin v4.2
 ```
 
-3. Open **Actions → Build → Run workflow**.
-4. Download the `NoteCard-apk` artifact, extract it, and install `app-debug.apk` (allow installs from unknown sources).
+The **Release** workflow builds the APK and publishes it with that version's changelog as the notes.
 
-## Using it
+To build locally (JDK 17, Gradle 8.9, Android SDK 34):
 
-1. Open the app and tap a card.
-2. Blank card: choose a password. Card with notes: unlock with your fingerprint or password.
-3. Add or edit notes. The amber bar shows unsaved changes. Tap **Save to card** and hold the card to the phone again.
-4. Plugins tab: switch features on or off. Card plugins need an unlocked card; app plugins work anytime.
-5. Settings: fingerprint unlock, cat-eye theme, change password, wipe card, replay tutorial.
+```bash
+gradle testDebugUnitTest assembleDebug
+```
 
 ## Project layout
 
 ```
-NoteCard/app/src/main/
-  AndroidManifest.xml
-  java/dev/ethan/notecard/
-    MainActivity.kt   screens, tabs, NFC read/write, editor
-    Model.kt          notes, tags, links, card format
-    Live.kt           live markdown preview, hidden markup, checkboxes
-    LiveEdit.kt       the editor view (taps on checkboxes and links)
-    Features.kt       flashcards, kanban, password generator helpers
-    Vault.kt          card encryption, compression, Keystore password vault
-    Theme.kt          cat-eye color themes
-  res/                outline icon vectors, ear logo, launcher icon
+app/src/main/java/dev/ethan/notecard/
+  MainActivity.kt   state, lifecycle, NFC, unlock, save and wipe flow
+  Screens.kt        Notes, Search, Plugins, Settings, tutorial, flashcards, kanban
+  Editor.kt         note editor, list continuation, Insert sheet
+  Ui.kt             shared components: Sheet, Snack, Field, Btn, Pill, Rings
+  Theme.kt          cat-eye colours and design tokens
+  Model.kt          notes, tags, links, previews, card item format    (pure Kotlin)
+  Features.kt       flashcards, kanban, passwords, list helpers       (pure Kotlin)
+  Vault.kt          encryption, compression, format v3 + legacy       (pure Kotlin)
+  PassVault.kt      Keystore password for fingerprint unlock
+  Live.kt           live Markdown preview spans
+  LiveEdit.kt       the editor view
+app/src/test/java/dev/ethan/notecard/   JVM unit tests
+docs/                                    banner and testing guide
 ```
 
 ## License
 
-Not chosen yet.
+No license has been chosen yet, so all rights are reserved by the author.

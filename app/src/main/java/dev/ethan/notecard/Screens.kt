@@ -1,0 +1,1054 @@
+package dev.ethan.notecard
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.Switch
+import android.widget.TextView
+import java.time.LocalDate
+import kotlin.math.abs
+
+internal class Plugin(val key: Char, val name: String, val desc: String, val icon: Int)
+
+// Saved ON THE CARD (travel with it)
+internal val CARD_PLUGINS = listOf(
+    Plugin('l', "Links", "Connect notes with [[double brackets]] and see backlinks.", R.drawable.ic_link),
+    Plugin('t', "Tags", "Use #tags (nested like #work/shifts) and filter by them.", R.drawable.ic_hash),
+    Plugin('p', "Pinned notes", "Keep important notes at the top of your list.", R.drawable.ic_pin),
+    Plugin('m', "Templates", "Start new notes from a shopping list, shift log, or class notes.", R.drawable.ic_notes)
+)
+
+// Saved IN THE APP (use no card space)
+internal val APP_PLUGINS = listOf(
+    Plugin('w', "Word count", "Words and reading time while you write.", R.drawable.ic_pencil),
+    Plugin('c', "Callouts", "Coloured note boxes. Start lines with > [!tip] or > [!warning].", R.drawable.ic_callout),
+    Plugin('f', "Flashcards", "Write Question :: Answer lines, then quiz yourself.", R.drawable.ic_cards),
+    Plugin('k', "Kanban board", "Turn ## columns and checkboxes into a board you can tap through.", R.drawable.ic_board),
+    Plugin('g', "Password generator", "Insert a strong random password from the + menu.", R.drawable.ic_key),
+    Plugin('r', "Repeating checklists", "Checklists that untick themselves daily or weekly.", R.drawable.ic_repeat),
+    Plugin('b', "Burn after reading", "A note that deletes itself after you read it once.", R.drawable.ic_flame)
+)
+
+internal val TEMPLATES = listOf(
+    "Blank" to "",
+    "Shopping list" to "Shopping\n- [ ] \n- [ ] \n- [ ] ",
+    "Work shift log" to "Shift log\n#work/shifts\nIn: \nOut: \nNotes: ",
+    "Class or meeting notes" to "Class notes\n#class\n## Topic\n\n## Key points\n- \n\n## To do\n- [ ] "
+)
+
+internal class Step(val icon: Int, val title: String, val body: String)
+
+internal val STEPS = listOf(
+    Step(R.drawable.ic_ear_mark, "Hold a card to your phone", "NoteCard listens for an NFC card. Tap one to read it or set it up."),
+    Step(R.drawable.ic_lock, "Pick a password", "A new card asks for a password. Everything on the card is encrypted with it. There is no recovery, so keep it safe."),
+    Step(R.drawable.ic_fingerprint, "Unlock with your fingerprint", "After your first unlock, turn on fingerprint unlock in Settings so you stop retyping the password."),
+    Step(R.drawable.ic_pencil, "Write your way", "Tap + to insert tasks, headings and links. Press Enter to continue a list."),
+    Step(R.drawable.ic_nfc, "Save to the card", "Edits stay on your phone until you tap Save and touch the card again. The bar at the bottom shows unsaved changes.")
+)
+
+// ==================================================================== notes tab
+
+internal fun MainActivity.notesTab() {
+    val right = mutableListOf<View>()
+    when (cardState) {
+        1 -> right.add(pill("New card", C.GEM, iconRes = R.drawable.ic_sparkle))
+        2 -> right.add(pill("Locked", C.AMBER, iconRes = R.drawable.ic_lock))
+        3 -> {
+            right.add(pill("Unlocked", C.GREEN, dot = C.GREEN))
+            if (has('f')) right.add(iconBtn(R.drawable.ic_cards, "Flashcards", C.GEM) { startCards() })
+        }
+    }
+    header("notecard", right)
+    when (cardState) {
+        0 -> noCard()
+        1 -> newCardForm()
+        2 -> lockedCard()
+        else -> notesList()
+    }
+}
+
+private fun MainActivity.noCard() {
+    val p = getSharedPreferences("stats", Context.MODE_PRIVATE)
+    val today = LocalDate.now().toEpochDay()
+    val streak = if (p.getLong("last", -1L) >= today - 1) p.getInt("streak", 0) else 0
+    val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+    fun stat(label: String, v: Int, ic: Int, desc: String) {
+        val b = card(pad = 14).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            contentDescription = "$v $desc"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        b.addView(icon(ic, 20, C.GEM), lin(dp(20), dp(20)))
+        b.addView(tv("$v", 24f, C.TEXT, bold = true).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, lin(-2, -2).apply { setMargins(0, dp(6), 0, dp(2)) })
+        b.addView(label(label).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
+        r.addView(b, lin(0, -2, 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
+    }
+    stat("Cards", p.getInt("reads", 0), R.drawable.ic_nfc, "cards read")
+    stat("Saves", p.getInt("saves", 0), R.drawable.ic_check, "saves")
+    stat("Streak", streak, R.drawable.ic_paw, "day streak")
+    content.addView(r, lpm(0, 8))
+    content.addView(Rings(this, getDrawable(R.drawable.ic_ear_mark), 72), lin(-1, dp(160)).apply { setMargins(0, dp(24), 0, dp(16)) })
+    content.addView(tv("Hold a card to your phone", 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm())
+    content.addView(tv("NoteCard opens it automatically.", 14f, C.SUBTEXT).apply { gravity = Gravity.CENTER }, lpm(4, 20))
+    if (nfcState != 0) {
+        val b = row()
+        b.background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
+        b.setPadding(dp(16), dp(8), dp(8), dp(8))
+        b.addView(icon(R.drawable.ic_info, 20, C.AMBER), lin(dp(20), dp(20)).apply { setMargins(0, 0, dp(10), 0) })
+        if (nfcState == 1) {
+            b.addView(tv("NFC is off", 15f, C.TEXT, medium = true), lin(0, -2, 1f))
+            b.addView(Btn(this, "Open settings", Btn.QUIET, height = T.TOUCH).tap { openNfcSettings() })
+        } else {
+            b.addView(tv("This phone has no NFC. NoteCard needs it to read cards.", 14f, C.TEXT), lin(0, -2, 1f).apply { setMargins(0, dp(8), 0, dp(8)) })
+        }
+        content.addView(b, lpm())
+    }
+}
+
+/** Weak / OK / Strong bar under a password field. */
+internal class StrengthMeter(ctx: Context) : LinearLayout(ctx) {
+    private val segs = mutableListOf<View>()
+    private val word: TextView
+    private val tip: TextView
+
+    init {
+        orientation = VERTICAL
+        visibility = GONE
+        val r = LinearLayout(ctx).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        repeat(5) {
+            val v = View(ctx)
+            segs.add(v)
+            r.addView(v, LayoutParams(0, ctx.dp(4), 1f).apply { setMargins(0, 0, ctx.dp(4), 0) })
+        }
+        word = ctx.tv("", 12f, C.TEXT_MUTED, bold = true)
+        r.addView(word, LayoutParams(ctx.dp(56), -2).apply { setMargins(ctx.dp(6), 0, 0, 0) })
+        addView(r)
+        tip = ctx.caption("Anyone can copy this card and guess offline. Try 3–4 random words.")
+        addView(tip, LayoutParams(-1, -2).apply { setMargins(0, ctx.dp(4), 0, 0) })
+    }
+
+    fun update(pw: String) {
+        visibility = if (pw.isEmpty()) GONE else VISIBLE
+        val s = Features.strength(pw)
+        val (n, c, w) = when (s) {
+            2 -> Triple(5, C.GREEN, "Strong")
+            1 -> Triple(3, C.AMBER, "OK")
+            else -> Triple(1, C.RED, "Weak")
+        }
+        segs.forEachIndexed { i, v -> v.background = context.shape(if (i < n) c else C.SURFACE2, 2) }
+        word.text = w
+        word.setTextColor(c)
+        tip.visibility = if (s == 0) VISIBLE else GONE
+    }
+}
+
+/** "Passwords match" / "Doesn't match" line. */
+private fun Context.matchLine(): TextView = caption("").apply { visibility = View.GONE }
+
+private fun Context.setMatch(t: TextView, a: String, b: String) {
+    if (b.isEmpty()) { t.visibility = View.GONE; return }
+    t.visibility = View.VISIBLE
+    if (a == b) { t.text = "✓ Passwords match"; t.setTextColor(C.GREEN) }
+    else { t.text = "Doesn't match"; t.setTextColor(C.RED) }
+}
+
+private fun Context.warnRow(t: String): View {
+    val r = row().apply { gravity = Gravity.TOP }
+    r.addView(icon(R.drawable.ic_warn, 16, C.AMBER), lin(dp(16), dp(16)).apply { setMargins(0, dp(1), dp(8), 0) })
+    r.addView(tv(t, 13f, C.AMBER), lin(0, -2, 1f))
+    return r
+}
+
+private fun MainActivity.newCardForm() {
+    val c = card(pad = T.S5)
+    c.addView(tv("Set up this card", 20f, C.TEXT, bold = true))
+    c.addView(tv("Everything is encrypted with your password before it's written.", 14f, C.SUBTEXT), lpm(4, 16))
+    val pw = Field(this, "Password (8+ characters)", R.drawable.ic_key, secret = true)
+    c.addView(pw, lpm())
+    val meter = StrengthMeter(this)
+    c.addView(meter, lpm(8, 0))
+    val cf = Field(this, "Confirm password", R.drawable.ic_key, secret = true)
+    c.addView(cf, lpm(12, 0))
+    val match = matchLine()
+    c.addView(match, lpm(6, 0))
+    c.addView(warnRow("No recovery. Forget it and the notes are gone for good."), lpm(14, 14))
+    val create = Btn(this, "Create card", Btn.PRIMARY, R.drawable.ic_lock)
+    create.setOn(false)
+    c.addView(create, lpm())
+    fun valid() = pw.value.length >= 8 && pw.value == cf.value
+    fun check() {
+        meter.update(pw.value)
+        setMatch(match, pw.value, cf.value)
+        create.setOn(valid())
+    }
+    fun go() {
+        if (!valid()) { root.buzz(HapticFeedbackConstants.REJECT); return }
+        pass = pw.value; oldPass = null; passChanged = false
+        notes.clear(); plugins.clear()
+        baseline = emptyList(); basePlugins = emptySet()
+        dirty = true; cardState = 3
+        hideKeyboard()
+        root.buzz(HapticFeedbackConstants.CONFIRM)
+        render()
+        snack("Card ready. Add notes, then tap Save.")
+    }
+    pw.onChange { check() }
+    cf.onChange { check() }
+    pw.onDone = { cf.edit.requestFocus() }
+    cf.onDone = { go() }
+    create.tap { go() }
+    content.addView(c, lpm())
+    if (foreign) {
+        val r = row().apply { gravity = Gravity.TOP }
+        r.addView(icon(R.drawable.ic_info, 16, C.TEXT_MUTED), lin(dp(16), dp(16)).apply { setMargins(0, dp(1), dp(8), 0) })
+        r.addView(caption("This card had other data. Creating a note will replace it."), lin(0, -2, 1f))
+        content.addView(r, lpm(14, 0))
+    }
+}
+
+private fun MainActivity.lockedCard() {
+    val c = card(pad = T.S5).apply { gravity = Gravity.CENTER_HORIZONTAL }
+    c.addView(icon(R.drawable.ic_lock, 48, C.AMBER), lin(dp(48), dp(48)))
+    c.addView(tv("This card is locked", 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm(12, 2))
+    val used = Vault.ndefSize(payload?.size ?: 0)
+    val pct = used * 100 / maxOf(1, maxSize)
+    c.addView(caption("$maxSize-byte card · $pct% full").apply { gravity = Gravity.CENTER }, lpm(0, 18))
+    val fp = PassVault.has(this)
+    if (fp) {
+        val b = Btn(this, "Unlock with fingerprint", Btn.PRIMARY, R.drawable.ic_fingerprint).tap { fingerprintUnlock() }
+        fpBtn = b
+        c.addView(b, lpm())
+        val or = row()
+        or.addView(hairline(), lin(0, dp(1), 1f))
+        or.addView(caption("or"), lin(-2, -2).apply { setMargins(dp(12), 0, dp(12), 0) })
+        or.addView(hairline(), lin(0, dp(1), 1f))
+        c.addView(or, lpm(14, 14))
+    }
+    val f = Field(this, "Password", R.drawable.ic_key, secret = true)
+    val err = tv("Wrong password for this card", 13f, C.RED).apply { visibility = View.GONE }
+    f.onDone = { tryOpen(f.value) }
+    f.onChange { if (f.error) { f.error = false; err.visibility = View.GONE } }
+    c.addView(f, lpm())
+    c.addView(err, lpm(6, 0))
+    val u = Btn(this, "Unlock", if (fp) Btn.QUIET else Btn.PRIMARY, R.drawable.ic_lock).tap { tryOpen(f.value) }
+    c.addView(u, lpm(12, 0))
+    content.addView(c, lpm())
+    val forgot = row().apply {
+        gravity = Gravity.CENTER
+        minimumHeight = dp(T.TOUCH)
+        background = ripple(null, T.R_PILL)
+        asButton("Forgot it? Wipe this card")
+        onTap { wipeSheet() }
+    }
+    forgot.addView(caption("Forgot it?  "))
+    forgot.addView(tv("Wipe this card", T.CAPTION_SP, C.RED, medium = true))
+    content.addView(forgot, lpm(12, 0))
+    lockCard = c; lockField = f; lockErr = err; unlockBtn = u
+    if (unlocking) setUnlockBusy(true)
+}
+
+private fun MainActivity.notesList() {
+    meter()
+    val allTags = notes.filter { !isBurn(it) }.flatMap { it.tags }.distinct().sorted()
+    if (has('t') && allTags.isNotEmpty()) {
+        val chips = mutableListOf<View>()
+        chips.add(chip("All", filterTag == null) { filterTag = null; render() })
+        allTags.forEach { t -> chips.add(chip("#$t", filterTag == t) { filterTag = t; render() }) }
+        content.addView(chipRow(chips), lpm(0, 8))
+    }
+    val tag = if (has('t')) filterTag else null
+    val shownNotes = notes.filter { n -> tag == null || (!isBurn(n) && n.tags.any { it == tag || it.startsWith("$tag/") }) }
+    val pinned = if (has('p')) shownNotes.filter { it.pinned } else emptyList()
+    val rest = shownNotes.filter { it !in pinned }
+    if (notes.isEmpty()) {
+        val e = col().apply { gravity = Gravity.CENTER_HORIZONTAL }
+        e.addView(icon(R.drawable.ic_cat, 64, C.MUTED), lin(dp(64), dp(64)))
+        e.addView(tv("No notes yet", 17f, C.TEXT, bold = true), lpm(14, 4).apply { width = -2 })
+        e.addView(tv("Tap + to write your first one.", 14f, C.SUBTEXT), lpm(0, 0).apply { width = -2 })
+        content.addView(e, lpm(40, 24))
+    }
+    if (pinned.isNotEmpty()) {
+        content.addView(label("Pinned"), lpm(8, 8))
+        pinned.forEach { content.addView(noteCard(it), lpm(0, 10)) }
+    }
+    if (rest.isNotEmpty()) {
+        if (pinned.isNotEmpty()) content.addView(label("Notes"), lpm(8, 8))
+        rest.forEach { content.addView(noteCard(it), lpm(0, 10)) }
+    }
+    if (!PassVault.has(this) && !prefs.getBoolean("tip_fp_dismissed", false)) {
+        val t = row()
+        t.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
+        t.setPadding(dp(16), dp(6), dp(4), dp(6))
+        t.addView(icon(R.drawable.ic_fingerprint, 22, C.GEM), lin(dp(22), dp(22)).apply { setMargins(0, 0, dp(12), 0) })
+        t.addView(tv("Turn on fingerprint unlock so you stop retyping the password.", 14f, C.TEXT), lin(0, -2, 1f))
+        t.addView(iconBtn(R.drawable.ic_close, "Dismiss tip", C.TEXT_MUTED) {
+            prefs.edit().putBoolean("tip_fp_dismissed", true).apply()
+            render()
+        })
+        t.asButton()
+        t.onTap { tab = MainActivity.Tab.SETTINGS; render() }
+        content.addView(t, lpm(8, 0))
+    }
+    content.addView(space(88))
+}
+
+private fun MainActivity.meter() {
+    val items = Codec.encode(notes.toList(), plugins.toSet())
+    val used = Vault.estimate(items)
+    val sz = Vault.sizes(items)
+    val frac = used.toFloat() / maxSize
+    val color = when { used > maxSize -> C.RED; frac >= 0.8f -> C.AMBER; else -> C.GEM }
+    val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(C.SURFACE2, 4) }
+    val f = frac.coerceIn(0f, 1f)
+    line.addView(View(this).apply { background = shape(color, 4) }, lin(0, dp(8), f))
+    line.addView(View(this), lin(0, dp(8), 1f - f))
+    content.addView(line, lpm(0, 6))
+    val text = if (used > maxSize) "Over by ${used - maxSize} bytes. Trim notes to save."
+    else "${(frac * 100).toInt()}% full · about ${Features.wordsLeft(maxSize - used, sz[0], sz[1])} words left"
+    content.addView(caption(text, if (used > maxSize) C.RED else C.TEXT_MUTED), lpm(0, 16))
+}
+
+private fun MainActivity.noteCard(n: Note): View {
+    val b = card()
+    b.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
+    val top = row()
+    top.addView(tv(n.title, T.CARD_TITLE_SP, C.TEXT, medium = true).apply {
+        maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+    }, lin(0, -2, 1f))
+    val burn = isBurn(n)
+    if (burn) top.addView(icon(R.drawable.ic_flame, 18, C.RED), lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
+    if (n.pinned && has('p')) top.addView(icon(R.drawable.ic_pin, 18, C.AMBER), lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
+    b.addView(top)
+    if (burn) {
+        val r = row()
+        r.addView(icon(R.drawable.ic_flame, 14, C.TEXT_MUTED), lin(dp(14), dp(14)).apply { setMargins(0, 0, dp(6), 0) })
+        r.addView(caption("Opens once · contents hidden"))
+        b.addView(r, lpm(6, 0))
+    } else {
+        val preview = previewOf(n.text)
+        if (preview.isNotEmpty()) b.addView(tv(preview, 14f, C.SUBTEXT).apply {
+            maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+        }, lpm(4, 0))
+        val pills = row()
+        val total = Regex("(?m)^- \\[( |x|X)] ").findAll(n.text).count()
+        val done = Regex("(?m)^- \\[[xX]] ").findAll(n.text).count()
+        if (total > 0) pills.addView(pill("$done/$total done", C.GREEN), lin(-2, -2).apply { setMargins(0, 0, dp(6), 0) })
+        if (n.repeat != ' ' && has('r')) pills.addView(pill(if (n.repeat == 'd') "↻ Daily" else "↻ Weekly", C.AMBER), lin(-2, -2).apply { setMargins(0, 0, dp(6), 0) })
+        if (has('t')) {
+            val tags = n.tags
+            tags.take(3).forEach { pills.addView(pill("#$it", C.GEM), lin(-2, -2).apply { setMargins(0, 0, dp(6), 0) }) }
+            if (tags.size > 3) pills.addView(pill("+${tags.size - 3}", C.TEXT_MUTED))
+        }
+        if (pills.childCount > 0) b.addView(pills, lpm(10, 0))
+    }
+    b.asButton()
+    b.onTap { openNote(n) }
+    b.setOnLongClickListener { it.buzz(HapticFeedbackConstants.LONG_PRESS); noteActions(n); true }
+    return b
+}
+
+/** Long-press on a card, or the editor's overflow. */
+internal fun MainActivity.noteActions(n: Note) {
+    val s = newSheet()
+    s.add(tv(n.title, 18f, C.TEXT, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, 0, 8)
+    fun after(msg: String?) {
+        s.dismiss()
+        if (screen == MainActivity.Screen.EDIT && editing === n) refreshEditorChrome() else render()
+        if (msg != null) snack(msg)
+    }
+    fun rowItem(ic: Int, t: String, color: Int = C.TEXT, trailing: View? = null, f: () -> Unit): LinearLayout {
+        val r = row()
+        r.minimumHeight = dp(56)
+        r.setPadding(dp(4), 0, dp(4), 0)
+        r.background = ripple(null, 12)
+        r.addView(icon(ic, 22, if (color == C.TEXT) C.GEM else color), lin(dp(22), dp(22)).apply { setMargins(dp(4), 0, dp(16), 0) })
+        r.addView(tv(t, T.BODY_SP, color), lin(0, -2, 1f))
+        if (trailing != null) r.addView(trailing)
+        r.asButton()
+        r.onTap { f() }
+        s.add(r)
+        return r
+    }
+    if (has('p')) rowItem(R.drawable.ic_pin, if (n.pinned) "Unpin" else "Pin") {
+        n.pinned = !n.pinned; dirty = true
+        after(if (n.pinned) "Pinned" else "Unpinned")
+    }
+    rowItem(R.drawable.ic_arrow_up, "Move to top") {
+        notes.remove(n); notes.add(0, n); dirty = true
+        after("Moved to top")
+    }
+    rowItem(R.drawable.ic_copy, "Duplicate") {
+        val text = if (editing === n) (editField?.text?.toString() ?: draft) else n.text
+        val d = Note(text, n.pinned, n.burn, n.repeat, n.reset)
+        val i = notes.indexOf(n)
+        notes.add(if (i >= 0) i + 1 else notes.size, d)
+        dirty = true
+        after("Duplicated")
+    }
+    if (has('b')) {
+        val sw = themedSwitch(n.burn).apply { isClickable = false; isFocusable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        val r = rowItem(R.drawable.ic_flame, "Burn after reading", trailing = sw) {
+            n.burn = !n.burn
+            if (!n.burn && burnNote === n) burnNote = null
+            dirty = true
+            after(if (n.burn) "This note will burn the next time you open and close it." else "Burn turned off.")
+        }
+        r.contentDescription = "Burn after reading, ${if (n.burn) "on" else "off"}"
+    }
+    rowItem(R.drawable.ic_trash, "Delete", C.RED) { s.dismiss(); confirmDelete(n) }
+    s.show()
+}
+
+private fun MainActivity.confirmDelete(n: Note) {
+    val s = newSheet()
+    s.add(tv("Delete this note?", 20f, C.TEXT, bold = true))
+    s.add(tv("“${n.title}” is removed from the card the next time you save.", 14f, C.SUBTEXT), 4, 20)
+    s.add(Btn(this, "Delete", Btn.DANGER, R.drawable.ic_trash).tap {
+        s.dismiss()
+        notes.remove(n)
+        dirty = true
+        if (editing === n) {
+            editing = null; editField = null; burnNote = null
+            hideKeyboard()
+            screen = MainActivity.Screen.TAB
+        }
+        render()
+        snack("Note deleted")
+    }, 0, 8)
+    s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
+    s.show()
+}
+
+internal fun MainActivity.newNote() {
+    if (!has('m')) { createNote(""); return }
+    val s = newSheet()
+    s.add(tv("New note", 20f, C.TEXT, bold = true), 0, 8)
+    val icons = listOf(R.drawable.ic_pencil, R.drawable.ic_checkbox, R.drawable.ic_notes, R.drawable.ic_list)
+    TEMPLATES.forEachIndexed { i, (name, text) ->
+        val r = row()
+        r.minimumHeight = dp(56)
+        r.background = ripple(null, 12)
+        r.setPadding(dp(4), 0, dp(4), 0)
+        r.addView(icon(icons[i % icons.size], 22, C.GEM), lin(dp(22), dp(22)).apply { setMargins(dp(4), 0, dp(16), 0) })
+        r.addView(tv(name, T.BODY_SP, C.TEXT), lin(0, -2, 1f))
+        r.asButton()
+        r.onTap { s.dismiss(); createNote(text) }
+        s.add(r)
+    }
+    s.show()
+}
+
+internal fun MainActivity.createNote(text: String) {
+    val n = Note(text)
+    n.isNew = true
+    notes.add(n)
+    openNote(n, fresh = true)
+}
+
+internal fun MainActivity.openNote(n: Note, fresh: Boolean = false) {
+    editing = n
+    draft = n.text
+    burnNote = if (isBurn(n)) n else null
+    screen = MainActivity.Screen.EDIT
+    render()
+    if (fresh) editField?.let { focusNew(it) }
+}
+
+// ==================================================================== search tab
+
+private fun highlight(s: String, q: String): CharSequence {
+    if (q.isEmpty()) return s
+    val sp = SpannableString(s)
+    val low = s.lowercase()
+    val ql = q.lowercase()
+    var i = low.indexOf(ql)
+    while (i >= 0) {
+        sp.setSpan(BackgroundColorSpan(C.alpha(C.GEM, 0.3f)), i, i + ql.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sp.setSpan(ForegroundColorSpan(C.TEXT), i, i + ql.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        i = low.indexOf(ql, i + ql.length)
+    }
+    return sp
+}
+
+internal fun MainActivity.searchTab() {
+    header("search")
+    if (cardState != 3) {
+        val b = card(pad = T.S5).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        b.addView(icon(R.drawable.ic_lock, 32, C.AMBER), lin(dp(32), dp(32)))
+        b.addView(tv("Unlock a card to search it.", 15f, C.SUBTEXT).apply { gravity = Gravity.CENTER }, lpm(10, 0))
+        content.addView(b, lpm())
+        return
+    }
+    val f = Field(this, "Search titles, text and #tags", R.drawable.ic_search, clearable = true)
+    f.edit.setText(query)
+    f.edit.setSelection(f.edit.text.length)
+    content.addView(f, lpm(0, 16))
+    val results = col()
+    content.addView(results, lpm())
+    fun openTag(t: String) {
+        if (has('t')) { filterTag = t; tab = MainActivity.Tab.NOTES; hideKeyboard(); render() }
+        else { f.edit.setText("#$t"); f.edit.setSelection(f.edit.text.length) }
+    }
+    fun refresh() {
+        results.removeAllViews()
+        val q = query.trim()
+        if (q.isEmpty()) {
+            results.addView(tv("Search every note on this card", 15f, C.SUBTEXT), lpm(4, 10))
+            val recent = notes.filter { !isBurn(it) }.flatMap { it.tags }.distinct().take(3)
+            if (recent.isNotEmpty()) results.addView(chipRow(recent.map { t -> chip("#$t") { openTag(t) } }))
+            return
+        }
+        val bare = q.removePrefix("#").lowercase()
+        val tags = notes.filter { !isBurn(it) }.flatMap { it.tags }.distinct().filter { bare.isNotEmpty() && it.lowercase().contains(bare) }
+        val ql = q.lowercase()
+        // A burn note matches on its title only, and never shows a body snippet.
+        val hits = notes.filter { n -> if (isBurn(n)) n.title.lowercase().contains(ql) else n.text.lowercase().contains(ql) }
+        if (tags.isEmpty() && hits.isEmpty()) {
+            results.addView(tv("Nothing matches “$q”", 15f, C.SUBTEXT), lpm(4, 0))
+            return
+        }
+        if (tags.isNotEmpty()) {
+            results.addView(label("Tags"), lpm(0, 4))
+            results.addView(chipRow(tags.map { t -> chip("#$t") { openTag(t) } }), lpm(0, 12))
+        }
+        if (hits.isNotEmpty()) {
+            results.addView(label("Notes"), lpm(0, 8))
+            hits.forEach { n ->
+                val b = card()
+                b.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
+                b.addView(tv(highlight(n.title, q), T.CARD_TITLE_SP, C.TEXT, medium = true).apply {
+                    maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                })
+                if (isBurn(n)) {
+                    b.addView(caption("Opens once · contents hidden"), lpm(4, 0))
+                } else {
+                    val line = n.text.split("\n").drop(1).firstOrNull { it.lowercase().contains(ql) }
+                    val snip = line?.let { stripMd(it) }.orEmpty()
+                    if (snip.isNotEmpty()) b.addView(tv(highlight(snip, q), 14f, C.SUBTEXT).apply {
+                        maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                    }, lpm(4, 0))
+                }
+                b.asButton()
+                b.onTap { hideKeyboard(); openNote(n) }
+                results.addView(b, lpm(0, 10))
+            }
+        }
+    }
+    f.onChange { query = it; refresh() }
+    refresh()
+    showKeyboard(f.edit)
+}
+
+// ==================================================================== plugins tab
+
+internal fun MainActivity.pluginsTab() {
+    header("plugins")
+    content.addView(label("On this card"), lpm(0, 2))
+    content.addView(caption("Travels with the card. Uses a few bytes."), lpm(0, 10))
+    CARD_PLUGINS.forEach { content.addView(pluginRow(it, onCard = true), lpm(0, 10)) }
+    content.addView(label("In this app"), lpm(14, 2))
+    content.addView(caption("Stays on this phone. Uses no card space."), lpm(0, 10))
+    APP_PLUGINS.forEach { content.addView(pluginRow(it, onCard = false), lpm(0, 10)) }
+}
+
+private fun MainActivity.pluginRow(p: Plugin, onCard: Boolean): View {
+    val r = row()
+    r.setPadding(dp(16), dp(14), dp(12), dp(14))
+    r.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
+    val tile = FrameLayout(this).apply { background = shape(C.SURFACE2, 12) }
+    tile.addView(icon(p.icon, 22, C.GEM), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+    r.addView(tile, lin(dp(40), dp(40)).apply { setMargins(0, 0, dp(14), 0) })
+    val c = col()
+    c.addView(tv(p.name, T.BODY_SP, C.TEXT, medium = true))
+    c.addView(caption(p.desc))
+    r.addView(c, lin(0, -2, 1f).apply { setMargins(0, 0, dp(8), 0) })
+    val locked = onCard && cardState != 3
+    if (locked) {
+        r.alpha = 0.5f
+        r.addView(icon(R.drawable.ic_lock, 20, C.MUTED), lin(dp(20), dp(20)).apply { setMargins(dp(8), 0, dp(8), 0) })
+        r.asButton("${p.name}, locked")
+        r.onTap { snack("Unlock a card to change these.") }
+        return r
+    }
+    val sw = themedSwitch(if (onCard) p.key in plugins else p.key in appPlugins)
+    sw.contentDescription = p.name
+    sw.setOnCheckedChangeListener { v, on ->
+        v.buzz()
+        if (onCard) {
+            if (on) plugins.add(p.key) else plugins.remove(p.key)
+            dirty = true
+            updateUnsavedBar()
+            snack("${p.name} ${if (on) "on" else "off"}. Save to card to keep it.")
+        } else {
+            if (on) appPlugins.add(p.key) else appPlugins.remove(p.key)
+            prefs.edit().putString("plugins", appPlugins.joinToString("")).apply()
+            snack("${p.name} ${if (on) "on" else "off"}.")
+        }
+    }
+    r.addView(sw)
+    r.setOnClickListener { sw.toggle() }
+    return r
+}
+
+// ==================================================================== settings tab
+
+private class Group(val ctx: MainActivity) {
+    val rows = mutableListOf<View>()
+}
+
+private fun MainActivity.group(t: String, build: Group.() -> Unit) {
+    val g = Group(this)
+    g.build()
+    content.addView(label(t), lpm(6, 8))
+    val c = col()
+    c.background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
+    c.clipToOutline = true
+    g.rows.forEachIndexed { i, v ->
+        if (i > 0) c.addView(hairline(56))
+        c.addView(v, lin(-1, -2))
+    }
+    content.addView(c, lpm(0, 16))
+}
+
+private fun Group.item(ic: Int, t: String, color: Int = C.TEXT, trailing: View? = null, onClick: (() -> Unit)?): LinearLayout {
+    val a = ctx
+    val r = a.row()
+    r.minimumHeight = a.dp(56)
+    r.setPadding(a.dp(16), 0, a.dp(12), 0)
+    r.background = a.ripple(null, 0)
+    r.addView(a.icon(ic, 24, if (color == C.TEXT) C.GEM else color), lin(a.dp(24), a.dp(24)).apply { setMargins(0, 0, a.dp(16), 0) })
+    r.addView(a.tv(t, T.BODY_SP, color), lin(0, -2, 1f))
+    if (trailing != null) r.addView(trailing)
+    if (onClick != null) {
+        r.asButton()
+        r.onTap { onClick() }
+    }
+    rows.add(r)
+    return r
+}
+
+private fun Group.chevronItem(ic: Int, t: String, color: Int = C.TEXT, value: View? = null, onClick: () -> Unit) {
+    val a = ctx
+    val tr = a.row()
+    if (value != null) tr.addView(value)
+    tr.addView(a.icon(R.drawable.ic_chevron, 18, C.MUTED), lin(a.dp(18), a.dp(18)).apply { setMargins(a.dp(6), 0, 0, 0) })
+    item(ic, t, color, tr, onClick)
+}
+
+private fun Group.switchItem(ic: Int, t: String, on: Boolean, f: (Switch, Boolean) -> Unit) {
+    val a = ctx
+    val sw = a.themedSwitch(on)
+    sw.contentDescription = t
+    sw.setOnCheckedChangeListener { v, c -> v.buzz(); f(sw, c) }
+    val r = item(ic, t, trailing = sw, onClick = null)
+    r.setOnClickListener { sw.toggle() }
+}
+
+internal fun MainActivity.settingsTab() {
+    header("settings")
+    group("Security") {
+        var quiet = false
+        switchItem(R.drawable.ic_fingerprint, "Fingerprint unlock", PassVault.has(ctx)) { sw, on ->
+            if (quiet) return@switchItem
+            fun snapBack(v: Boolean) { quiet = true; sw.isChecked = v; quiet = false }
+            if (on) {
+                if (cardState != 3) { snapBack(false); snack("Unlock a card first"); return@switchItem }
+                savePasswordFlow { ok -> if (!ok) snapBack(false) }
+            } else {
+                PassVault.forget(ctx)
+                snack("Fingerprint unlock is off.")
+            }
+        }
+        chevronItem(R.drawable.ic_key, "Change password") { changePasswordSheet() }
+        switchItem(R.drawable.ic_eye_off, "Hide from screenshots", secureOn()) { _, on ->
+            prefs.edit().putBoolean("secure", on).apply()
+            applySecure()
+            snack(if (on) "Screenshots and Recents previews are blocked." else "Screenshots are allowed.")
+        }
+    }
+    group("Look") {
+        val cur = prefs.getInt("theme", 0).coerceIn(0, C.THEMES.lastIndex)
+        val v = ctx.row()
+        v.addView(ctx.caption(C.THEMES[cur].name), lin(-2, -2).apply { setMargins(0, 0, ctx.dp(8), 0) })
+        v.addView(View(ctx).apply { background = ctx.oval(C.GEM) }, lin(ctx.dp(12), ctx.dp(12)).apply { setMargins(0, 0, ctx.dp(4), 0) })
+        v.addView(View(ctx).apply { background = ctx.oval(C.AMBER) }, lin(ctx.dp(12), ctx.dp(12)))
+        chevronItem(R.drawable.ic_paw, "Cat-eye theme", value = v) { themeSheet() }
+    }
+    group("Editor") {
+        switchItem(R.drawable.ic_keyboard, "Keyboard suggestions", suggestOn()) { _, on ->
+            prefs.edit().putBoolean("suggest", on).apply()
+            snack(if (on) "Keyboard suggestions on in the editor." else "Keyboard suggestions off in the editor.")
+        }
+    }
+    group("Card") {
+        chevronItem(R.drawable.ic_trash, "Wipe a card", C.RED) { wipeSheet() }
+    }
+    group("Help") {
+        chevronItem(R.drawable.ic_help, "Replay tutorial") { tutStep = 0; tutDir = 0; screen = MainActivity.Screen.TUTORIAL; render() }
+    }
+    content.addView(caption("NoteCard 4.1 · notes live only on your card").apply { gravity = Gravity.CENTER }, lpm(4, 8))
+}
+
+private fun MainActivity.themeSheet() {
+    val s = newSheet()
+    s.add(tv("Cat-eye theme", 20f, C.TEXT, bold = true), 0, 8)
+    val cur = prefs.getInt("theme", 0).coerceIn(0, C.THEMES.lastIndex)
+    C.THEMES.forEachIndexed { i, t ->
+        val r = row()
+        r.minimumHeight = dp(64)
+        r.background = ripple(null, 12)
+        r.setPadding(dp(4), 0, dp(8), 0)
+        val tile = FrameLayout(this).apply { background = shape(Color.parseColor(t.bg), 12, C.HAIRLINE, 1) }
+        val dots = row().apply { gravity = Gravity.CENTER }
+        dots.addView(View(this).apply { background = oval(Color.parseColor(t.accent)) }, lin(dp(10), dp(10)).apply { setMargins(0, 0, dp(4), 0) })
+        dots.addView(View(this).apply { background = oval(Color.parseColor(t.eye)) }, lin(dp(10), dp(10)))
+        tile.addView(dots, FrameLayout.LayoutParams(-1, -1))
+        r.addView(tile, lin(dp(40), dp(40)).apply { setMargins(0, 0, dp(14), 0) })
+        r.addView(tv(t.name, T.BODY_SP, C.TEXT), lin(0, -2, 1f))
+        if (i == cur) r.addView(icon(R.drawable.ic_check, 22, C.GEM), lin(dp(22), dp(22)))
+        r.asButton(if (i == cur) "${t.name}, selected" else t.name)
+        r.onTap { s.dismiss(); if (i != cur) applyTheme(i) }
+        s.add(r)
+    }
+    s.show()
+}
+
+private fun MainActivity.changePasswordSheet() {
+    if (cardState != 3 || pass == null) { snack("Unlock a card first."); return }
+    val s = newSheet()
+    s.add(tv("Change password", 20f, C.TEXT, bold = true))
+    s.add(tv("The new password is used the next time you save.", 14f, C.SUBTEXT), 4, 16)
+    val cur = Field(this, "Current password", R.drawable.ic_key, secret = true)
+    val curErr = tv("Current password is wrong", 13f, C.RED).apply { visibility = View.GONE }
+    val nw = Field(this, "New password (8+ characters)", R.drawable.ic_key, secret = true)
+    val meter = StrengthMeter(this)
+    val cf = Field(this, "Confirm new password", R.drawable.ic_key, secret = true)
+    val match = matchLine()
+    val go = Btn(this, "Change password", Btn.PRIMARY, R.drawable.ic_lock)
+    go.setOn(false)
+    s.add(cur); s.add(curErr, 6, 0)
+    s.add(nw, 12, 0); s.add(meter, 8, 0)
+    s.add(cf, 12, 0); s.add(match, 6, 0)
+    s.add(warnRow("No recovery. Forget it and the notes are gone for good."), 14, 14)
+    s.add(go, 0, 8)
+    s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
+    fun valid() = cur.value.isNotEmpty() && nw.value.length >= 8 && nw.value == cf.value
+    fun check() { meter.update(nw.value); setMatch(match, nw.value, cf.value); go.setOn(valid()) }
+    fun apply() {
+        if (!valid()) return
+        if (cur.value != pass) {
+            cur.error = true
+            curErr.visibility = View.VISIBLE
+            root.buzz(HapticFeedbackConstants.REJECT)
+            return
+        }
+        pass = nw.value
+        passChanged = true
+        dirty = true
+        s.dismiss()
+        hideKeyboard()
+        render()
+        snack("New password set. Save to card to apply it.")
+    }
+    cur.onChange { if (cur.error) { cur.error = false; curErr.visibility = View.GONE }; check() }
+    nw.onChange { check() }
+    cf.onChange { check() }
+    cur.onDone = { nw.edit.requestFocus() }
+    nw.onDone = { cf.edit.requestFocus() }
+    cf.onDone = { apply() }
+    go.tap { apply() }
+    s.show()
+}
+
+internal fun MainActivity.wipeSheet() {
+    val s = newSheet()
+    val head = row()
+    head.addView(icon(R.drawable.ic_trash, 24, C.RED), lin(dp(24), dp(24)).apply { setMargins(0, 0, dp(10), 0) })
+    head.addView(tv("Wipe a card?", 20f, C.RED, bold = true))
+    s.add(head)
+    s.add(tv("Erases everything on the card you tap next. This can't be undone.", 14f, C.SUBTEXT), 6, 0)
+    if (hasUnsaved()) s.add(warnRow("Your unsaved changes here will be lost too."), 10, 0)
+    s.add(HoldButton(this, "Hold to wipe") { s.dismiss(); main.post { startWipe() } }, 20, 8)
+    s.add(caption("Hold the button for about a second.").apply { gravity = Gravity.CENTER }, 0, 8)
+    s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
+    s.show()
+}
+
+// ==================================================================== tutorial
+
+internal fun MainActivity.tutorial() {
+    val step = STEPS[tutStep]
+    val c = col().apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(4), dp(40), dp(4), dp(16)) }
+    if (tutStep == 0) {
+        c.addView(Rings(this, getDrawable(R.drawable.ic_ear_mark), 80), lin(-1, dp(200)))
+    } else {
+        val circ = FrameLayout(this).apply { background = oval(C.SURFACE) }
+        circ.addView(icon(step.icon, 96, C.GEM), FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
+        c.addView(circ, lin(dp(160), dp(160)).apply { setMargins(0, dp(20), 0, dp(20)) })
+    }
+    c.addView(tv(step.title, 26f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm(24, 10))
+    c.addView(tv(step.body, 16f, C.SUBTEXT).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.2f) }, lpm())
+    val dots = row().apply { gravity = Gravity.CENTER }
+    STEPS.indices.forEach { i ->
+        val on = i == tutStep
+        dots.addView(View(this).apply { background = shape(if (on) C.AMBER else C.SURFACE2, 4) },
+            lin(dp(if (on) 20 else 8), dp(8)).apply { setMargins(dp(4), 0, dp(4), 0) })
+    }
+    dots.contentDescription = "Step ${tutStep + 1} of ${STEPS.size}"
+    c.addView(dots, lpm(28, 0))
+    fun go(d: Int) {
+        val n = tutStep + d
+        if (n < 0) return
+        if (n > STEPS.lastIndex) { finishTutorial(); return }
+        tutStep = n; tutDir = d; render()
+    }
+    val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent): Boolean = true
+        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+            if (abs(velocityX) < abs(velocityY) || abs(velocityX) < 600) return false
+            go(if (velocityX < 0) 1 else -1)
+            return true
+        }
+    })
+    c.setOnTouchListener { _, e -> gd.onTouchEvent(e); true }
+    content.addView(c, lin(-1, -1))
+    if (tutDir != 0) {
+        c.translationX = dpf(48f) * tutDir
+        c.alpha = 0f
+        c.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()
+        tutDir = 0
+    }
+    val r = row()
+    r.setPadding(dp(T.SIDE), dp(12), dp(T.SIDE), dp(16))
+    r.addView(Btn(this, "Skip", Btn.QUIET).tap { finishTutorial() }, lin(0, -2, 1f).apply { setMargins(0, 0, dp(6), 0) })
+    val last = tutStep == STEPS.lastIndex
+    r.addView(Btn(this, if (last) "Get started" else "Next", Btn.PRIMARY, R.drawable.ic_paw).tap { go(1) },
+        lin(0, -2, 1f).apply { setMargins(dp(6), 0, 0, 0) })
+    bar.addView(r)
+}
+
+internal fun MainActivity.finishTutorial() {
+    prefs.edit().putBoolean("seen_tut", true).apply()
+    screen = MainActivity.Screen.TAB
+    tab = MainActivity.Tab.NOTES
+    render()
+    val pc = pendingCard
+    pendingCard = null
+    if (pc != null) onCardArrived(pc.p, pc.foreign, null)
+}
+
+// ==================================================================== flashcards
+
+internal fun MainActivity.startCards(only: List<Pair<String, String>>? = null) {
+    val src = only ?: Features.cards(notes)
+    if (src.isEmpty()) { snack("Add lines like Question :: Answer to a note first."); return }
+    deck = src.shuffled().toMutableList()
+    missed.clear()
+    deckI = 0; shown = false; got = 0
+    screen = MainActivity.Screen.CARDS
+    render()
+}
+
+internal fun MainActivity.cardsScreen() {
+    val head = row()
+    head.addView(iconBtn(R.drawable.ic_back, "Back", C.TEXT) { screen = MainActivity.Screen.TAB; render() })
+    head.addView(screenTitle("flashcards").apply { textSize = 24f }, lin(0, -2, 1f))
+    head.addView(tv("${minOf(deckI + 1, deck.size)} / ${deck.size}", 14f, C.TEXT_MUTED).apply { typeface = Typeface.MONOSPACE })
+    content.addView(head, lpm(0, 8))
+    val prog = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(C.SURFACE2, 2) }
+    val frac = if (deck.isEmpty()) 0f else deckI.toFloat() / deck.size
+    prog.addView(View(this).apply { background = shape(C.GEM, 2) }, lin(0, dp(4), frac))
+    prog.addView(View(this), lin(0, dp(4), 1f - frac))
+    content.addView(prog, lpm(0, 20))
+    if (deckI >= deck.size) {
+        val b = col().apply { gravity = Gravity.CENTER_HORIZONTAL }
+        b.addView(ScoreRing(this, got, deck.size), lin(dp(150), dp(150)))
+        b.addView(tv(if (got == deck.size) "Perfect run!" else "Done!", 24f, C.TEXT, bold = true), lpm(16, 4).apply { width = -2 })
+        b.addView(tv("You got $got of ${deck.size}.", 16f, C.SUBTEXT), lpm().apply { width = -2 })
+        content.addView(b, lpm(8, 24))
+        content.addView(Btn(this, "Study again", Btn.PRIMARY, R.drawable.ic_cards).tap { startCards() }, lpm(0, 8))
+        if (missed.isNotEmpty()) {
+            val m = missed.toList()
+            content.addView(Btn(this, "Study missed only (${m.size})", Btn.QUIET).tap { startCards(m) }, lpm(0, 8))
+        }
+        content.addView(Btn(this, "Back to notes", Btn.QUIET).tap { screen = MainActivity.Screen.TAB; render() }, lpm())
+        return
+    }
+    val (q, a) = deck[deckI]
+    val fc = col().apply {
+        gravity = Gravity.CENTER
+        minimumHeight = dp(240)
+        setPadding(dp(24), dp(28), dp(24), dp(28))
+        background = shape(C.SURFACE, 28, C.HAIRLINE, 1)
+        cameraDistance = 8000 * resources.displayMetrics.density
+    }
+    fc.addView(tv(q, 22f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER }, lpm())
+    val line = hairline()
+    val ans = tv(a, 20f, C.GEM).apply { gravity = Gravity.CENTER }
+    val hint = caption("Tap to flip").apply { gravity = Gravity.CENTER }
+    fc.addView(line, lin(-1, dp(1)).apply { setMargins(0, dp(20), 0, dp(20)) })
+    fc.addView(ans, lpm())
+    fc.addView(hint, lpm(20, 0))
+    val btns = row()
+    btns.addView(Btn(this, "Missed it", Btn.QUIET).tap { nextCard(false) }, lin(0, -2, 1f).apply { setMargins(0, 0, dp(6), 0) })
+    btns.addView(Btn(this, "Got it", Btn.GREEN, R.drawable.ic_check).tap { nextCard(true) }, lin(0, -2, 1f).apply { setMargins(dp(6), 0, 0, 0) })
+    fun paint() {
+        line.visibility = if (shown) View.VISIBLE else View.GONE
+        ans.visibility = if (shown) View.VISIBLE else View.GONE
+        hint.visibility = if (shown) View.GONE else View.VISIBLE
+        btns.visibility = if (shown) View.VISIBLE else View.INVISIBLE
+        fc.contentDescription = if (shown) "$q. Answer: $a" else "$q. Double-tap to show the answer."
+    }
+    paint()
+    fun flip() {
+        fc.animate().rotationY(90f).setDuration(150).withEndAction {
+            shown = !shown
+            paint()
+            fc.rotationY = -90f
+            fc.animate().rotationY(0f).setDuration(150).start()
+        }.start()
+    }
+    val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent): Boolean = true
+        override fun onSingleTapUp(e: MotionEvent): Boolean { fc.buzz(); flip(); return true }
+        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+            if (abs(velocityX) < abs(velocityY) || abs(velocityX) < 600) return false
+            val ok = velocityX > 0
+            fc.animate().translationX(if (ok) fc.width.toFloat() else -fc.width.toFloat()).alpha(0f).setDuration(180)
+                .withEndAction { nextCard(ok) }.start()
+            return true
+        }
+    })
+    fc.setOnTouchListener { _, e -> gd.onTouchEvent(e); true }
+    fc.asButton()
+    fc.setOnClickListener { flip() }
+    content.addView(fc, lpm(0, 16))
+    content.addView(btns, lpm())
+    content.addView(caption("Swipe right if you got it, left if you missed it.").apply { gravity = Gravity.CENTER }, lpm(14, 0))
+}
+
+private fun MainActivity.nextCard(ok: Boolean) {
+    if (deckI >= deck.size) return
+    if (ok) got++ else missed.add(deck[deckI])
+    deckI++
+    shown = false
+    render()
+}
+
+// ==================================================================== kanban
+
+internal fun MainActivity.boardScreen() {
+    val n = boardNote
+    if (n == null) { screen = MainActivity.Screen.TAB; render(); return }
+    val head = row()
+    head.addView(iconBtn(R.drawable.ic_back, "Back", C.TEXT) { openNote(n) })
+    head.addView(tv(n.title, 22f, C.TEXT, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, lin(0, -2, 1f))
+    content.addView(head, lpm(0, 4))
+    content.addView(caption("Tap to move right · Hold to move left"), lpm(0, 14))
+    val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+    val hs = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        overScrollMode = View.OVER_SCROLL_NEVER
+        clipToPadding = false
+        addView(r)
+    }
+    content.addView(hs, lpm())
+    fillBoard(n, r)
+}
+
+private fun MainActivity.fillBoard(n: Note, r: LinearLayout) {
+    val lines = n.text.split("\n")
+    val cols = Features.cols(lines)
+    if (r.childCount != cols.size) {
+        r.removeAllViews()
+        cols.forEach { _ ->
+            r.addView(col().apply {
+                setPadding(dp(12), dp(14), dp(12), dp(8))
+                background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
+            }, lin(dp(260), -2).apply { setMargins(0, 0, dp(12), 0) })
+        }
+    }
+    fun move(li: Int, to: Int) {
+        TransitionManager.beginDelayedTransition(r, AutoTransition().setDuration(200))
+        n.text = Features.move(n.text, li, to)
+        dirty = true
+        r.buzz(HapticFeedbackConstants.CLOCK_TICK)
+        fillBoard(n, r)
+    }
+    cols.forEachIndexed { ci, c ->
+        val box = r.getChildAt(ci) as LinearLayout
+        box.removeAllViews()
+        val h = row()
+        h.addView(tv(c.title.ifBlank { "Column" }, 15f, C.GEM, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, lin(0, -2, 1f))
+        h.addView(pill("${c.items.size}", C.SUBTEXT))
+        box.addView(h, lpm(0, 10))
+        val lastCol = ci == cols.lastIndex
+        if (c.items.isEmpty()) box.addView(caption("Empty"), lpm(0, 8))
+        c.items.forEach { li ->
+            val raw = lines[li]
+            val label = raw.replace(Regex("^- (\\[[ xX]] )?"), "")
+            val item = row()
+            item.setPadding(dp(12), dp(12), dp(12), dp(12))
+            item.minimumHeight = dp(T.TOUCH)
+            item.background = ripple(shape(C.SURFACE2, 14), 14)
+            if (lastCol) item.addView(icon(R.drawable.ic_check, 16, C.GREEN), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(8), 0) })
+            item.addView(tv(label.ifBlank { "(empty)" }, 15f, C.TEXT), lin(0, -2, 1f))
+            item.asButton("${label.ifBlank { "Empty item" }}, in ${c.title}")
+            item.setOnClickListener {
+                if (ci < cols.lastIndex) move(li, ci + 1) else snack("Already in the last column. Hold to move it back.")
+            }
+            item.setOnLongClickListener {
+                if (ci > 0) move(li, ci - 1) else snack("Already in the first column.")
+                true
+            }
+            box.addView(item, lpm(0, 8))
+        }
+        val add = tv("+ Add", 14f, C.GEM, medium = true).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(T.TOUCH)
+            setPadding(dp(8), 0, dp(8), 0)
+            background = ripple(null, 12)
+            asButton("Add to ${c.title}")
+            onTap { addItemSheet(n, ci, c.title) { fillBoard(n, r) } }
+        }
+        box.addView(add, lpm())
+    }
+}
+
+private fun MainActivity.addItemSheet(n: Note, ci: Int, colName: String, done: () -> Unit) {
+    val s = newSheet()
+    s.add(tv("Add to ${colName.ifBlank { "column" }}", 20f, C.TEXT, bold = true), 0, 12)
+    val f = Field(this, "Card text")
+    s.add(f, 0, 12)
+    val add = Btn(this, "Add", Btn.PRIMARY, R.drawable.ic_plus)
+    fun go() {
+        val t = f.value.trim()
+        if (t.isEmpty()) { f.error = true; return }
+        n.text = Features.addItem(n.text, ci, t)
+        dirty = true
+        s.dismiss()
+        hideKeyboard()
+        done()
+    }
+    add.tap { go() }
+    f.onDone = { go() }
+    s.add(add)
+    s.focus(f.edit)
+    s.show()
+}
