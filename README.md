@@ -19,7 +19,7 @@ Black cat meets Obsidian: near-black surfaces, a gem accent, cat-eye highlights,
 - Search across titles, text and tags, with matches highlighted
 - `#tags`, nested tags like `#work/shifts`, filter chips. Colours like `#fff` are not tags.
 - Cat-eye themes: Amber, Green, Blue, Copper, Yellow and black (applied live)
-- Fingerprint unlock: the password is held in the Android Keystore and released only by your fingerprint
+- Fingerprint unlock: the password is held in the Android Keystore and released only by your fingerprint. It saves one password; if you open a card with a different password (for example a new card), NoteCard offers to switch fingerprint unlock to that card.
 - Unsaved bar with a change count and a Save button; a Save sheet that shows exactly what is happening
 - Unlocking and saving run in the background, so the screen never freezes and the card only needs a brief tap
 - Password protection: the app only overwrites a card that is blank, the one you last read or wrote, or one that opens with the password you unlocked with
