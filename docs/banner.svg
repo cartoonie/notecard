@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#151026"/>
+      <stop offset="1" stop-color="#07050c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="400" fill="url(#bg)"/>
+  <circle cx="260" cy="200" r="190" fill="url(#glow)"/>
+  <g fill="none" stroke="#f5b942" stroke-width="2">
+    <circle cx="260" cy="200" r="120" stroke-opacity="0.35"/>
+    <circle cx="260" cy="200" r="155" stroke-opacity="0.2"/>
+    <circle cx="260" cy="200" r="188" stroke-opacity="0.1"/>
+  </g>
+  <g transform="translate(170 110) scale(1.8)">
+    <path fill="#3A2D78" d="M50 6L80 22.8L50 39.6L20 22.8Z"/>
+    <path fill="#2B2156" d="M50 39.6L80 22.8L80 57.2L50 74Z"/>
+    <path fill="#33276A" d="M50 39.6L20 22.8L20 57.2L50 74Z"/>
+    <path fill="#07050C" d="M72 94L61.6 11.6Q58.4 6.8 53.6 10.8C27.2 28.4 9.6 66.8 24.8 94Z"/>
+    <path fill="#1C1433" d="M64.8 86L58.4 27.6C46.4 42 39.2 66 41.6 86Z"/>
+    <path fill="none" stroke="#A78BFA" stroke-width="2.2" stroke-linecap="round" d="M53.6 10.8C27.2 28.4 9.6 66.8 24.8 94"/>
+    <path fill="none" stroke="#5B3FC4" stroke-width="1.4" stroke-linecap="round" d="M72 94L61.6 11.6"/>
+    <path fill="none" stroke="#F5B942" stroke-width="4" stroke-linecap="round" d="M76.6 47.2A13.6 13.6 0 0 1 76.6 60.8"/>
+    <path fill="none" stroke="#F5B942" stroke-opacity="0.65" stroke-width="4" stroke-linecap="round" d="M84.9 42.4A23.2 23.2 0 0 1 84.9 65.6"/>
+    <path fill="none" stroke="#F5B942" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round" d="M93.2 37.6A32.8 32.8 0 0 1 93.2 70.4"/>
+  </g>
+  <text x="520" y="190" fill="#ece8f8" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="88" font-weight="700" letter-spacing="-1.5">NoteCard</text>
+  <text x="524" y="248" fill="#a79fc4" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="30">Encrypted notes that live on an NFC card.</text>
+  <g font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="600">
+    <rect x="524" y="282" width="172" height="40" rx="20" fill="#251d42"/>
+    <text x="610" y="309" fill="#a78bfa" text-anchor="middle">AES-256-GCM</text>
+    <rect x="710" y="282" width="128" height="40" rx="20" fill="#251d42"/>
+    <text x="774" y="309" fill="#f5b942" text-anchor="middle">No cloud</text>
+    <rect x="852" y="282" width="150" height="40" rx="20" fill="#251d42"/>
+    <text x="927" y="309" fill="#8bd5a0" text-anchor="middle">Android 11+</text>
+  </g>
+</svg>
