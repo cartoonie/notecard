@@ -58,7 +58,10 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 - A home-screen widget: the cat in your theme, your streak and stats, and a gentle nudge when a backup is getting old
 - An optional card cat that lives on the card (about 20 bytes): feed it now and then, and it shows up on the widget
 - Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
-- Seven cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship, Merseybeat), applied live. Worship has a ritual style (serif type, a sigil, candle-flame eyes); Merseybeat is a light 60s pop theme (cream paper, condensed type, a spinning record). Each has its own words.
+- Eight cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship, Merseybeat, Paper), applied live:
+  - **Worship**: a ritual style with serif type, a sigil and candle-flame eyes.
+  - **Merseybeat**: a light 60s pop theme with a mop-top cat, a spinnable record, a zebra crossing, Penny Lane signs, strawberry pins and song titles everywhere.
+  - **Paper**: an e-ink screen, with grain, soft serif ink, dithered eyes and an e-reader page-turn flash.
 - Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
 
 ### Plugins
@@ -133,7 +136,8 @@ Everything about NoteCard's personality lives in one file: [`Personality.kt`](ap
 - **Corners**: sharp and terminal-like, or round and soft
 - **Type**: monospace on or off, the `~/` prefix, the blinking cursor
 - **The cat**: eyes and blinking on or off
-- **Colours**: the seven themes as hex colours, and each theme's style
+- **Colours**: the eight themes as hex colours, and each theme's style
+- **Paper settings**: how fuzzy, how grainy, and whether pages flash and leave a ghost
 - **Words**: nearly every message the app says, plus the ritual wording and the achievements
 
 Open it on GitHub, tap the pencil, change a value and commit. A new build starts by itself. New to the code? Read the [code tour](docs/CODE_TOUR.md).

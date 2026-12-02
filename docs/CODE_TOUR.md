@@ -21,8 +21,9 @@ The file to open first. It holds everything about how NoteCard looks and talks:
 - **Corners**: how round or sharp cards, buttons and panels are.
 - **Type**: monospace on or off, the `~/` before titles, and the blinking cursor.
 - **The cat**: eyes on or off, and blinking on or off.
-- **Colour themes**: all five cat-eye themes, as hex colours.
-- **Words**: almost every message the app shows, in `Personality.Say`. Lines written as `r("normal", "ritual")` have a second wording for ritual themes like Worship.
+- **Colour themes**: all eight cat-eye themes, as hex colours, and each one's style (normal, ritual, pop or paper).
+- **Paper settings**: `PAPER_FUZZ`, `PAPER_GRAIN`, `PAPER_FLASH` and `PAPER_GHOST` for the e-ink look.
+- **Words**: almost every message the app shows, in `Personality.Say`. Lines written as `r("normal", "ritual", "pop", "paper")` have extra wordings for Worship, Merseybeat and Paper; any left out use the normal one.
 - **Achievements**: their names and how to get them, in `ACHIEVEMENTS`.
 
 You can edit it right on GitHub (open the file, tap the pencil). Committing starts a new build by itself.
@@ -34,7 +35,7 @@ You can edit it right on GitHub (open the file, tap the pencil). Committing star
 | `Personality.kt` | Look, cat and words | Change colours, corners, wording |
 | `Screens.kt` | The Notes, Search, Plugins and Settings tabs, the tutorial, flashcards and the kanban board. Each screen is one function, e.g. `notesTab()`, `settingsTab()`. | Move things around on a screen, add a setting |
 | `Editor.kt` | The note editor, its bottom bar, the Insert panel, and what Enter and Backspace do in lists | Add an Insert tile, change editor behaviour |
-| `Ui.kt` | The building blocks: buttons (`Btn`), text boxes (`Field`), panels that slide up (`Sheet`), the bottom messages (`Snack`), pills, chips, switches, and the cat eyes (`CatEyes`) | Change how every button or panel looks at once |
+| `Ui.kt` | The building blocks: buttons (`Btn`), text boxes (`Field`), panels that slide up (`Sheet`), the bottom messages (`Snack`), pills, chips, switches, the cat eyes (`CatEyes`), Merseybeat's street bits (`ZebraMeter`, `ZebraCrossing`, `streetSign`) and Paper's e-ink effects (`EInk`) | Change how every button or panel looks at once |
 | `MainActivity.kt` | The brain: holds the state, reads and writes cards over NFC, unlocks, saves, wipes, and decides which screen to show in `render()` | Change how saving or unlocking works |
 | `Cards.kt` | What the phone remembers about each card (name, last save, last backup) and the achievements. Never note text. | Add an achievement counter |
 | `Widget.kt` | The home-screen widget. It paints the cat and a few lines of stats into one picture, because widgets can't use the app's own drawing code directly. | Change what the widget says |
