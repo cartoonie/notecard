@@ -21,13 +21,24 @@ android {
 
     // One permanent key for every build. Android only installs an update if it's signed with the
     // same key as the installed app, so this is what lets new APKs update NoteCard in place.
-    // It's a personal key for a private repo: anyone with the repo could sign a NoteCard APK.
+    // If the build has a NOTECARD_KEY_PASSWORD secret (and the workflow has written the
+    // NOTECARD_KEYSTORE secret to app/release.keystore), that private key is used. Otherwise the
+    // old key in the repo is, which anyone can read now that the repo is public.
+    val secretPw = System.getenv("NOTECARD_KEY_PASSWORD")?.takeIf { it.isNotEmpty() }
+    val secretStore = file("release.keystore")
     signingConfigs {
         create("notecard") {
-            storeFile = file("notecard.keystore")
-            storePassword = "notecard"
-            keyAlias = "notecard"
-            keyPassword = "notecard"
+            if (secretPw != null && secretStore.exists()) {
+                storeFile = secretStore
+                storePassword = secretPw
+                keyAlias = "notecard"
+                keyPassword = secretPw
+            } else {
+                storeFile = file("notecard.keystore")
+                storePassword = "notecard"
+                keyAlias = "notecard"
+                keyPassword = "notecard"
+            }
         }
     }
     buildTypes {

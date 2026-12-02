@@ -6,7 +6,7 @@
   <a href="https://github.com/cartoonie/notecard/actions/workflows/build.yml"><img src="https://github.com/cartoonie/notecard/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <img src="https://img.shields.io/badge/Android-11%2B-8bd5a0" alt="Android 11+">
   <img src="https://img.shields.io/badge/Kotlin-1.9.22-a78bfa" alt="Kotlin 1.9.22">
-  <img src="https://img.shields.io/badge/version-4.2-f5b942" alt="Version 4.2">
+  <a href="https://github.com/cartoonie/notecard/releases/latest"><img src="https://img.shields.io/github/v/release/cartoonie/notecard?label=latest&color=f5b942" alt="Latest release"></a>
 </p>
 
 **NoteCard** keeps your private notes on an NFC card, not on your phone. Tap the card, unlock it with your fingerprint or password, edit, then tap Save and touch the card again. Everything is encrypted before it's written, and there's no cloud, no account and no network access.
@@ -33,6 +33,7 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 - [Supported cards](#supported-cards)
 - [Make it yours](#make-it-yours)
 - [Install](#install)
+- [Updates](#updates)
 - [Build from source](#build-from-source)
 - [Project layout](#project-layout)
 
@@ -45,6 +46,7 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 - Search across titles, text and `#tags`, with matches highlighted
 
 **Your card**
+- **Purr**, NoteCard's own compression for short notes: about 40–50% more text on every card than ordinary compression (a 1K card holds roughly 1,500–2,000 characters)
 - Capacity meter ("62% full · about 180 words left") and a live unsaved-changes count
 - Saving needs only a brief tap: encryption happens before you touch the card
 - Only overwrites a card that's blank, the one you last used, or one your password opens
@@ -54,17 +56,17 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 
 **Look and feel**
 - A black cat whose glowing eyes blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
-- 20 achievements to unlock, from "Hello, cat" to "Nine lives"
+- 43 achievements to unlock, from "Hello, cat" to "Nine lives", and the themed ones take song titles
 - A home-screen widget: the cat in your theme, your streak and stats, and a gentle nudge when a backup is getting old
 - An optional card cat that lives on the card (about 20 bytes): feed it now and then, and it shows up on the widget
 - Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
 - Ten cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship, Merseybeat, Paper, Christmas, Disco, Occasionally), applied live:
   - **Worship**: a ritual style with serif type, a sigil, candle-flame eyes, and an altar where you light four candles, get a song to listen to tonight and tick off the albums.
   - **Merseybeat**: a light 60s pop theme with a mop-top cat, a spinnable record, Penny Lane signs, strawberry pins and song titles everywhere.
-  - **Christmas**: snow, twinkling lights, a cat in a Santa hat and a countdown in sleeps.
-  - **Disco, Occasionally**: a light disco-pop theme with script titles, a turning disco ball, silver glitter, a cat with one pink eye and one blue in a pink feather boa, saves sealed with a lipstick kiss, ticket-stub card names, cherry pins, a watermelon storage bar and song titles everywhere.
-- The app icon follows the theme (Settings → Look → App icon matches theme).
   - **Paper**: an e-ink screen, with grain, soft serif ink, dithered eyes and an e-reader page-turn flash.
+  - **Christmas**: snow, twinkling lights, a cat in a Santa hat and a countdown in sleeps.
+  - **Disco, Occasionally**: a light disco-pop theme with script titles, a turning disco ball, silver glitter, a cat with one pink eye and one blue in a pink feather boa, a pink convertible cruising past, saves sealed with a lipstick kiss, ticket-stub card names, cherry pins, a watermelon storage bar and song titles everywhere.
+- The app icon follows the theme, like the widget (Settings → Look → App icon matches theme)
 - Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
 
 ### Plugins
@@ -160,13 +162,24 @@ Open it on GitHub, tap the pencil, change a value and commit. A new build starts
 Requires Android 11 or newer and NFC (a fingerprint is optional).
 
 1. Open the [latest release](https://github.com/cartoonie/notecard/releases/latest).
-2. Download `NoteCard-<version>.apk` and open it. Allow installs from your browser or file manager if Android asks.
+2. Download `NoteCard-<version>-build<n>.apk` and open it. Allow installs from your browser or file manager if Android asks.
 
-**Updating:** every build is signed with the same key and has a higher version code, so a new APK installs over the old one and keeps your settings, achievements and fingerprint unlock. (Builds from before 4.2 used random keys; uninstall one of those once before installing 4.2.) Your notes live on your cards either way.
+Every build is signed with the same key and has a higher version code, so a new APK installs over the old one and keeps your settings, achievements and fingerprint unlock. Your notes live on your cards either way.
+
+## Updates
+
+Every change merged into `main` is built, tested and published on the [Releases](https://github.com/cartoonie/notecard/releases) page automatically, with notes on what changed. To get them without checking yourself, use [Obtainium](https://obtainium.imranr.dev/), a free app that updates apps straight from GitHub:
+
+1. Install Obtainium from its website and open it.
+2. Tap **Add App**, paste `https://github.com/cartoonie/notecard` and tap **Add**.
+3. Tap **Install** on NoteCard once. It installs over your current NoteCard and keeps everything.
+4. In Obtainium's settings, turn on background updates. On Android 12 and newer, new versions then install by themselves; otherwise you'll get a notification and one tap.
+
+NoteCard itself still has no internet access: Obtainium does the checking.
 
 ## Build from source
 
-GitHub Actions builds every push to `main` and every pull request: it runs the unit tests, then builds the APK and uploads it as the `NoteCard-apk` artifact. Builds are signed with `app/notecard.keystore` and numbered from the Actions run, so each one installs as an update. Keep the keystore: losing it means the next APK can't update the installed app.
+GitHub Actions builds every push to `main` and every pull request: it runs the unit tests, then builds the APK and uploads it as the `NoteCard-apk` artifact. Pushes to `main` are also published as a release. Builds are numbered from the Actions run, so each one installs as an update. They're signed with the key in the `NOTECARD_KEYSTORE` and `NOTECARD_KEY_PASSWORD` repository secrets when those are set, otherwise with `app/notecard.keystore`. Keep the key safe: losing it means the next APK can't update the installed app.
 
 To publish a release, bump `versionCode` and `versionName` in `app/build.gradle.kts` and add a section to [CHANGELOG.md](CHANGELOG.md). Then either open **Actions → Release → Run workflow**, or push a tag:
 
