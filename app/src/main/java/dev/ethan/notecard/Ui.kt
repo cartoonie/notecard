@@ -430,7 +430,11 @@ class Field(
             setOnEditorActionListener { _, id, _ ->
                 if (id == EditorInfo.IME_ACTION_DONE && onDone != null) { onDone?.invoke(); true } else false
             }
-            setOnFocusChangeListener { _, _ -> paintBorder() }
+            setOnFocusChangeListener { _, has ->
+                paintBorder()
+                // Once the keyboard is up, scroll so this field and the button under it are visible.
+                if (has) postDelayed({ if (hasFocus()) revealBelow() }, 350)
+            }
         }
         applyType()
         addView(edit, lin(0, -2, 1f))
@@ -455,6 +459,12 @@ class Field(
             else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         }
         if (secret) edit.typeface = Typeface.MONOSPACE
+    }
+
+    /** Asks the scrolling screen or panel to show this field plus some room below it. */
+    private fun revealBelow() {
+        val r = android.graphics.Rect(0, 0, width, height + context.dp(112))
+        requestRectangleOnScreen(r, false)
     }
 
     private fun toggle() {
@@ -532,7 +542,8 @@ class Sheet(private val act: Activity, secure: Boolean) :
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             w.setDimAmount(0.55f)
             w.setDecorFitsSystemWindows(false)
-            w.attributes = w.attributes.apply { fitInsetsTypes = 0 }
+            // Draw behind the navigation bar (we pad for it below), but always sit above the keyboard.
+            w.attributes = w.attributes.apply { fitInsetsTypes = WindowInsets.Type.ime() }
             w.navigationBarColor = Color.TRANSPARENT
             w.setSoftInputMode(ADJUST_RESIZE)
             if (secure) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

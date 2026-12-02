@@ -10,6 +10,7 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 - Wiping a card updates the home-screen widget.
 - Holding a finger on the cat no longer blocks scrolling until petting starts.
 - The Settings footer shows the installed version.
+- Panels with a text box (naming a card, links, change password, kanban "+ Add") now sit above the keyboard instead of behind it, and a tapped text box scrolls into view with the button under it.
 
 ### Changed
 - A terminal-style look: sharper corners, monospace titles, labels, tags and buttons, `~/` before screen titles and a slowly blinking cursor.
