@@ -4,6 +4,13 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 
 ## [4.2] - 2026-12-01
 
+### Fixed
+- New APKs now install over the old app instead of failing. Builds used to be signed with a new random key each time; every build is now signed with NoteCard's own key (`app/notecard.keystore`) and gets a higher version code automatically, so settings, achievements and fingerprint unlock carry over.
+- Fingerprint no longer pops up on a card where you chose "Not now".
+- Wiping a card updates the home-screen widget.
+- Holding a finger on the cat no longer blocks scrolling until petting starts.
+- The Settings footer shows the installed version.
+
 ### Changed
 - A terminal-style look: sharper corners, monospace titles, labels, tags and buttons, `~/` before screen titles and a slowly blinking cursor.
 - A calmer app: no pulsing dot, softer colours for changes that aren't saved yet ("Not on the card yet"), the "no password reset" note only at setup, and relaxed wording throughout.

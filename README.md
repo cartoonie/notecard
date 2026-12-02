@@ -145,9 +145,11 @@ Requires Android 11 or newer and NFC (a fingerprint is optional).
 1. Open the [latest release](https://github.com/cartoonie/notecard/releases/latest).
 2. Download `NoteCard-<version>.apk` and open it. Allow installs from your browser or file manager if Android asks.
 
+**Updating:** every build is signed with the same key and has a higher version code, so a new APK installs over the old one and keeps your settings, achievements and fingerprint unlock. (Builds from before 4.2 used random keys; uninstall one of those once before installing 4.2.) Your notes live on your cards either way.
+
 ## Build from source
 
-GitHub Actions builds every push to `main` and every pull request: it runs the unit tests, then builds the APK and uploads it as the `NoteCard-apk` artifact.
+GitHub Actions builds every push to `main` and every pull request: it runs the unit tests, then builds the APK and uploads it as the `NoteCard-apk` artifact. Builds are signed with `app/notecard.keystore` and numbered from the Actions run, so each one installs as an update. Keep the keystore: losing it means the next APK can't update the installed app.
 
 To publish a release, bump `versionCode` and `versionName` in `app/build.gradle.kts` and add a section to [CHANGELOG.md](CHANGELOG.md). Then either open **Actions → Release → Run workflow**, or push a tag:
 

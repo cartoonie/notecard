@@ -257,7 +257,7 @@ private fun MainActivity.lockedCard() {
     val pct = used * 100 / maxOf(1, maxSize)
     val nm = Cards.name(this, cardId)
     c.addView(caption((if (nm != null) "$nm · " else "") + "$maxSize-byte card · $pct% full").apply { gravity = Gravity.CENTER }, lpm(0, 18))
-    val fp = PassVault.has(this, cardId)
+    val fp = fpAvailable()
     if (fp) {
         val b = Btn(this, "Unlock with fingerprint", Btn.PRIMARY, R.drawable.ic_fingerprint).tap { fingerprintUnlock() }
         fpBtn = b
@@ -749,7 +749,7 @@ internal fun MainActivity.settingsTab() {
     group("Help") {
         chevronItem(R.drawable.ic_help, "Replay tutorial") { tutStep = 0; tutDir = 0; screen = MainActivity.Screen.TUTORIAL; render() }
     }
-    content.addView(caption(Personality.Say.FOOTER).apply { gravity = Gravity.CENTER; typeface = Typeface.MONOSPACE }, lpm(4, 8))
+    content.addView(caption(Personality.Say.FOOTER.format(versionName)).apply { gravity = Gravity.CENTER; typeface = Typeface.MONOSPACE }, lpm(4, 8))
 }
 
 private fun shortDate(ms: Long): String =

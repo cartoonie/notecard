@@ -828,6 +828,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     private var petting = false
     private var moodBeforePet = IDLE
     private val startPet = Runnable {
+        parent?.requestDisallowInterceptTouchEvent(true)
         petting = true
         moodBeforePet = mood
         mood = HAPPY
@@ -844,10 +845,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (!pettable) return super.onTouchEvent(e)
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
-                postDelayed(startPet, 250)
-            }
+            MotionEvent.ACTION_DOWN -> postDelayed(startPet, 250)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(startPet)
                 if (petting) {

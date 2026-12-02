@@ -170,7 +170,7 @@ object Personality {
         const val WIDGET_NO_BACKUP = "%s: no backup yet"
         const val ACHIEVEMENT = "Achievement unlocked · %s"
 
-        const val FOOTER = "NoteCard 4.2 · notes live only on your card"
+        const val FOOTER = "NoteCard %s \u00b7 notes live only on your card"
     }
 
     // ------------------------------------------------------------------ achievements

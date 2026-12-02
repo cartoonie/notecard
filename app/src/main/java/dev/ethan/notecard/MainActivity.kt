@@ -184,6 +184,17 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     internal fun has(c: Char) = c in plugins || c in appPlugins
 
+    /**
+     * Fingerprint can be offered for the card on screen: it has its own saved password, or the
+     * older shared one exists and you haven't said "not now" for this card.
+     */
+    internal fun fpAvailable(): Boolean =
+        PassVault.hasOwn(this, cardId) || (PassVault.hasLegacy(this) && !Cards.fpDeclined(this, cardId))
+
+    /** The installed version, e.g. "4.2". */
+    internal val versionName: String
+        get() = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+
     /** The cat that would be written to the card right now. */
     internal fun cardPet(): Pet? = if ('a' in plugins) pet else null
     internal fun petEnc(): String = cardPet()?.let { Codec.encodePet(it) } ?: ""
@@ -602,7 +613,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         cardState = if (p == null) 1 else 2
         hideKeyboard()
         render()
-        if (p != null && PassVault.has(this, id)) fingerprintUnlock()
+        if (p != null && fpAvailable()) fingerprintUnlock()
     }
 
     /** dirty, or the open editor differs from its note (or holds a new or burning note). */
@@ -1107,6 +1118,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         root.buzz(HapticFeedbackConstants.CONFIRM)
         setSaveState(SUCCESS)
         render()
+        refreshWidget()
     }
 
     /** Clones the card as it is (same encrypted bytes, same password) onto another card. */

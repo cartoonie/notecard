@@ -65,6 +65,10 @@ A good way to learn the code is to follow one thing all the way through:
 - **`has('t')`** checks whether a plugin is on (letters are listed at the top of `Screens.kt`).
 - Files marked "pure Kotlin" (`Model.kt`, `Features.kt`, `Vault.kt`) don't use Android at all, which is why the unit tests in `app/src/test/` can check them on GitHub without a phone.
 
+## How updates install
+
+`app/build.gradle.kts` signs every build with `app/notecard.keystore` and sets the version code from GitHub's run number. Android only installs an update when the key matches and the version code isn't lower, so don't delete or replace that keystore.
+
 ## Making a change safely
 
 1. Make the edit on GitHub (or tell Claude what you want).
