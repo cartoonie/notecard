@@ -51,7 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VER=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          VER=$(sed -n 's/^val baseVersion = "\(.*\)".*/\1/p' app/build.gradle.kts)
           N=${{ github.run_number }}
           TAG="v$VER.$N"
           APK="NoteCard-$VER-build$N.apk"

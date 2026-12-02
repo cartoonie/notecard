@@ -6,6 +6,9 @@ plugins {
 // Every build gets a higher version code (GitHub's run number), so a new APK always installs
 // over the old one. Builds on a computer without that number use 3.
 val ciBuild = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+// The version people see. GitHub builds add their build number (4.2.29), matching the release
+// tag, so Obtainium can tell exactly which build is installed.
+val baseVersion = "4.2"
 
 android {
     namespace = "dev.ethan.notecard"
@@ -16,7 +19,7 @@ android {
         minSdk = 30
         targetSdk = 34
         versionCode = if (ciBuild != null) 100 + ciBuild else 3
-        versionName = "4.2"
+        versionName = if (ciBuild != null) "$baseVersion.$ciBuild" else baseVersion
     }
 
     // One permanent key for every build. Android only installs an update if it's signed with the
