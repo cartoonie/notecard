@@ -56,7 +56,7 @@ class PurrTest {
     fun randomTextRoundTrips() {
         val r = Random(7)
         val pieces = listOf("the ", "and ", "- [ ] ", "- [x] ", "#todo ", "[[Shopping]] ", "\n", "\u001e", "\u0002",
-            "milk ", "Lexi ", "😺", "é", "—", "https://github.com/ ", "12:30 ", "Mon ", "meow ")
+            "milk ", "Sam ", "😺", "é", "—", "https://github.com/ ", "12:30 ", "Mon ", "meow ")
         repeat(400) {
             val sb = StringBuilder()
             repeat(r.nextInt(120)) {
@@ -70,7 +70,7 @@ class PurrTest {
     fun beatsDeflateOnNotes() {
         val note = ("\u0003lmpt\u001eTodo\n- [ ] test the game on linux\n- [ ] final programming project\n" +
             "- [x] email the professor about the lab\n#school\u001eJournal\nToday was a long day. Work was slow " +
-            "so I got some reading done, then went back to the dorm and played games with my roommate.").toByteArray()
+            "so I got some reading done, then went home and played games with a friend.").toByteArray()
         val d = java.util.zip.Deflater(9, true).run {
             setInput(note); finish()
             val buf = ByteArray(2048); val n = deflate(buf); end(); n
