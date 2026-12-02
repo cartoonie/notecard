@@ -1478,8 +1478,13 @@ class Snowfall(ctx: Context) : View(ctx) {
     private fun sync() {
         if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
             if (anim == null) anim = TimeAnimator().apply {
+                var acc = 0L
                 setTimeListener { _, _, dt ->
-                    val s = minOf(dt, 100L) / 1000f
+                    // 30 frames a second is smooth enough for snow and kinder to the battery
+                    acc += dt
+                    if (acc < 33L) return@setTimeListener
+                    val s = minOf(acc, 100L) / 1000f
+                    acc = 0L
                     t += s
                     for (i in flakes.indices) {
                         val f = flakes[i]

@@ -395,14 +395,16 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal fun applyTheme(i: Int) {
         val was = C.THEMES[prefs.getInt("theme", 0).coerceIn(0, C.THEMES.lastIndex)].name
         prefs.edit().putInt("theme", i).apply()
-        if (was == "Merseybeat" && C.THEMES[i].name == "Yellow and black") achieve("submarine")
-        if (Achievements.triedTheme(this, i) >= C.THEMES.size) achieve("themes")
         val from = C.BG
         C.apply(i)
         val to = C.BG
+        root.overlay.clear()   // a Paper page-turn that's still fading
         paintWindow()
         restyleChrome()
         render()
+        // After the switch, so the celebration speaks the new theme's language
+        if (was == "Merseybeat" && C.THEMES[i].name == "Yellow and black") achieve("submarine")
+        if (Achievements.triedTheme(this, i) >= C.THEMES.size) achieve("themes")
         CatWidget.refresh(this)
         ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
             duration = 200
@@ -1133,6 +1135,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         mode = 0
         cardGen++
+        unlocking = false
         if (tid != null) {
             Cards.forget(this, tid)
             PassVault.forget(this, tid)
@@ -1418,6 +1421,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             }
         }
         bar.visibility = if (bar.childCount == 0) View.GONE else View.VISIBLE
+        // Snow only drifts behind the main tabs, never behind the editor where you're typing
+        snow?.visibility = if (screen == Screen.TAB || screen == Screen.TUTORIAL) View.VISIBLE else View.GONE
         if (screen == Screen.TAB) { tabs.visibility = View.VISIBLE; tabBar() } else tabs.visibility = View.GONE
         updateUnsavedBar()
         updateFab()
