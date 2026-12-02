@@ -16,6 +16,12 @@ object LauncherIcon {
     /** One per theme, in the same order as Personality.THEMES (alias names .Icon<Key>). */
     val KEYS = listOf("Amber", "Green", "Blue", "Copper", "Yellow", "Worship", "Mersey", "Paper", "Xmas", "Disco")
 
+    /**
+     * Whether icon matching starts on. Samsung's launcher can leave a dead shortcut behind when the
+     * icon changes, so it starts off there (it can still be turned on in Settings).
+     */
+    val DEFAULT_ON: Boolean get() = !android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
     private fun component(c: Context, i: Int) = ComponentName(c.packageName, "dev.ethan.notecard.Icon" + KEYS[i])
 
     /** Turns on the icon for [theme] (or the default one when matching is off) and the rest off. */
