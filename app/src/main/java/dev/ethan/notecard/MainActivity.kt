@@ -232,6 +232,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ================================================================ lifecycle
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashCatcher.install(this)
         val pa = prefs
         C.apply(pa.getInt("theme", 0))
         pa.getString("plugins", "")?.forEach { appPlugins.add(it) }
@@ -332,7 +333,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         super.onStop()
         // Swap the home-screen icon to match the theme now that you've left the app.
         val p = prefs
-        LauncherIcon.apply(this, p.getInt("theme", 0), p.getBoolean("match_icon", true))
+        LauncherIcon.apply(this, p.getInt("theme", 0), p.getBoolean("match_icon", LauncherIcon.DEFAULT_ON))
     }
 
     override fun onDestroy() {

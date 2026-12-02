@@ -159,6 +159,14 @@
             </intent-filter>
         </activity-alias>
 
+        <activity
+            android:name=".CrashActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <receiver
             android:name=".CatWidget"
             android:exported="true"

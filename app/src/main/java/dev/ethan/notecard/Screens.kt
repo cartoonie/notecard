@@ -798,7 +798,7 @@ internal fun MainActivity.settingsTab() {
         chevronItem(R.drawable.ic_paw, "Cat-eye theme", value = v) { themeSheet() }
         val got = Achievements.unlockedCount(ctx)
         chevronItem(R.drawable.ic_trophy, "Achievements", value = ctx.caption("$got / ${Personality.ACHIEVEMENTS.size}")) { achievementsSheet() }
-        switchItem(R.drawable.ic_apps, "App icon matches theme", prefs.getBoolean("match_icon", true)) { _, on ->
+        switchItem(R.drawable.ic_apps, "App icon matches theme", prefs.getBoolean("match_icon", LauncherIcon.DEFAULT_ON)) { _, on ->
             prefs.edit().putBoolean("match_icon", on).apply()
             snack(if (on) "The icon changes when you leave the app." else "Back to the classic icon when you leave the app.")
         }
