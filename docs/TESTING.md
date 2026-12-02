@@ -37,4 +37,9 @@ Run through this on a real phone before tagging a release.
 13. Check list continuation on Enter, and that backspace on a checkbox removes the whole box.
 14. Kanban: tap moves right, hold moves left, + Add works.
 15. TalkBack: every tab, button and checkbox is announced sensibly.
-16. Fingerprint on, then open a card with a different password. Expect: a clear message, and after typing the password an offer to switch fingerprint to this card.
+16. Fingerprint on for card A, then open card B (different password). Expect: after typing B's password, an offer to use fingerprint for B too. Afterwards both cards unlock by fingerprint.
+17. Back up card A to a blank card. Expect: "Backed up. Nine lives.", the backup opens with A's password, and Settings shows today's date. Trying to back up onto a card with other notes is refused, even if it has the same password.
+18. Name a card. Expect: the name above the notes, on the lock screen and in Settings.
+19. Touch and hold the cat's eyes. Expect: happy eyes and a purr. Tap: a blink.
+20. Worship theme: serif titles, the sigil logo, flickering red eyes, gold borders and ritual wording. Other themes are unchanged.
+21. Achievements: unlock a few (first tap, first save, pet the cat) and check Settings → Achievements.

@@ -43,7 +43,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
 
 /** A card that arrived while the tutorial was showing. */
-internal class Arrived(val p: ByteArray?, val foreign: Boolean)
+internal class Arrived(val p: ByteArray?, val foreign: Boolean, val id: String?)
 
 /** What was sealed for the current save, so the result can be applied safely. */
 internal class Prepared(
@@ -65,6 +65,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         internal const val WRITING = 2
         internal const val SUCCESS = 3
         internal const val ERROR = 4
+
+        // What the save sheet is doing
+        internal const val KIND_SAVE = 0
+        internal const val KIND_WIPE = 1
+        internal const val KIND_BACKUP = 2
     }
 
     // ------------------------------------------------------------------ state (main thread only,
@@ -110,6 +115,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal var unlocking = false
     /** The fingerprint's saved password just failed on this card (it belongs to another card). */
     internal var fpMismatch = false
+    /** Id of the card on screen (hash of its chip id), for its name, backups and fingerprint. */
+    @Volatile internal var cardId: String? = null
+    /** Which saved fingerprint copy the current unlock attempt used. */
+    private var fpSlot: String? = null
+    @Volatile private var backupData: ByteArray? = null
+    private var wrongInRow = 0
     internal var pendingCard: Arrived? = null
     internal var nfcState = 0                 // 0 ok, 1 off, 2 no NFC
     private var nfc: NfcAdapter? = null
@@ -155,7 +166,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     // save sheet
     internal var saveSheet: Sheet? = null
-    private var saveWipe = false
+    private var sheetKind = KIND_SAVE
+    private val saveWipe get() = sheetKind == KIND_WIPE
     private var ssVisual: FrameLayout? = null
     private var ssCenter: View? = null
     private var ssSpin: Spinner? = null
@@ -291,7 +303,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         // getMaxSize() needs no connect()
         val cap = try { tag?.let { Ndef.get(it)?.maxSize } } catch (e: Exception) { null }
         val p = extract(m) ?: return
-        onCardArrived(p, false, cap)
+        onCardArrived(p, false, cap, Cards.idOf(tag?.id))
     }
 
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
@@ -335,6 +347,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     internal fun applyTheme(i: Int) {
         prefs.edit().putInt("theme", i).apply()
+        if (Achievements.triedTheme(this, i) >= C.THEMES.size) achieve("themes")
         val from = C.BG
         C.apply(i)
         val to = C.BG
@@ -417,6 +430,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         when (mode) {
             1 -> writeTag(tag)
             2 -> wipeTag(tag)
+            4 -> backupTag(tag)
             0 -> readTag(tag)
             else -> { }
         }
@@ -445,7 +459,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             val rp = p
             val rf = f
             val rc = cap
-            runOnUiThread { onCardArrived(rp, rf, rc) }
+            val id = Cards.idOf(tag.id)
+            runOnUiThread { onCardArrived(rp, rf, rc, id) }
         } catch (e: Exception) {
             runOnUiThread {
                 root.buzz(HapticFeedbackConstants.REJECT)
@@ -500,9 +515,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     else -> Personality.Say.OTHER_CARD
                 }
             }
-            runOnUiThread { onWriteDone(gen, data, r.err, r.capacity) }
+            val tid = Cards.idOf(tag.id)
+            runOnUiThread { onWriteDone(gen, data, r.err, r.capacity, tid) }
         } catch (e: Exception) {
-            runOnUiThread { onWriteDone(gen, data, "Write failed. Hold the card steady and try again.", null) }
+            runOnUiThread { onWriteDone(gen, data, "Write failed. Hold the card steady and try again.", null, null) }
         } finally {
             nfcBusy.set(false)
         }
@@ -516,9 +532,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             runOnUiThread { if (gen == saveGen && mode == 2) setSaveState(WRITING) }
             val empty = NdefMessage(NdefRecord(NdefRecord.TNF_EMPTY, null, null, null))
             val r = put(tag, empty, cap, null)
-            runOnUiThread { onWipeDone(gen, r.err, r.capacity) }
+            val tid = Cards.idOf(tag.id)
+            runOnUiThread { onWipeDone(gen, r.err, r.capacity, tid) }
         } catch (e: Exception) {
-            runOnUiThread { onWipeDone(gen, "Wipe failed. Hold the card steady and try again.", null) }
+            runOnUiThread { onWipeDone(gen, "Wipe failed. Hold the card steady and try again.", null, null) }
         } finally {
             nfcBusy.set(false)
         }
@@ -526,12 +543,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     // ================================================================ card arrival (main thread)
     /** Every card arrival (reader mode and the NDEF intent) comes through here. */
-    internal fun onCardArrived(p: ByteArray?, foreign: Boolean, capacity: Int?) {
+    internal fun onCardArrived(p: ByteArray?, foreign: Boolean, capacity: Int?, id: String?) {
         if (isFinishing || isDestroyed || mode != 0) return
         if (capacity != null && capacity > 0) maxSize = capacity
         root.buzz(HapticFeedbackConstants.CLOCK_TICK)
         if (screen == Screen.TUTORIAL) {
-            pendingCard = Arrived(p, foreign)
+            pendingCard = Arrived(p, foreign, id)
             snack(Personality.Say.CARD_DURING_TOUR)
             return
         }
@@ -545,14 +562,16 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             return
         }
         if (hasUnsaved()) {
-            showUnsavedSheet(p, foreign)
+            showUnsavedSheet(p, foreign, id)
             return
         }
-        gotCard(p, foreign)
+        gotCard(p, foreign, id)
     }
 
-    internal fun gotCard(p: ByteArray?, foreign: Boolean) {
+    internal fun gotCard(p: ByteArray?, foreign: Boolean, id: String?) {
         closeSheets()
+        cardId = id
+        wrongInRow = 0
         cardGen++
         unlocking = false
         fpMismatch = false
@@ -562,10 +581,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         editing = null; editField = null; burnNote = null; boardNote = null; filterTag = null; query = ""
         screen = Screen.TAB; tab = Tab.NOTES
         bumpStats("reads")
+        achieve("hello")
+        if (getSharedPreferences("stats", MODE_PRIVATE).getInt("streak", 0) >= 7) achieve("streak_7")
         cardState = if (p == null) 1 else 2
         hideKeyboard()
         render()
-        if (p != null && PassVault.has(this)) fingerprintUnlock()
+        if (p != null && PassVault.has(this, id)) fingerprintUnlock()
     }
 
     /** dirty, or the open editor differs from its note (or holds a new or burning note). */
@@ -605,7 +626,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     internal fun usedBytes() = Vault.estimate(Codec.encode(notes.toList(), plugins.toSet()))
 
-    private fun showUnsavedSheet(p: ByteArray?, foreign: Boolean) {
+    private fun showUnsavedSheet(p: ByteArray?, foreign: Boolean, id: String?) {
         closeSheets()
         val s = newSheet()
         val same = p != null && payload != null && p.contentEquals(payload)
@@ -650,14 +671,14 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         s.add(Btn(this, "Discard and open new card", Btn.DANGER).tap {
             s.dismiss()
             editing = null; editField = null; burnNote = null
-            gotCard(p, foreign)
+            gotCard(p, foreign, id)
         }, 0, 8)
         s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
         s.show()
     }
 
     // ================================================================ unlock
-    internal fun tryOpen(pw: String, viaFp: Boolean = false) {
+    internal fun tryOpen(pw: String, viaFp: Boolean = false, slot: String? = null) {
         val p = payload ?: return
         if (unlocking) return
         if (pw.isEmpty()) { lockField?.error = true; return }
@@ -676,20 +697,28 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             } catch (e: Exception) { }
             val rn = ns
             val rp = ps
-            runOnUiThread { onOpenResult(gen, pw, rn, rp, viaFp) }
+            runOnUiThread { onOpenResult(gen, pw, rn, rp, viaFp, slot) }
         }
     }
 
-    private fun onOpenResult(gen: Int, pw: String, ns: MutableList<Note>?, ps: MutableSet<Char>?, viaFp: Boolean) {
+    private fun onOpenResult(gen: Int, pw: String, ns: MutableList<Note>?, ps: MutableSet<Char>?, viaFp: Boolean, slot: String?) {
         if (isDestroyed || gen != cardGen) return
         unlocking = false
+        val id = cardId
         if (ns == null || ps == null) {
             setUnlockBusy(false)
-            if (viaFp) fpMismatch = true
+            // Only this card's own saved password being wrong means it's out of date.
+            if (viaFp && slot != null && slot != PassVault.LEGACY) fpMismatch = true
+            if (!viaFp && ++wrongInRow >= 3) achieve("who")
             wrongPassword(viaFp)
             return
         }
-        val offer = fpMismatch && !viaFp && PassVault.has(this)
+        wrongInRow = 0
+        // The old single saved password just opened this card: it belongs here from now on.
+        if (viaFp && slot == PassVault.LEGACY && id != null) PassVault.adoptLegacy(this, id)
+        val offer = !viaFp && id != null && PassVault.hasAny(this) &&
+            (fpMismatch || (!PassVault.hasOwn(this, id) && !Cards.fpDeclined(this, id)))
+        val update = fpMismatch
         fpMismatch = false
         notes.clear(); notes.addAll(ns)
         plugins.clear(); plugins.addAll(ps)
@@ -701,26 +730,31 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         hideKeyboard()
         applyRepeats()
         render()
-        if (offer) offerFingerprint()
+        if (offer) offerFingerprint(update)
     }
 
     /**
      * Fingerprint unlock keeps one saved password. When it belongs to another card, offer to switch
      * it to the card that's open now.
      */
-    internal fun offerFingerprint() {
-        if (cardState != 3 || passChanged || !PassVault.has(this)) return
+    /** Offer fingerprint unlock for this card ([update]: its saved password is out of date). */
+    internal fun offerFingerprint(update: Boolean = false) {
+        val id = cardId ?: return
+        if (cardState != 3 || passChanged) return
         val s = newSheet()
         val head = row()
         head.addView(icon(R.drawable.ic_fingerprint, 24, C.GEM), lin(dp(24), dp(24)).apply { setMargins(0, 0, dp(10), 0) })
-        head.addView(tv("Use fingerprint for this card?", 18f, C.TEXT, bold = true), lin(0, -2, 1f))
+        head.addView(tv(if (update) Personality.Say.FP_UPDATE_TITLE else Personality.Say.FP_OFFER_TITLE, 18f, C.TEXT, bold = true), lin(0, -2, 1f))
         s.add(head)
-        s.add(tv("Fingerprint unlock is saved with a different card's password. Switch it to this card? Any other card will need its password typed.", 14f, C.SUBTEXT), 6, 18)
-        s.add(Btn(this, "Switch to this card", Btn.PRIMARY, R.drawable.ic_fingerprint).tap {
+        s.add(tv(if (update) Personality.Say.FP_UPDATE_SUB else Personality.Say.FP_OFFER_SUB, 14f, C.SUBTEXT), 6, 18)
+        s.add(Btn(this, if (update) "Update fingerprint" else "Use fingerprint", Btn.PRIMARY, R.drawable.ic_fingerprint).tap {
             s.dismiss()
             savePasswordFlow { }
         }, 0, 8)
-        s.add(Btn(this, "Not now", Btn.QUIET).tap { s.dismiss() })
+        s.add(Btn(this, "Not now", Btn.QUIET).tap {
+            if (!update) Cards.setFpDeclined(this, id, true)
+            s.dismiss()
+        })
         s.show()
     }
 
@@ -784,10 +818,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     internal fun fingerprintUnlock() {
         if (unlocking) return
+        val slot = PassVault.slotFor(this, cardId) ?: return
         val c = try {
-            PassVault.decryptCipher(this)
+            PassVault.decryptCipher(this, slot)
         } catch (e: KeyPermanentlyInvalidatedException) {
-            PassVault.forget(this)
+            PassVault.forgetAll(this)
             snack("Fingerprints changed, so fingerprint unlock was turned off. Type your password.", error = true)
             render()
             return
@@ -796,8 +831,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             return
         }
         auth(c, "Unlock card", {}) { cipher ->
-            val pw = try { PassVault.load(this, cipher) } catch (e: Exception) { null }
-            if (pw == null) snack("Fingerprint unlock is unavailable right now.", error = true) else tryOpen(pw, viaFp = true)
+            val pw = try { PassVault.load(this, slot, cipher) } catch (e: Exception) { null }
+            if (pw == null) snack("Fingerprint unlock is unavailable right now.", error = true) else tryOpen(pw, viaFp = true, slot = slot)
         }
     }
 
@@ -805,6 +840,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val p = pass
         if (p == null || cardState != 3) { snack("Unlock a card first."); done(false); return }
         if (passChanged) { snack("Save the new password to the card first."); done(false); return }
+        val id = cardId
+        if (id == null) { snack("This phone can't tell this card apart from others, so fingerprint can't be saved for it."); done(false); return }
         val c = try { PassVault.encryptCipher() } catch (e: Exception) {
             snack("Fingerprint setup failed. Is a fingerprint enrolled on this phone?", error = true)
             done(false)
@@ -812,8 +849,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         auth(c, "Turn on fingerprint unlock", { done(false) }) { cipher ->
             try {
-                PassVault.store(this, cipher, p)
-                snack("Fingerprint unlock is on.")
+                PassVault.store(this, id, cipher, p)
+                Cards.setFpDeclined(this, id, false)
+                snack("Fingerprint unlock is on for this card.")
                 done(true)
             } catch (e: Exception) {
                 snack("Fingerprint setup failed.", error = true)
@@ -844,6 +882,40 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     fail()
                 }
             })
+    }
+
+    /** Unlocks an achievement once, and celebrates it when no panel is in the way. */
+    internal fun achieve(key: String) {
+        val a = Achievements.unlock(this, key) ?: return
+        celebrate(a.title, 0)
+    }
+
+    private fun celebrate(title: String, tries: Int) {
+        if (isDestroyed) return
+        if (sheets.isNotEmpty() && tries < 12) {
+            main.postDelayed({ celebrate(title, tries + 1) }, 700)
+            return
+        }
+        snack(Personality.Say.ACHIEVEMENT.format(title))
+    }
+
+    private fun saveAchievements(payloadSize: Int) {
+        achieve("first_save")
+        val saves = getSharedPreferences("stats", MODE_PRIVATE).getInt("saves", 0)
+        if (saves >= 10) achieve("saves_10")
+        if (saves >= 100) achieve("saves_100")
+        val h = java.time.LocalTime.now().hour
+        if (h < 5) achieve("night_owl")
+        if (h in 5..6) achieve("early_bird")
+        if (getSharedPreferences("stats", MODE_PRIVATE).getInt("streak", 0) >= 7) achieve("streak_7")
+        if (Vault.ndefSize(payloadSize) * 10 >= maxSize * 9) achieve("full")
+        if (C.ritual) achieve("devotee")
+    }
+
+    /** The cat was petted. */
+    internal fun petted() {
+        achieve("pet_1")
+        if (Achievements.bump(this, "pets") >= 25) achieve("pet_25")
     }
 
     private fun bumpStats(kind: String) {
@@ -885,7 +957,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val pwChanged = passChanged
         val wasNew = oldPass == null
         val cap = maxSize
-        showSaveSheet(wipe = false)
+        showSaveSheet(KIND_SAVE)
         saveGen++
         val gen = saveGen
         mode = 3
@@ -924,7 +996,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
     }
 
-    private fun onWriteDone(gen: Int, data: ByteArray, err: String?, cap: Int?) {
+    private fun onWriteDone(gen: Int, data: ByteArray, err: String?, cap: Int?, tid: String?) {
         if (isDestroyed) return
         if (cap != null && cap > 0) maxSize = cap
         if (err != null) {
@@ -947,17 +1019,26 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             notes.forEach { it.isNew = false }
         }
         if (pass == pr.pass) passChanged = false
-        if (pr.passChanged) PassVault.forget(this)
+        // A new card's notes may have gone onto a different blank card than the one first tapped.
+        val before = cardId
+        if (tid != null && tid != before) {
+            if (pr.wasNew && before != null && Cards.name(this, tid) == null) Cards.name(this, before)?.let { Cards.setName(this, tid, it) }
+            cardId = tid
+        }
+        val id = cardId
+        if (pr.passChanged && id != null) PassVault.forget(this, id)
+        if (id != null) Cards.markSaved(this, id)
         cardState = 3
         pendingWrite = null
         if (gen == saveGen) mode = 0
         bumpStats("saves")
+        saveAchievements(data.size)
         root.buzz(HapticFeedbackConstants.CONFIRM)
         if (gen == saveGen && saveSheet != null) setSaveState(SUCCESS, pwChanged = pr.passChanged)
         render()
-        // A brand-new card has its own password, so the saved fingerprint password can't open it.
-        if (pr.wasNew && !pr.passChanged && PassVault.has(this)) {
-            main.postDelayed({ if (!isDestroyed && sheets.isEmpty()) offerFingerprint() }, 1200)
+        // A brand-new card has its own password: offer fingerprint for it if it's in use elsewhere.
+        if (pr.wasNew && !pr.passChanged && id != null && PassVault.hasAny(this) && !PassVault.hasOwn(this, id)) {
+            main.postDelayed({ if (!isDestroyed && sheets.isEmpty()) offerFingerprint() }, 1400)
         }
     }
 
@@ -966,14 +1047,14 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             snack(if (nfcState == 1) "NFC is off. Turn it on to wipe a card." else "This phone has no NFC.", error = true)
             return
         }
-        showSaveSheet(wipe = true)
+        showSaveSheet(KIND_WIPE)
         saveGen++
         pendingWrite = null
         mode = 2
         setSaveState(WAITING)
     }
 
-    private fun onWipeDone(gen: Int, err: String?, cap: Int?) {
+    private fun onWipeDone(gen: Int, err: String?, cap: Int?, tid: String?) {
         if (isDestroyed) return
         if (cap != null && cap > 0) maxSize = cap
         if (gen != saveGen) return
@@ -985,6 +1066,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         mode = 0
         cardGen++
+        if (tid != null) {
+            Cards.forget(this, tid)
+            PassVault.forget(this, tid)
+        }
+        cardId = tid
+        achieve("wiped")
         payload = null; pass = null; oldPass = null; passChanged = false; foreign = false
         notes.clear(); plugins.clear(); dirty = false; cardState = 1
         baseline = emptyList(); basePlugins = emptySet()
@@ -995,11 +1082,88 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         render()
     }
 
+    /** Clones the card as it is (same encrypted bytes, same password) onto another card. */
+    internal fun startBackup() {
+        val p = payload
+        if (cardState != 3 || p == null || oldPass == null) { snack("Unlock a card first."); return }
+        if (hasUnsaved()) {
+            snack(Personality.Say.BACKUP_SAVE_FIRST, action = "Save") { trySave() }
+            return
+        }
+        if (nfcState != 0) {
+            snack(if (nfcState == 1) Personality.Say.NFC_OFF else Personality.Say.NO_NFC, error = true)
+            return
+        }
+        showSaveSheet(KIND_BACKUP)
+        saveGen++
+        pendingWrite = null
+        backupData = p
+        mode = 4
+        setSaveState(WAITING)
+    }
+
+    private fun backupTag(tag: Tag) {
+        val data = backupData ?: return
+        val gen = saveGen
+        val mainId = cardId
+        val cap = maxSize
+        val tid = Cards.idOf(tag.id)
+        // Decided here on purpose: a card with the same password but different notes is NOT a backup.
+        val earlierBackup = Cards.isBackupOf(this, tid, mainId)
+        if (!nfcBusy.compareAndSet(false, true)) return
+        try {
+            if (mainId != null && tid == mainId) {
+                runOnUiThread { onBackupDone(gen, Personality.Say.BACKUP_SAME_CARD, tid) }
+                return
+            }
+            runOnUiThread { if (gen == saveGen && mode == 4) setSaveState(WRITING) }
+            val m = NdefMessage(NdefRecord.createMime(Vault.MIME, data))
+            val r = put(tag, m, cap) { existing ->
+                when {
+                    existing == null -> null                                  // blank or foreign card
+                    existing.contentEquals(data) -> null                      // already this backup
+                    earlierBackup -> null                                     // a backup this phone made of this card
+                    else -> Personality.Say.BACKUP_OTHER
+                }
+            }
+            runOnUiThread { onBackupDone(gen, r.err, tid) }
+        } catch (e: Exception) {
+            runOnUiThread { onBackupDone(gen, "Backup failed. Hold the card steady and try again.", tid) }
+        } finally {
+            nfcBusy.set(false)
+        }
+    }
+
+    private fun onBackupDone(gen: Int, err: String?, tid: String?) {
+        if (isDestroyed || gen != saveGen) return
+        if (err != null) {
+            mode = 3
+            setSaveState(ERROR, err)
+            root.buzz(HapticFeedbackConstants.REJECT)
+            return
+        }
+        mode = 0
+        backupData = null
+        val id = cardId
+        if (id != null) Cards.markBackup(this, id)
+        if (id != null && tid != null) Cards.setBackupOf(this, tid, id)
+        if (tid != null && Cards.name(this, tid) == null) {
+            Cards.setName(this, tid, (Cards.name(this, id) ?: "Card") + " (backup)")
+        }
+        // The backup is a full card with the same password, so fingerprint works on it too.
+        if (tid != null && id != null && PassVault.hasOwn(this, id)) Cards.setFpDeclined(this, tid, false)
+        root.buzz(HapticFeedbackConstants.CONFIRM)
+        achieve("backup")
+        setSaveState(SUCCESS)
+        render()
+    }
+
     /** Back or Cancel on the save sheet. */
     private fun cancelWrite() {
         mode = 0
         saveGen++
         pendingWrite = null
+        backupData = null
     }
 
     internal fun openNfcSettings() {
@@ -1011,10 +1175,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     }
 
     // ---- save sheet UI
-    private fun showSaveSheet(wipe: Boolean) {
+    private fun showSaveSheet(kind: Int) {
         saveSheet = null   // so the old sheet's close can't cancel the new write
         closeSheets()
-        saveWipe = wipe
+        sheetKind = kind
+        val wipe = kind == KIND_WIPE
         val s = newSheet()
         s.setCanceledOnTouchOutside(false)
         s.onClose {
@@ -1040,7 +1205,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         s.add(title)
         val sub = tv("", 14f, C.SUBTEXT).apply { gravity = Gravity.CENTER }
         s.add(sub, 4, 0)
-        val bytesRow = row().apply { gravity = Gravity.CENTER; visibility = if (wipe) View.GONE else View.VISIBLE }
+        val bytesRow = row().apply { gravity = Gravity.CENTER; visibility = if (kind == KIND_SAVE) View.VISIBLE else View.GONE }
         val bytes = tv("", 12f, C.TEXT_MUTED).apply { typeface = android.graphics.Typeface.MONOSPACE }
         bytesRow.addView(bytes, lin(-2, -2).apply { setMargins(0, 0, dp(10), 0) })
         val mini = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(C.SURFACE2, 3) }
@@ -1087,8 +1252,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             }
             WAITING -> {
                 eyes?.mood = CatEyes.WATCH
-                title.text = if (saveWipe) Personality.Say.WIPE_WAITING else Personality.Say.SAVE_WAITING
-                sub.text = Personality.Say.SAVE_WAITING_SUB
+                title.text = when (sheetKind) {
+                    KIND_WIPE -> Personality.Say.WIPE_WAITING
+                    KIND_BACKUP -> Personality.Say.BACKUP_WAITING
+                    else -> Personality.Say.SAVE_WAITING
+                }
+                sub.text = if (sheetKind == KIND_BACKUP) Personality.Say.BACKUP_WAITING_SUB else Personality.Say.SAVE_WAITING_SUB
                 buttons.addView(cancel, lpm())
             }
             WRITING -> {
@@ -1103,7 +1272,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     center.visibility = View.INVISIBLE
                     vis.addView(Mark(this, true), FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER))
                 }
-                title.text = if (saveWipe) Personality.Say.WIPED else Personality.Say.SAVED
+                title.text = when (sheetKind) {
+                    KIND_WIPE -> Personality.Say.WIPED
+                    KIND_BACKUP -> Personality.Say.BACKED_UP
+                    else -> Personality.Say.SAVED
+                }
                 if (pwChanged) {
                     sub.text = "Turn fingerprint unlock back on in Settings"
                     buttons.addView(Btn(this, "Open Settings", Btn.PRIMARY, R.drawable.ic_fingerprint).tap {
@@ -1111,18 +1284,27 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     }, lpm(0, 8))
                     buttons.addView(Btn(this, "Done", Btn.QUIET).tap { s.dismiss() }, lpm())
                 } else {
-                    sub.text = if (saveWipe) Personality.Say.WIPED_SUB else Personality.Say.SAVED_SUB
+                    sub.text = when (sheetKind) {
+                        KIND_WIPE -> Personality.Say.WIPED_SUB
+                        KIND_BACKUP -> Personality.Say.BACKED_UP_SUB
+                        else -> Personality.Say.SAVED_SUB
+                    }
                     main.postDelayed({ if (saveSheet === s) s.dismiss() }, 1100)
                 }
             }
             ERROR -> {
                 center.visibility = View.INVISIBLE
                 vis.addView(Mark(this, false), FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER))
-                title.text = if (saveWipe) "Couldn't wipe the card" else Personality.Say.SAVE_FAILED
+                title.text = when (sheetKind) {
+                    KIND_WIPE -> "Couldn't wipe the card"
+                    KIND_BACKUP -> "Couldn't back up"
+                    else -> Personality.Say.SAVE_FAILED
+                }
                 sub.text = msg ?: "Something went wrong."
                 if (retry) {
                     buttons.addView(Btn(this, "Try again", Btn.PRIMARY).tap {
                         if (saveWipe) { mode = 2; setSaveState(WAITING) }
+                        else if (sheetKind == KIND_BACKUP) { mode = 4; setSaveState(WAITING) }
                         else if (pendingWrite != null) { mode = 1; setSaveState(WAITING) }
                         else { s.dismiss(); main.post { startSave() } }
                     }, lpm(0, 8))
@@ -1230,7 +1412,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         u.addView(dot(C.GEM), lin(dp(8), dp(8)).apply { setMargins(dp(16), 0, dp(10), 0) })
         val l = tv(Personality.Say.UNSAVED_SOME, 14f, C.SUBTEXT).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         u.addView(l, lin(0, -2, 1f))
-        val b = Btn(this, "Save", Btn.PRIMARY, R.drawable.ic_nfc, height = T.TOUCH).tap { trySave() }
+        val b = Btn(this, Personality.Say.SAVE_BUTTON, Btn.PRIMARY, R.drawable.ic_nfc, height = T.TOUCH).tap { trySave() }
         u.addView(b, lin(-2, -2))
         unsavedLabel = l
         unsavedSave = b
@@ -1282,11 +1464,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal fun header(t: String, right: List<View> = emptyList()) {
         val h = row()
         h.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_ear_mark)
+            if (C.ritual) { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
+            else setImageResource(R.drawable.ic_ear_mark)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, lin(dp(32), dp(32)).apply { setMargins(0, 0, dp(10), 0) })
         h.addView(screenTitle(t).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }, lin(0, -2, 1f).apply { weight = 0f; width = -2 })
-        if (Personality.TITLE_CURSOR) h.addView(BlinkCursor(this), lin(dp(11), dp(22)).apply { setMargins(dp(4), 0, 0, 0) })
+        if (Personality.TITLE_CURSOR && TERMINAL) h.addView(BlinkCursor(this), lin(dp(11), dp(22)).apply { setMargins(dp(4), 0, 0, 0) })
         h.addView(View(this), lin(0, 1, 1f))
         right.forEach { h.addView(it, lin(-2, -2).apply { setMargins(dp(6), 0, 0, 0) }) }
         content.addView(h, lpm(4, 20))

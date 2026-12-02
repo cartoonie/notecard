@@ -15,7 +15,7 @@ package dev.ethan.notecard
  *
  *  Text tips:
  *    - "%d" or "%s" in a message is filled in by the app (a number or a name). Keep it.
- *    - · is a middle dot (·), … is an ellipsis (…).
+ *    - In the code below, \u00b7 is a middle dot and \u2026 is an ellipsis. You can also type them directly.
  *
  *  If a build fails after an edit, the usual cause is a missing quote or comma.
  * ============================================================================
@@ -55,6 +55,8 @@ object Personality {
     //  sub       secondary text           muted    decoration only (icons, markup)
     //  textMuted faded text (keep it readable)
     //  accent    the "gem" colour          eye      the cat-eye colour
+    //  style     C.NORMAL, or C.RITUAL for serif type, a sigil logo, candle-flame eyes,
+    //            gold borders and the ritual words in Say below
     val THEMES = listOf(
         //       name                bg         mantle     crust      surface    surface2   text       sub        muted      textMuted  accent     eye
         C.Theme("Amber eyes",       "#100c1c", "#0b0813", "#07050c", "#1a1430", "#251d42", "#ece8f8", "#a79fc4", "#6f6790", "#8e86ad", "#a78bfa", "#f5b942"),
@@ -62,66 +64,116 @@ object Personality {
         C.Theme("Blue eyes",        "#0b1020", "#070b17", "#04060d", "#111a33", "#1b294d", "#e6eefc", "#9fb2d6", "#62759c", "#8094b9", "#7dd3fc", "#60a5fa"),
         C.Theme("Copper eyes",      "#17100b", "#100a07", "#090604", "#241811", "#36251a", "#f6ece4", "#c8ad98", "#8a6f5a", "#a78c77", "#fdba74", "#fb923c"),
         C.Theme("Yellow and black", "#0a0a0a", "#050505", "#000000", "#171717", "#262626", "#f5f5f5", "#b3b3b3", "#737373", "#8e8e8e", "#facc15", "#fde047"),
-        // Sleep Token vibes: warm black, bone-white text, antique gold, blood-red eyes
-        C.Theme("Worship",          "#0d0a09", "#080605", "#040302", "#17110e", "#251a14", "#efe6d8", "#b9a68c", "#6e5c4a", "#988670", "#d4a64a", "#d63a3a")
+        // Ritual style: warm black, bone-white text, antique gold, candle-red eyes
+        C.Theme("Worship",          "#0d0a09", "#080605", "#040302", "#17110e", "#251a14", "#efe6d8", "#b9a68c", "#6e5c4a", "#988670", "#d4a64a", "#d63a3a", style = C.RITUAL)
     )
 
     // ------------------------------------------------------------------ words
+    // Each line is what the app says. Where a line has two texts, r("normal", "ritual"),
+    // the second one is used by ritual themes such as Worship.
     object Say {
+        private fun r(normal: String, ritual: String) = if (C.ritual) ritual else normal
+
         // home and cards
-        const val HOME_TITLE = "Hold a card to your phone"
-        const val HOME_SUB = "The cat's watching for it."
+        val HOME_TITLE get() = r("Hold a card to your phone", "Present your card")
+        val HOME_SUB get() = r("The cat's watching for it.", "The cat is listening.")
         const val SAME_CARD_OPEN = "Same card. It's already open."
         const val SAME_CARD_LOCKED = "Same card. Unlock it below."
         const val CARD_DURING_TOUR = "Card spotted. It opens after the tour."
         const val READ_FAILED = "Couldn't read that one. Hold the card still and try again."
         const val NFC_OFF = "NFC is off. Turn it on to use your cards."
         const val NO_NFC = "This phone has no NFC, so it can't read cards."
+        const val UNNAMED_CARD = "Unnamed card"
 
         // setting up and unlocking
-        const val SETUP_TITLE = "Set up this card"
+        val SETUP_TITLE get() = r("Set up this card", "Bind this card")
         const val SETUP_SUB = "Your notes are encrypted with this password before they touch the card."
         const val SETUP_NOTE = "There's no password reset, so pick something you'll remember."
         const val WEAK_TIP = "Tip: 3–4 random words are much harder to guess."
-        const val CARD_READY = "Card's ready. Write something, then tap Save."
-        const val LOCKED_TITLE = "This card is locked"
-        const val WRONG_PASSWORD = "Hmm, that's not this card's password."
+        val CARD_READY get() = r("Card's ready. Write something, then tap Save.", "The card is bound. Write, then offer it to the card.")
+        val LOCKED_TITLE get() = r("This card is locked", "This card is sealed")
+        val WRONG_PASSWORD get() = r("Hmm, that's not this card's password.", "The seal does not yield.")
         const val FP_OTHER_CARD = "Your fingerprint has another card's password saved. Type this card's password once."
+        const val FP_OFFER_TITLE = "Use fingerprint for this card too?"
+        const val FP_OFFER_SUB = "Each card keeps its own saved password, so this won't change your other cards."
+        const val FP_UPDATE_TITLE = "Update fingerprint for this card?"
+        const val FP_UPDATE_SUB = "The saved password didn't open this card. Save the one you just typed instead?"
 
         // saving
-        const val UNSAVED_SOME = "Not on the card yet"
-        const val UNSAVED_ONE = "1 change not on the card yet"
-        const val UNSAVED_MANY = "%d changes not on the card yet"
-        const val EDITOR_ON_CARD = "On card"
-        const val EDITOR_DRAFT = "Not saved yet"
+        val SAVE_BUTTON get() = r("Save", "Offer")
+        val UNSAVED_SOME get() = r("Not on the card yet", "Not yet offered to the card")
+        val UNSAVED_ONE get() = r("1 change not on the card yet", "1 change awaits the card")
+        val UNSAVED_MANY get() = r("%d changes not on the card yet", "%d changes await the card")
+        val EDITOR_ON_CARD get() = r("On card", "Kept")
+        val EDITOR_DRAFT get() = r("Not saved yet", "Awaiting")
         const val SAVE_PREPARING = "Getting ready…"
         const val SAVE_PREPARING_SUB = "Encrypting your notes."
-        const val SAVE_WAITING = "Hold your card to the phone"
-        const val SAVE_WAITING_SUB = "Keep it still until it buzzes."
+        val SAVE_WAITING get() = r("Hold your card to the phone", "Present your card")
+        val SAVE_WAITING_SUB get() = r("Keep it still until it buzzes.", "Hold it still. The cat is listening.")
         const val SAVE_WRITING = "Writing… keep it still"
-        const val SAVED = "Saved. Purr."
-        const val SAVED_SUB = "Your notes are tucked away on the card."
+        val SAVED get() = r("Saved. Purr.", "Your offering has been received.")
+        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.")
         const val SAVE_FAILED = "Couldn't save"
         const val TOO_BIG = "That's more than this card holds (%d bytes). Trim a note or turn off a card plugin."
         const val OTHER_CARD = "This card has different notes or another password. Unlock it first, or wipe it."
         const val SWITCHED_CARD_TITLE = "Some changes aren't on a card yet"
 
+        // backups
+        const val BACKUP_TITLE = "Back up to another card"
+        const val BACKUP_ROW = "Back up to another card"
+        const val BACKUP_SAVE_FIRST = "Save first, so the backup has your latest notes."
+        val BACKUP_WAITING get() = r("Hold the backup card to the phone", "Present the second card")
+        const val BACKUP_WAITING_SUB = "Use a blank card, or an older backup of this one."
+        val BACKED_UP get() = r("Backed up. Nine lives.", "The notes now rest on two cards.")
+        const val BACKED_UP_SUB = "It opens with the same password. Keep it somewhere safe."
+        const val BACKUP_SAME_CARD = "That's the same card. Use a different one for the backup."
+        const val BACKUP_OTHER = "That card has other notes on it. Wipe it first if you want it as a backup."
+        const val BACKUP_NEVER = "Never"
+        const val BACKUP_STALE = "Your latest save isn't on the backup yet."
+
         // wiping
         const val WIPE_TITLE = "Wipe a card?"
         const val WIPE_SUB = "Erases everything on the card you tap next. This can't be undone."
-        const val WIPE_WAITING = "Hold the card to wipe it"
-        const val WIPED = "Card wiped. Clean slate."
+        val WIPE_WAITING get() = r("Hold the card to wipe it", "Present the card to be cleansed")
+        val WIPED get() = r("Card wiped. Clean slate.", "The card is cleansed.")
         const val WIPED_SUB = "Set it up again with a new password whenever you like."
 
         // notes
-        const val EMPTY_TITLE = "No notes yet"
-        const val EMPTY_SUB = "Tap + and write the first one."
-        const val BURNED = "Poof. That note's gone. Save to clear it from the card."
+        val EMPTY_TITLE get() = r("No notes yet", "Silence.")
+        val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.")
+        val BURNED get() = r("Poof. That note's gone. Save to clear it from the card.", "It has burned. Save to finish the rite.")
         const val DELETED = "Note deleted."
         const val REPEATS_RESET = "Fresh start: your repeating checklists reset. Save to keep it."
         const val COPIED = "Copied. It clears itself in a minute."
         const val PASSWORD_SET = "New password ready. Save to put it on the card."
 
+        // the cat
+        const val PET_HINT = "The cat. Touch and hold to pet."
+        const val ACHIEVEMENT = "Achievement unlocked · %s"
+
         const val FOOTER = "NoteCard 4.2 · notes live only on your card"
     }
+
+    // ------------------------------------------------------------------ achievements
+    // key (don't change), title, how to get it
+    val ACHIEVEMENTS = listOf(
+        Ach("hello", "Hello, cat", "Tap your first card."),
+        Ach("first_save", "Into the card", "Save to a card for the first time."),
+        Ach("saves_10", "Regular", "Save 10 times."),
+        Ach("saves_100", "Devoted", "Save 100 times."),
+        Ach("night_owl", "Night owl", "Save between midnight and 5 a.m."),
+        Ach("early_bird", "Early bird", "Save between 5 and 7 a.m."),
+        Ach("streak_7", "Creature of habit", "Use NoteCard 7 days in a row."),
+        Ach("pet_1", "Gentle hands", "Pet the cat (touch and hold its eyes)."),
+        Ach("pet_25", "Cat person", "Pet the cat 25 times."),
+        Ach("named", "It has a name", "Give a card a name."),
+        Ach("backup", "Nine lives", "Back up a card to another card."),
+        Ach("wiped", "Clean slate", "Wipe a card."),
+        Ach("full", "Every byte counts", "Save a card that's at least 90% full."),
+        Ach("burned", "Up in smoke", "Read a burn-after-reading note."),
+        Ach("perfect", "Teacher's pet", "Get every flashcard right in one run."),
+        Ach("themes", "All the eyes", "Try every theme."),
+        Ach("who", "Who goes there?", "Type a wrong password three times in a row."),
+        Ach("devotee", "Devotee", "Save while the Worship theme is on.")
+    )
 }

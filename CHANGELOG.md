@@ -12,7 +12,12 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 ### Added
 - The cat: glowing eyes in your theme's eye colour that blink, watch for your card, squint at a wrong password and smile when a save works. They appear on the home screen, the lock screen, the save panel, the empty notes list and the tutorial.
 - A little cat voice in messages ("Saved. Purr.").
-- A sixth theme, **Worship**: warm black, bone-white text, antique gold and blood-red cat eyes.
+- A sixth theme, **Worship**, in a new ritual style: serif type, an original cat-eye sigil as the logo (slowly turning behind the cat on the home screen), candle-flame eyes that flicker, gold borders, and its own wording ("Your offering has been received.").
+- **Backup cards:** Settings → This card → Back up to another card clones the card (same encrypted bytes, same password) onto a blank card. It only ever overwrites blank cards or earlier backups of the same card. Settings shows when the last backup was made and whether a newer save isn't on it yet.
+- **Named cards:** give each card a name (when setting it up, above your notes, or in Settings). Names live on the phone only.
+- **Per-card fingerprint unlock:** each card keeps its own saved password, so a new card no longer clashes with your old one. The single password from 4.1 moves to the card it opens.
+- **Pet the cat:** touch and hold its eyes for happy eyes and a purr. A quick tap makes it blink.
+- **Achievements:** 18 of them, from "Hello, cat" to "Night owl" and "Nine lives". See them in Settings → Look.
 - `Personality.kt`: one file with the colours, corners, fonts, cat settings and the app's words, editable on GitHub.
 - `docs/CODE_TOUR.md`: a plain-English guide to the code.
 

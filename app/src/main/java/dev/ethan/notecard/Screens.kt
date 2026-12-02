@@ -104,9 +104,13 @@ private fun MainActivity.noCard() {
     stat("Streak", streak, R.drawable.ic_paw, "day streak")
     content.addView(r, lpm(0, 8))
     if (Personality.CAT_EYES) {
-        content.addView(CatEyes(this).apply { mood = CatEyes.WATCH }, lin(dp(240), dp(110)).apply {
-            gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(36), 0, dp(24))
-        })
+        val hero = FrameLayout(this)
+        if (C.ritual) {
+            hero.addView(SlowSpin(this, R.drawable.ic_sigil, C.alpha(C.GEM, 0.22f)),
+                FrameLayout.LayoutParams(dp(200), dp(200), Gravity.CENTER))
+        }
+        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(110), Gravity.CENTER))
+        content.addView(hero, lin(-1, dp(if (C.ritual) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(16)) })
     } else {
         content.addView(icon(R.drawable.ic_nfc, 64, C.GEM), lin(dp(64), dp(64)).apply {
             gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(36), 0, dp(24))
@@ -196,6 +200,8 @@ private fun MainActivity.newCardForm() {
     c.addView(cf, lpm(12, 0))
     val match = matchLine()
     c.addView(match, lpm(6, 0))
+    val nameField = Field(this, "Name this card (optional)", R.drawable.ic_nfc)
+    c.addView(nameField, lpm(12, 0))
     c.addView(noteRow(Personality.Say.SETUP_NOTE), lpm(14, 14))
     val create = Btn(this, "Create card", Btn.PRIMARY, R.drawable.ic_lock)
     create.setOn(false)
@@ -208,6 +214,11 @@ private fun MainActivity.newCardForm() {
     }
     fun go() {
         if (!valid()) { root.buzz(HapticFeedbackConstants.REJECT); return }
+        val id = cardId
+        if (id != null && nameField.value.isNotBlank()) {
+            Cards.setName(this, id, nameField.value)
+            achieve("named")
+        }
         pass = pw.value; oldPass = null; passChanged = false
         notes.clear(); plugins.clear()
         baseline = emptyList(); basePlugins = emptySet()
@@ -234,7 +245,7 @@ private fun MainActivity.newCardForm() {
 private fun MainActivity.lockedCard() {
     val c = card(pad = T.S5).apply { gravity = Gravity.CENTER_HORIZONTAL }
     if (Personality.CAT_EYES) {
-        val eyes = CatEyes(this).apply { mood = CatEyes.SLEEPY }
+        val eyes = petEyes(CatEyes.SLEEPY)
         lockEyes = eyes
         c.addView(eyes, lin(dp(160), dp(64)))
     } else {
@@ -243,8 +254,9 @@ private fun MainActivity.lockedCard() {
     c.addView(tv(Personality.Say.LOCKED_TITLE, 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD }, lpm(12, 2))
     val used = Vault.ndefSize(payload?.size ?: 0)
     val pct = used * 100 / maxOf(1, maxSize)
-    c.addView(caption("$maxSize-byte card · $pct% full").apply { gravity = Gravity.CENTER }, lpm(0, 18))
-    val fp = PassVault.has(this)
+    val nm = Cards.name(this, cardId)
+    c.addView(caption((if (nm != null) "$nm · " else "") + "$maxSize-byte card · $pct% full").apply { gravity = Gravity.CENTER }, lpm(0, 18))
+    val fp = PassVault.has(this, cardId)
     if (fp) {
         val b = Btn(this, "Unlock with fingerprint", Btn.PRIMARY, R.drawable.ic_fingerprint).tap { fingerprintUnlock() }
         fpBtn = b
@@ -279,6 +291,7 @@ private fun MainActivity.lockedCard() {
 }
 
 private fun MainActivity.notesList() {
+    cardRow()
     meter()
     val allTags = notes.filter { !isBurn(it) }.flatMap { it.tags }.distinct().sorted()
     if (has('t') && allTags.isNotEmpty()) {
@@ -293,7 +306,7 @@ private fun MainActivity.notesList() {
     val rest = shownNotes.filter { it !in pinned }
     if (notes.isEmpty()) {
         val e = col().apply { gravity = Gravity.CENTER_HORIZONTAL }
-        if (Personality.CAT_EYES) e.addView(CatEyes(this), lin(dp(140), dp(60)))
+        if (Personality.CAT_EYES) e.addView(petEyes(CatEyes.IDLE), lin(dp(140), dp(60)))
         else e.addView(icon(R.drawable.ic_cat, 64, C.MUTED), lin(dp(64), dp(64)))
         e.addView(tv(Personality.Say.EMPTY_TITLE, 17f, C.TEXT, bold = true).apply { typeface = HEAD }, lpm(14, 4).apply { width = -2 })
         e.addView(tv(Personality.Say.EMPTY_SUB, 14f, C.SUBTEXT), lpm(0, 0).apply { width = -2 })
@@ -307,7 +320,7 @@ private fun MainActivity.notesList() {
         if (pinned.isNotEmpty()) content.addView(label("Notes"), lpm(8, 8))
         rest.forEach { content.addView(noteCard(it), lpm(0, 10)) }
     }
-    if (!PassVault.has(this) && !prefs.getBoolean("tip_fp_dismissed", false)) {
+    if (!PassVault.has(this, cardId) && !PassVault.hasAny(this) && !prefs.getBoolean("tip_fp_dismissed", false)) {
         val t = row()
         t.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
         t.setPadding(dp(16), dp(6), dp(4), dp(6))
@@ -679,20 +692,33 @@ private fun Group.switchItem(ic: Int, t: String, on: Boolean, f: (Switch, Boolea
 
 internal fun MainActivity.settingsTab() {
     header("settings")
-    group("Security") {
-        var quiet = false
-        switchItem(R.drawable.ic_fingerprint, "Fingerprint unlock", PassVault.has(ctx)) { sw, on ->
-            if (quiet) return@switchItem
-            fun snapBack(v: Boolean) { quiet = true; sw.isChecked = v; quiet = false }
-            if (on) {
-                if (cardState != 3) { snapBack(false); snack("Unlock a card first"); return@switchItem }
-                savePasswordFlow { ok -> if (!ok) snapBack(false) }
-            } else {
-                PassVault.forget(ctx)
-                snack("Fingerprint unlock is off.")
+    val id = cardId
+    group("This card") {
+        if (cardState != 3 || id == null) {
+            item(R.drawable.ic_nfc, if (cardState == 3) "This phone can't tell this card apart" else "Unlock a card to see its settings", C.TEXT_MUTED, onClick = null)
+        } else {
+            chevronItem(R.drawable.ic_pencil, "Name", value = ctx.caption(Cards.name(ctx, id) ?: Personality.Say.UNNAMED_CARD)) { renameSheet() }
+            var quiet = false
+            switchItem(R.drawable.ic_fingerprint, "Fingerprint unlock", PassVault.hasOwn(ctx, id)) { sw, on ->
+                if (quiet) return@switchItem
+                fun snapBack(v: Boolean) { quiet = true; sw.isChecked = v; quiet = false }
+                if (on) savePasswordFlow { ok -> if (!ok) snapBack(false) }
+                else {
+                    PassVault.forget(ctx, id)
+                    Cards.setFpDeclined(ctx, id, true)
+                    snack("Fingerprint unlock is off for this card.")
+                }
             }
+            val last = Cards.lastBackup(ctx, id)
+            val value = ctx.caption(if (last == 0L) Personality.Say.BACKUP_NEVER else shortDate(last))
+            chevronItem(R.drawable.ic_copy, Personality.Say.BACKUP_ROW, value = value) { startBackup() }
+            if (last != 0L && Cards.lastSaved(ctx, id) > last) {
+                item(R.drawable.ic_info, Personality.Say.BACKUP_STALE, C.TEXT_MUTED, onClick = null)
+            }
+            chevronItem(R.drawable.ic_key, "Change password") { changePasswordSheet() }
         }
-        chevronItem(R.drawable.ic_key, "Change password") { changePasswordSheet() }
+    }
+    group("Security") {
         switchItem(R.drawable.ic_eye_off, "Hide from screenshots", secureOn()) { _, on ->
             prefs.edit().putBoolean("secure", on).apply()
             applySecure()
@@ -706,6 +732,8 @@ internal fun MainActivity.settingsTab() {
         v.addView(View(ctx).apply { background = ctx.oval(C.GEM) }, lin(ctx.dp(12), ctx.dp(12)).apply { setMargins(0, 0, ctx.dp(4), 0) })
         v.addView(View(ctx).apply { background = ctx.oval(C.AMBER) }, lin(ctx.dp(12), ctx.dp(12)))
         chevronItem(R.drawable.ic_paw, "Cat-eye theme", value = v) { themeSheet() }
+        val got = Achievements.unlockedCount(ctx)
+        chevronItem(R.drawable.ic_trophy, "Achievements", value = ctx.caption("$got / ${Personality.ACHIEVEMENTS.size}")) { achievementsSheet() }
     }
     group("Editor") {
         switchItem(R.drawable.ic_keyboard, "Keyboard suggestions", suggestOn()) { _, on ->
@@ -713,13 +741,83 @@ internal fun MainActivity.settingsTab() {
             snack(if (on) "Keyboard suggestions on in the editor." else "Keyboard suggestions off in the editor.")
         }
     }
-    group("Card") {
+    group("Cards") {
         chevronItem(R.drawable.ic_trash, "Wipe a card", C.RED) { wipeSheet() }
     }
     group("Help") {
         chevronItem(R.drawable.ic_help, "Replay tutorial") { tutStep = 0; tutDir = 0; screen = MainActivity.Screen.TUTORIAL; render() }
     }
     content.addView(caption(Personality.Say.FOOTER).apply { gravity = Gravity.CENTER; typeface = Typeface.MONOSPACE }, lpm(4, 8))
+}
+
+private fun shortDate(ms: Long): String =
+    java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        .format(java.time.format.DateTimeFormatter.ofPattern("MMM d"))
+
+/** Cat eyes you can pet (touch and hold). */
+internal fun MainActivity.petEyes(mood: Int): CatEyes = CatEyes(this).apply {
+    this.mood = mood
+    pettable = true
+    onPet = { petted() }
+}
+
+/** The card's name above the capacity meter; tap to rename. */
+private fun MainActivity.cardRow() {
+    val id = cardId ?: return
+    val r = row()
+    r.minimumHeight = dp(T.TOUCH)
+    r.background = ripple(null, T.R_SMALL)
+    r.addView(icon(R.drawable.ic_nfc, 16, C.TEXT_MUTED), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(8), 0) })
+    val nm = Cards.name(this, id)
+    r.addView(tv(nm ?: Personality.Say.UNNAMED_CARD, 14f, if (nm != null) C.SUBTEXT else C.TEXT_MUTED).apply { typeface = TAG_FONT }, lin(0, -2, 1f))
+    r.addView(icon(R.drawable.ic_pencil, 16, C.MUTED), lin(dp(16), dp(16)))
+    r.asButton(if (nm != null) "Card name: $nm. Rename" else "Name this card")
+    r.onTap { renameSheet() }
+    content.addView(r, lpm(0, 2))
+}
+
+internal fun MainActivity.renameSheet() {
+    val id = cardId ?: return
+    val s = newSheet()
+    s.add(tv("Name this card", 20f, C.TEXT, bold = true).apply { typeface = HEAD }, 0, 4)
+    s.add(tv("Only this phone knows the name. It shows on the lock screen and above your notes.", 14f, C.SUBTEXT), 0, 14)
+    val f = Field(this, "Wallet card, Journal…", R.drawable.ic_nfc)
+    f.edit.setText(Cards.name(this, id) ?: "")
+    f.edit.setSelection(f.edit.text.length)
+    s.add(f, 0, 14)
+    fun go() {
+        Cards.setName(this, id, f.value)
+        if (f.value.isNotBlank()) achieve("named")
+        s.dismiss()
+        hideKeyboard()
+        render()
+    }
+    f.onDone = { go() }
+    s.add(Btn(this, "Save name", Btn.PRIMARY).tap { go() })
+    s.focus(f.edit)
+    s.show()
+}
+
+private fun MainActivity.achievementsSheet() {
+    val s = newSheet()
+    val got = Achievements.unlockedCount(this)
+    s.add(tv("Achievements", 20f, C.TEXT, bold = true).apply { typeface = HEAD })
+    s.add(caption("$got of ${Personality.ACHIEVEMENTS.size} unlocked"), 2, 12)
+    Personality.ACHIEVEMENTS.forEach { a ->
+        val on = Achievements.has(this, a.key)
+        val r = row()
+        r.minimumHeight = dp(56)
+        r.addView(icon(if (on) R.drawable.ic_trophy else R.drawable.ic_lock, 22, if (on) C.AMBER else C.MUTED),
+            lin(dp(22), dp(22)).apply { setMargins(dp(4), 0, dp(14), 0) })
+        val c = col()
+        c.addView(tv(a.title, T.BODY_SP, if (on) C.TEXT else C.TEXT_MUTED, medium = true))
+        c.addView(caption(a.desc))
+        r.addView(c, lin(0, -2, 1f).apply { setMargins(0, dp(6), 0, dp(6)) })
+        r.contentDescription = "${a.title}, ${if (on) "unlocked" else "locked"}. ${a.desc}"
+        r.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        s.add(r)
+    }
+    s.show()
 }
 
 private fun MainActivity.themeSheet() {
@@ -813,7 +911,7 @@ internal fun MainActivity.tutorial() {
     val c = col().apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(4), dp(40), dp(4), dp(16)) }
     if (tutStep == 0) {
         if (Personality.CAT_EYES) {
-            c.addView(CatEyes(this).apply { mood = CatEyes.WATCH }, lin(dp(260), dp(120)).apply { setMargins(0, dp(40), 0, dp(40)) })
+            c.addView(petEyes(CatEyes.WATCH), lin(dp(260), dp(120)).apply { setMargins(0, dp(40), 0, dp(40)) })
         } else {
             c.addView(icon(R.drawable.ic_ear_mark, 120, null), lin(dp(120), dp(120)).apply { setMargins(0, dp(40), 0, dp(40)) })
         }
@@ -870,7 +968,7 @@ internal fun MainActivity.finishTutorial() {
     render()
     val pc = pendingCard
     pendingCard = null
-    if (pc != null) onCardArrived(pc.p, pc.foreign, null)
+    if (pc != null) onCardArrived(pc.p, pc.foreign, null, pc.id)
 }
 
 // ==================================================================== flashcards
@@ -967,6 +1065,7 @@ private fun MainActivity.nextCard(ok: Boolean) {
     if (deckI >= deck.size) return
     if (ok) got++ else missed.add(deck[deckI])
     deckI++
+    if (deckI >= deck.size && got == deck.size && deck.size >= 3) achieve("perfect")
     shown = false
     render()
 }

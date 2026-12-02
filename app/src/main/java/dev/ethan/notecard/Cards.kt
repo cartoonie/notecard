@@ -1,0 +1,85 @@
+package dev.ethan.notecard
+
+import android.content.Context
+import java.security.MessageDigest
+
+/**
+ * Things the phone remembers about each card: a name, when it was last saved and backed up,
+ * and whether you said "not now" to fingerprint unlock for it. Never any note text.
+ *
+ * A card is recognised by a short hash of its NFC chip id.
+ */
+object Cards {
+    private const val PREF = "cards"
+    private fun prefs(c: Context) = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+
+    /** Stable id for a card, from its chip id. Null if the phone didn't report one. */
+    fun idOf(uid: ByteArray?): String? {
+        if (uid == null || uid.isEmpty()) return null
+        val h = MessageDigest.getInstance("SHA-256").digest(byteArrayOf(0x4e, 0x43) + uid) // "NC" + uid
+        return h.take(8).joinToString("") { "%02x".format(it) }
+    }
+
+    fun name(c: Context, id: String?): String? =
+        if (id == null) null else prefs(c).getString("name_$id", null)?.takeIf { it.isNotBlank() }
+
+    fun setName(c: Context, id: String, name: String) {
+        val n = name.trim().take(32)
+        prefs(c).edit().apply { if (n.isEmpty()) remove("name_$id") else putString("name_$id", n) }.apply()
+    }
+
+    fun markSaved(c: Context, id: String) { prefs(c).edit().putLong("saved_$id", System.currentTimeMillis()).apply() }
+    fun markBackup(c: Context, id: String) { prefs(c).edit().putLong("backup_$id", System.currentTimeMillis()).apply() }
+    fun lastSaved(c: Context, id: String?): Long = if (id == null) 0L else prefs(c).getLong("saved_$id", 0L)
+    fun lastBackup(c: Context, id: String?): Long = if (id == null) 0L else prefs(c).getLong("backup_$id", 0L)
+
+    /** Card [backup] holds a backup of card [main]; only such cards are overwritten by later backups. */
+    fun setBackupOf(c: Context, backup: String, main: String) { prefs(c).edit().putString("bk_$backup", main).apply() }
+    fun isBackupOf(c: Context, backup: String?, main: String?) =
+        backup != null && main != null && prefs(c).getString("bk_$backup", null) == main
+
+    fun fpDeclined(c: Context, id: String?) = id != null && prefs(c).getBoolean("fpno_$id", false)
+    fun setFpDeclined(c: Context, id: String, v: Boolean) { prefs(c).edit().putBoolean("fpno_$id", v).apply() }
+
+    /** A wiped card starts over. */
+    fun forget(c: Context, id: String) {
+        prefs(c).edit().remove("name_$id").remove("saved_$id").remove("backup_$id").remove("fpno_$id").remove("bk_$id").apply()
+    }
+}
+
+/** One achievement. The words live in Personality.ACHIEVEMENTS. */
+class Ach(val key: String, val title: String, val desc: String)
+
+/** Which achievements are unlocked, plus the small counters some of them need. Stored on the phone. */
+object Achievements {
+    private const val PREF = "achievements"
+    private fun prefs(c: Context) = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+
+    fun has(c: Context, key: String) = prefs(c).getBoolean("a_$key", false)
+    fun unlockedCount(c: Context) = Personality.ACHIEVEMENTS.count { has(c, it.key) }
+
+    /** Returns the achievement if this call unlocked it, or null if it was already unlocked. */
+    fun unlock(c: Context, key: String): Ach? {
+        if (has(c, key)) return null
+        val a = Personality.ACHIEVEMENTS.firstOrNull { it.key == key } ?: return null
+        prefs(c).edit().putBoolean("a_$key", true).apply()
+        return a
+    }
+
+    /** Adds 1 to a counter and returns the new value. */
+    fun bump(c: Context, counter: String): Int {
+        val n = prefs(c).getInt("n_$counter", 0) + 1
+        prefs(c).edit().putInt("n_$counter", n).apply()
+        return n
+    }
+
+    fun reset(c: Context, counter: String) { prefs(c).edit().putInt("n_$counter", 0).apply() }
+
+    /** Remembers which themes were tried; returns how many different ones. */
+    fun triedTheme(c: Context, i: Int): Int {
+        val s = prefs(c).getStringSet("themes", emptySet())!!.toMutableSet()
+        s.add(i.toString())
+        prefs(c).edit().putStringSet("themes", s).apply()
+        return s.size
+    }
+}

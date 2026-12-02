@@ -56,8 +56,12 @@ val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 val MONO_BOLD: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
 
 /** Titles, labels, tags and buttons: monospace when Personality.MONO is on. */
-val HEAD: Typeface get() = if (Personality.MONO) MONO_BOLD else Typeface.DEFAULT_BOLD
-val TAG_FONT: Typeface get() = if (Personality.MONO) Typeface.MONOSPACE else MEDIUM
+val SERIF_BOLD: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+val HEAD: Typeface get() = when { C.ritual -> SERIF_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.ritual -> Typeface.SERIF; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+
+/** Monospace titles are on, and the theme isn't overriding them. */
+val TERMINAL: Boolean get() = Personality.MONO && !C.ritual
 
 fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0) = GradientDrawable().apply {
     setColor(color)
@@ -139,13 +143,13 @@ fun Context.tv(
 /** Section label: 12sp, bold, ALL CAPS, letter-spacing 0.08, TEXT_MUTED. */
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
     typeface = HEAD
-    letterSpacing = if (Personality.MONO) 0.04f else 0.08f
+    letterSpacing = when { C.ritual -> 0.2f; Personality.MONO -> 0.04f; else -> 0.08f }
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
-fun Context.screenTitle(t: String) = tv(Personality.TITLE_PREFIX + t, if (Personality.MONO) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
+fun Context.screenTitle(t: String) = tv(if (TERMINAL) Personality.TITLE_PREFIX + t else t, if (TERMINAL) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
     typeface = HEAD
-    letterSpacing = if (Personality.MONO) -0.02f else -0.01f
+    letterSpacing = when { C.ritual -> 0.04f; TERMINAL -> -0.02f; else -> -0.01f }
 }
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)
@@ -810,6 +814,64 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     var color = color
         set(v) { field = v; prepare(); invalidate() }
 
+    /** Touch and hold the eyes to pet the cat: happy eyes and a purr. */
+    var pettable = false
+        set(v) {
+            field = v
+            if (v) {
+                isClickable = true
+                contentDescription = Personality.Say.PET_HINT
+                importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+            }
+        }
+    var onPet: (() -> Unit)? = null
+    private var petting = false
+    private var moodBeforePet = IDLE
+    private val startPet = Runnable {
+        petting = true
+        moodBeforePet = mood
+        mood = HAPPY
+        post(purr)
+    }
+    private val purr = object : Runnable {
+        override fun run() {
+            if (!petting) return
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            postDelayed(this, 75)
+        }
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (!pettable) return super.onTouchEvent(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
+                postDelayed(startPet, 250)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(startPet)
+                if (petting) {
+                    petting = false
+                    removeCallbacks(purr)
+                    val back = moodBeforePet
+                    postDelayed({ if (!petting && mood == HAPPY) mood = back }, 600)
+                    onPet?.invoke()
+                } else if (e.actionMasked == MotionEvent.ACTION_UP) {
+                    performClick()
+                }
+            }
+        }
+        return true
+    }
+
+    /** A tap makes the cat blink at you (also what TalkBack's double-tap does). */
+    override fun performClick(): Boolean {
+        super.performClick()
+        blinkStart = t
+        invalidate()
+        return true
+    }
+
     private var t = 0f
     private var blinkAt = 2f
     private var blinkStart = -1f
@@ -883,9 +945,21 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
-    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() {
+        anim?.cancel(); anim = null
+        petting = false
+        removeCallbacks(startPet); removeCallbacks(purr)
+        super.onDetachedFromWindow()
+    }
     override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
     override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    /** Candle flicker for ritual themes: 0.8 to 1.1, never repeating exactly. */
+    private fun flicker(): Float {
+        if (!C.ritual) return 1f
+        val n = (Math.sin(t * 7.3) + Math.sin(t * 11.1 + 1.0) + Math.sin(t * 3.7 + 2.0)) / 3.0
+        return (0.95 + 0.15 * n).toFloat()
+    }
 
     private fun openness(): Float {
         val base = when (mood) { SQUINT -> 0.42f; SLEEPY -> 0.32f; else -> 1f }
@@ -899,10 +973,15 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         if (ew == 0f) prepare()
         if (ew == 0f) return
         val open = openness()
+        val f = flicker()
+        glow.alpha = (255 * f.coerceAtMost(1f)).toInt()
         for (i in 0..1) {
             val cx = cxs[i]
             glow.shader = glows[i]
+            canvas.save()
+            canvas.scale(f, f, cx, cy)
             canvas.drawCircle(cx, cy, ew * 0.95f, glow)
+            canvas.restore()
             if (mood == HAPPY) {
                 smile.color = color
                 smile.strokeWidth = eh * 0.2f
@@ -930,4 +1009,31 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             canvas.restore()
         }
     }
+}
+
+/** An icon that turns very slowly while shown (the ritual sigil behind the cat). */
+class SlowSpin(ctx: Context, res: Int, color: Int) : ImageView(ctx) {
+    private var anim: TimeAnimator? = null
+
+    init {
+        setImageResource(res)
+        setColorFilter(color)
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                setTimeListener { _, _, dt -> rotation = (rotation + dt * 0.006f) % 360f }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
 }

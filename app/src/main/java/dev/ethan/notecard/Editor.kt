@@ -348,6 +348,7 @@ internal fun MainActivity.leaveEdit() {
         notes.remove(b)
         dirty = true
         snack(Personality.Say.BURNED)
+        achieve("burned")
     }
 }
 

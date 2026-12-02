@@ -7,8 +7,16 @@ object C {
     class Theme(
         val name: String, val bg: String, val mantle: String, val crust: String,
         val surface: String, val surface2: String, val text: String, val sub: String,
-        val muted: String, val textMuted: String, val accent: String, val eye: String
+        val muted: String, val textMuted: String, val accent: String, val eye: String,
+        val style: Int = NORMAL
     )
+
+    /** Theme styles. RITUAL: serif type, a sigil logo, candle-flame eyes, gold borders and its own words. */
+    const val NORMAL = 0
+    const val RITUAL = 1
+
+    /** The current theme uses the ritual style. */
+    var ritual = false
 
     /** The themes themselves live in Personality.kt. */
     val THEMES: List<Theme> get() = Personality.THEMES
@@ -35,13 +43,14 @@ object C {
         TEXT = Color.parseColor(t.text); SUBTEXT = Color.parseColor(t.sub); MUTED = Color.parseColor(t.muted)
         TEXT_MUTED = Color.parseColor(t.textMuted)
         GEM = Color.parseColor(t.accent); AMBER = Color.parseColor(t.eye)
+        ritual = t.style == RITUAL
     }
 
     /** Same colour with a new alpha (0..1). */
     fun alpha(c: Int, a: Float): Int = (c and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
     /** Hairline border: 1dp SURFACE2 at 60% alpha. */
-    val HAIRLINE: Int get() = alpha(SURFACE2, 0.6f)
+    val HAIRLINE: Int get() = if (ritual) alpha(GEM, 0.28f) else alpha(SURFACE2, 0.6f)
 
     /** Pressed state: TEXT at 12% alpha. */
     val RIPPLE: Int get() = alpha(TEXT, 0.12f)

@@ -22,7 +22,8 @@ The file to open first. It holds everything about how NoteCard looks and talks:
 - **Type**: monospace on or off, the `~/` before titles, and the blinking cursor.
 - **The cat**: eyes on or off, and blinking on or off.
 - **Colour themes**: all five cat-eye themes, as hex colours.
-- **Words**: almost every message the app shows, in `Personality.Say`.
+- **Words**: almost every message the app shows, in `Personality.Say`. Lines written as `r("normal", "ritual")` have a second wording for ritual themes like Worship.
+- **Achievements**: their names and how to get them, in `ACHIEVEMENTS`.
 
 You can edit it right on GitHub (open the file, tap the pencil). Committing starts a new build by itself.
 
@@ -35,6 +36,7 @@ You can edit it right on GitHub (open the file, tap the pencil). Committing star
 | `Editor.kt` | The note editor, its bottom bar, the Insert panel, and what Enter and Backspace do in lists | Add an Insert tile, change editor behaviour |
 | `Ui.kt` | The building blocks: buttons (`Btn`), text boxes (`Field`), panels that slide up (`Sheet`), the bottom messages (`Snack`), pills, chips, switches, and the cat eyes (`CatEyes`) | Change how every button or panel looks at once |
 | `MainActivity.kt` | The brain: holds the state, reads and writes cards over NFC, unlocks, saves, wipes, and decides which screen to show in `render()` | Change how saving or unlocking works |
+| `Cards.kt` | What the phone remembers about each card (name, last save, last backup) and the achievements. Never note text. | Add an achievement counter |
 | `Theme.kt` | Turns the chosen theme into colour values (`C.BG`, `C.GEM`…) and sizes (`T.SIDE`…) | Rarely; use `Personality.kt` instead |
 | `Live.kt` | The live Markdown preview: hides `**`, draws checkboxes and bullets, colours tags and links | Add a new Markdown style |
 | `LiveEdit.kt` | The text box itself: what happens when you tap a checkbox or a link | Change tap behaviour |

@@ -48,13 +48,15 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 - Capacity meter ("62% full · about 180 words left") and a live unsaved-changes count
 - Saving needs only a brief tap: encryption happens before you touch the card
 - Only overwrites a card that's blank, the one you last used, or one your password opens
-- Fingerprint unlock through the Android Keystore
+- Name your cards, and back any card up to a second card with one tap
+- Fingerprint unlock through the Android Keystore, with a separate saved password per card
 - Wipe a card (hold to confirm) if you forget the password
 
 **Look and feel**
-- A black cat whose glowing eyes blink, watch for your card, squint at a wrong password and smile when you save
+- A black cat whose glowing eyes blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
+- 18 achievements to unlock, from "Hello, cat" to "Nine lives"
 - Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
-- Six cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship), applied live
+- Six cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship), applied live. Worship has its own ritual style: serif type, a sigil, candle-flame eyes and its own words.
 - Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
 
 ### Plugins
@@ -98,7 +100,8 @@ Older v1 (plain text) and v2 (deflated) cards have no version byte and still ope
 - **No keyboard learning** in any field. Editor suggestions can be turned off; password fields never get them.
 - **Burn-after-reading notes stay hidden** in the list, search, tags and flashcards until opened.
 - **Copied passwords** are marked sensitive and cleared from the clipboard after 60 seconds.
-- **Fingerprint unlock saves one password.** On a card with a different password, NoteCard says so and offers to switch.
+- **Fingerprint unlock saves one password per card**, encrypted by a Keystore key that needs your fingerprint.
+- **Backups only overwrite blank cards** or cards this phone already made into backups of the same card, never another card that happens to share your password.
 
 Limits worth knowing:
 - **Use a strong passphrase.** The salt is on the card, so a short password can be guessed offline by anyone who copies the card. Three or four random words work well.
@@ -128,7 +131,7 @@ Everything about NoteCard's personality lives in one file: [`Personality.kt`](ap
 - **Type**: monospace on or off, the `~/` prefix, the blinking cursor
 - **The cat**: eyes and blinking on or off
 - **Colours**: the six themes as hex colours
-- **Words**: nearly every message the app says
+- **Words**: nearly every message the app says, plus the ritual wording and the achievements
 
 Open it on GitHub, tap the pencil, change a value and commit. A new build starts by itself. New to the code? Read the [code tour](docs/CODE_TOUR.md).
 
@@ -167,6 +170,7 @@ app/src/main/java/dev/ethan/notecard/
   Screens.kt        Notes, Search, Plugins, Settings, tutorial, flashcards, kanban
   Editor.kt         note editor, list continuation, Insert sheet
   Ui.kt             shared components: Sheet, Snack, Field, Btn, Pill, CatEyes
+  Cards.kt          card names, backups and achievements (stored on the phone)
   Theme.kt          cat-eye colours and design tokens
   Model.kt          notes, tags, links, previews, card item format    (pure Kotlin)
   Features.kt       flashcards, kanban, passwords, list helpers       (pure Kotlin)
