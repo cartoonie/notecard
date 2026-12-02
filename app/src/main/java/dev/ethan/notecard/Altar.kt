@@ -124,7 +124,7 @@ internal fun MainActivity.altarScreen() {
     Altar.CANDLES.forEachIndexed { i, name ->
         val c = col().apply { gravity = Gravity.CENTER_HORIZONTAL }
         val cv = Candle(this, (Altar.lit(this) shr i) and 1 == 1)
-        cv.contentDescription = "$name's candle. " + if (cv.lit) "Lit." else Personality.Say.ALTAR_HOLD
+        cv.contentDescription = "$name's candle. " + (if (cv.lit) "Lit." else Personality.Say.ALTAR_HOLD)
         cv.onLit = {
             Altar.light(this, i)
             if (Altar.allLit(this)) {

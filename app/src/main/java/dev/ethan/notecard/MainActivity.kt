@@ -147,7 +147,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (want && snow == null) {
             snow = Snowfall(this).also { stage.addView(it, 0, FrameLayout.LayoutParams(-1, -1)) }
         } else if (!want && snow != null) {
-            stage.removeView(snow)
+            snow?.let { stage.removeView(it) }
             snow = null
         }
     }
