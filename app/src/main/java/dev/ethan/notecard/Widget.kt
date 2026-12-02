@@ -159,6 +159,15 @@ class CatWidget : AppWidgetProvider() {
             bg.color = C.HAIRLINE
             box.inset(d / 2, d / 2)
             cv.drawRoundRect(box, r, r, bg)
+            if (C.festive) {
+                // a light dusting of snow
+                val sp = Paint(Paint.ANTI_ALIAS_FLAG)
+                val rr = java.util.Random(id.toLong())
+                repeat(22) {
+                    sp.color = C.alpha(android.graphics.Color.WHITE, 0.25f + rr.nextFloat() * 0.35f)
+                    cv.drawCircle(rr.nextFloat() * w, rr.nextFloat() * h, (1f + rr.nextFloat() * 1.6f) * d, sp)
+                }
+            }
 
             // cat eyes on the left (or on top when the widget is tall and narrow)
             val wide = w >= h * 1.4f

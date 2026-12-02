@@ -15,11 +15,13 @@ object C {
 
     /** Theme styles. RITUAL: serif type, a sigil logo, candle-flame eyes, gold borders and its own words.
      *  POP: condensed 60s type, a cat-eared record as the logo, a spinning record and its own words.
-     *  PAPER: an e-ink screen. Serif type, grain, a slight blur, dithered eyes, page-turn flashes. */
+     *  PAPER: an e-ink screen. Serif type, grain, a slight blur, dithered eyes, page-turn flashes.
+     *  FESTIVE: Christmas. Snow, a string of lights, a cat in a Santa hat and a bauble logo. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
     const val PAPER = 3
+    const val FESTIVE = 4
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -28,6 +30,8 @@ object C {
     var pop = false
     /** The current theme pretends to be an e-ink screen. */
     var paper = false
+    /** The current theme is the Christmas one. */
+    var festive = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -60,6 +64,7 @@ object C {
         ritual = t.style == RITUAL
         pop = t.style == POP
         paper = t.style == PAPER
+        festive = t.style == FESTIVE
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")

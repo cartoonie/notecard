@@ -107,7 +107,12 @@ private fun MainActivity.noCard() {
     if (Personality.CAT_EYES) {
         val hero = FrameLayout(this)
         if (C.ritual) {
-            hero.addView(SlowSpin(this, R.drawable.ic_sigil, C.alpha(C.GEM, 0.22f)),
+            val sig = SlowSpin(this, R.drawable.ic_sigil, C.alpha(C.GEM, 0.22f))
+            sig.contentDescription = Personality.Say.ALTAR
+            sig.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            sig.asButton()
+            sig.onTap { openAltar() }
+            hero.addView(sig,
                 FrameLayout.LayoutParams(dp(200), dp(200), Gravity.CENTER))
         } else if (C.pop) {
             // A record turning behind the cat (a lazy 10 rpm). Flick it and it spins up.
@@ -118,13 +123,10 @@ private fun MainActivity.noCard() {
             rec.onTap { rec.spin(); achieve("revolver") }
             hero.addView(rec, FrameLayout.LayoutParams(dp(200), dp(200), Gravity.CENTER))
         }
-        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(if (C.pop) 120 else 110), Gravity.CENTER))
+        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(if (C.pop || C.festive) 120 else 110), Gravity.CENTER))
         content.addView(hero, lin(-1, dp(if (C.ritual || C.pop) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
         if (C.pop) {
-            // A street corner: a zebra crossing with its beacons, and the sign on the wall
-            val zc = ZebraCrossing(this)
-            zc.onCross = { if (Achievements.bump(this, "crossings") >= 4) achieve("abbey_road") }
-            content.addView(zc, lin(dp(220), dp(36)).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, 0, 0, dp(14)) })
+            // The sign on the wall
             content.addView(streetSign(Personality.Say.STREET, Personality.Say.STREET_DISTRICT),
                 lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, 0, 0, dp(18)) })
         }
@@ -135,6 +137,12 @@ private fun MainActivity.noCard() {
     }
     content.addView(tv(Personality.Say.HOME_TITLE, 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD }, lpm())
     content.addView(tv(Personality.Say.HOME_SUB, 14f, C.SUBTEXT).apply { gravity = Gravity.CENTER }, lpm(4, 20))
+    if (C.ritual) {
+        val go = pill(Personality.Say.ALTAR, C.GEM, iconRes = R.drawable.ic_flame)
+        go.asButton(Personality.Say.ALTAR)
+        go.onTap { openAltar() }
+        content.addView(go, lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(8), 0, dp(20)) })
+    }
     if (nfcState != 0) {
         val b = row()
         b.background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
@@ -367,15 +375,10 @@ private fun MainActivity.meter() {
     val frac = used.toFloat() / maxSize
     val color = when { used > maxSize -> C.RED; frac >= 0.8f -> C.AMBER; else -> C.GEM }
     val f = frac.coerceIn(0f, 1f)
-    if (C.pop) {
-        // Abbey Road: the used part of the card is a strip of zebra crossing
-        content.addView(ZebraMeter(this, f, if (color == C.GEM) C.alpha(C.TEXT, 0.88f) else color), lpm(0, 6).apply { height = dp(12) })
-    } else {
-        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(C.SURFACE2, 4) }
-        line.addView(View(this).apply { background = shape(color, 4) }, lin(0, dp(8), f))
-        line.addView(View(this), lin(0, dp(8), 1f - f))
-        content.addView(line, lpm(0, 6))
-    }
+    val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(C.SURFACE2, 4) }
+    line.addView(View(this).apply { background = shape(color, 4) }, lin(0, dp(8), f))
+    line.addView(View(this), lin(0, dp(8), 1f - f))
+    content.addView(line, lpm(0, 6))
     val words = Features.wordsLeft(maxSize - used, sz[0], sz[1])
     val text = if (used > maxSize) "Over by ${used - maxSize} bytes. Trim notes to save."
     else (if (frac >= 0.8f) Personality.Say.ROOM_TIGHT else Personality.Say.ROOM).format((frac * 100).toInt(), words)
@@ -770,6 +773,13 @@ internal fun MainActivity.settingsTab() {
         if (C.paper) {
             switchItem(R.drawable.ic_eye, "Page-turn flash", prefs.getBoolean("paper_flash", Personality.PAPER_FLASH)) { _, on ->
                 prefs.edit().putBoolean("paper_flash", on).apply()
+            }
+        }
+        if (C.ritual) chevronItem(R.drawable.ic_flame, Personality.Say.ALTAR, value = ctx.caption("${Altar.heard(ctx).size} / ${Altar.total}")) { openAltar() }
+        if (C.festive) {
+            switchItem(R.drawable.ic_sparkle, "Snow", prefs.getBoolean("snow", Personality.SNOW)) { _, on ->
+                prefs.edit().putBoolean("snow", on).apply()
+                updateSnow()
             }
         }
     }

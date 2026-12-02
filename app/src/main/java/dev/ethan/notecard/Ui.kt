@@ -65,10 +65,11 @@ val MONO_BOLD: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
 
 /** Titles, labels, tags and buttons: monospace when Personality.MONO is on. */
 val SERIF_BOLD: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+val SERIF_ITALIC: Typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
 val POP_BOLD: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.ritual || C.paper -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+val HEAD: Typeface get() = when { C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.festive -> SERIF_ITALIC; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
 val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL
@@ -952,8 +953,8 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
 
     private fun prepare() {
         if (width == 0 || height == 0) return
-        if (C.pop) {
-            // Room on top for the mop-top
+        if (C.pop || C.festive) {
+            // Room on top for the mop-top or the Santa hat
             ew = width * 0.34f
             eh = minOf(height * 0.46f, ew * 0.62f)
             cy = height * 0.64f
@@ -965,6 +966,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         cxs[0] = width * 0.28f
         cxs[1] = width * 0.72f
         if (C.pop) buildHair()
+        if (C.festive) buildHat()
         if (C.paper) {
             // E-ink can't do gradients, so the eyes are a dithered grey with an ink outline.
             val d = resources.displayMetrics.density
@@ -1079,6 +1081,36 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         strandPaint.strokeWidth = 0.8f * resources.displayMetrics.density
     }
 
+    private val hat = Path()
+    private val hatPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val furPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val band = RectF()
+
+    /** Christmas: a floppy Santa hat with a fur band, its tip flopping to the right over a pompom. */
+    private fun buildHat() {
+        val w = width.toFloat(); val h = height.toFloat()
+        val bandY = cy - eh * 0.62f
+        val l = w * 0.10f; val r = w * 0.90f
+        hat.reset()
+        hat.moveTo(l + w * 0.04f, bandY)
+        hat.quadTo(w * 0.30f, h * 0.02f, w * 0.62f, h * 0.03f)
+        hat.quadTo(w * 0.86f, h * 0.02f, w * 0.93f, bandY - eh * 0.05f)
+        hat.quadTo(w * 0.80f, bandY - eh * 0.55f, w * 0.60f, h * 0.16f)
+        hat.quadTo(w * 0.70f, bandY - eh * 0.2f, r - w * 0.04f, bandY)
+        hat.close()
+        val bh = eh * 0.30f
+        band.set(l, bandY - bh / 2f, r, bandY + bh / 2f)
+        hatPaint.color = Color.parseColor("#c8283a")
+        furPaint.color = Color.parseColor("#f4efe4")
+    }
+
+    private fun drawHat(canvas: Canvas) {
+        canvas.drawPath(hat, hatPaint)
+        val rr = band.height() / 2f
+        canvas.drawRoundRect(band, rr, rr, furPaint)
+        canvas.drawCircle(width * 0.93f, cy - eh * 0.67f, eh * 0.2f, furPaint)
+    }
+
     /** Paper: flat ink drawing, no glow, no shine gradient. */
     private fun drawPaper(canvas: Canvas, open: Float) {
         ink.color = C.TEXT
@@ -1158,6 +1190,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             canvas.drawPath(hair, hairPaint)
             canvas.drawPath(strands, strandPaint)
         }
+        if (C.festive) drawHat(canvas)
     }
 }
 
@@ -1196,147 +1229,6 @@ class SlowSpin(ctx: Context, res: Int, color: Int, private val degPerMs: Float =
 }
 
 // =================================================================== Merseybeat bits
-
-/** The card meter as a strip of zebra crossing: white stripes on tarmac, over a pale road. */
-class ZebraMeter(ctx: Context, private val frac: Float, private val tarmac: Int) : View(ctx) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val box = RectF()
-
-    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-
-    override fun onDraw(canvas: Canvas) {
-        val d = resources.displayMetrics.density
-        val r = 2 * d
-        box.set(0f, 0f, width.toFloat(), height.toFloat())
-        p.color = C.SURFACE2
-        canvas.drawRoundRect(box, r, r, p)
-        val fw = width * frac.coerceIn(0f, 1f)
-        if (fw <= 0f) return
-        box.set(0f, 0f, fw, height.toFloat())
-        canvas.save()
-        canvas.clipRect(box)
-        p.color = tarmac
-        box.set(0f, 0f, width.toFloat(), height.toFloat())
-        canvas.drawRoundRect(box, r, r, p)
-        p.color = Color.parseColor("#fffdf6")
-        var x = 3 * d
-        while (x < fw) {
-            canvas.drawRect(x, height * 0.18f, x + 5 * d, height * 0.82f, p)
-            x += 10 * d
-        }
-        canvas.restore()
-    }
-}
-
-/**
- * A little zebra crossing with flashing orange beacons on striped poles. Tap it and a cat's paw
- * prints walk across; [onCross] runs after each crossing.
- */
-class ZebraCrossing(ctx: Context) : View(ctx) {
-    var onCross: (() -> Unit)? = null
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private var anim: TimeAnimator? = null
-    private var t = 0f
-    private var walk = -1f
-
-    init {
-        isClickable = true
-        contentDescription = Personality.Say.CROSSING
-        accessibilityDelegate = ButtonRole
-    }
-
-    override fun performClick(): Boolean {
-        super.performClick()
-        if (walk < 0f) {
-            walk = 0f
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        }
-        return true
-    }
-
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (e.actionMasked == MotionEvent.ACTION_UP) performClick()
-        return true
-    }
-
-    private fun sync() {
-        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
-            if (anim == null) anim = TimeAnimator().apply {
-                setTimeListener { _, _, dt ->
-                    t += dt / 1000f
-                    if (walk >= 0f) {
-                        val before = (walk * 4).toInt()
-                        walk += dt / 1400f
-                        if ((walk * 4).toInt() != before && walk < 1f) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        if (walk >= 1.15f) { walk = -1f; onCross?.invoke() }
-                    }
-                    invalidate()
-                }
-                start()
-            }
-        } else {
-            anim?.cancel(); anim = null
-        }
-    }
-
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
-    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
-    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
-    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
-
-    override fun onDraw(canvas: Canvas) {
-        val d = resources.displayMetrics.density
-        val w = width.toFloat(); val h = height.toFloat()
-        val poleW = 3 * d
-        val globe = 5.5f * d
-        val roadL = globe * 2 + 6 * d
-        val roadR = w - roadL
-        val roadT = h * 0.45f
-        val roadB = h - 2 * d
-        // tarmac and stripes
-        p.color = C.alpha(C.TEXT, 0.88f)
-        canvas.drawRoundRect(roadL, roadT, roadR, roadB, 2 * d, 2 * d, p)
-        p.color = Color.parseColor("#fffdf6")
-        val n = 7
-        val gap = (roadR - roadL) / (n * 2 + 1)
-        for (i in 0 until n) {
-            val x = roadL + gap * (1 + i * 2)
-            canvas.drawRect(x, roadT + 3 * d, x + gap, roadB - 3 * d, p)
-        }
-        // beacons: black and white poles, orange globes flashing together about once a second
-        val on = (t % 1.1f) < 0.55f
-        for (cx in floatArrayOf(globe + 2 * d, w - globe - 2 * d)) {
-            var y = globe * 2
-            var black = true
-            while (y < roadB) {
-                p.color = if (black) C.TEXT else Color.parseColor("#fffdf6")
-                canvas.drawRect(cx - poleW / 2, y, cx + poleW / 2, minOf(y + 4 * d, roadB), p)
-                y += 4 * d; black = !black
-            }
-            p.color = C.alpha(C.AMBER, if (on) 1f else 0.35f)
-            canvas.drawCircle(cx, globe + 1 * d, globe, p)
-            if (on) {
-                p.color = C.alpha(C.AMBER, 0.25f)
-                canvas.drawCircle(cx, globe + 1 * d, globe * 1.7f, p)
-            }
-        }
-        // paw prints walking across
-        if (walk >= 0f) {
-            p.color = C.AMBER
-            val steps = 6
-            for (i in 0 until steps) {
-                val f = (i + 1f) / (steps + 1)
-                if (walk < f) break
-                val x = roadL + (roadR - roadL) * f
-                val y = (roadT + roadB) / 2 + (if (i % 2 == 0) -1 else 1) * 3 * d
-                canvas.drawCircle(x, y, 2.4f * d, p)
-                canvas.drawCircle(x - 2.2f * d, y - 2.8f * d, 1.0f * d, p)
-                canvas.drawCircle(x, y - 3.5f * d, 1.0f * d, p)
-                canvas.drawCircle(x + 2.2f * d, y - 2.8f * d, 1.0f * d, p)
-            }
-        }
-    }
-}
 
 /** A British street sign: white plate, thin black border, black capitals and a red district code. */
 fun Context.streetSign(name: String, district: String): View {
@@ -1463,5 +1355,156 @@ object EInk {
         step(450) { g?.alpha = 16 }
         step(450) { g?.alpha = 8 }
         step(450) { ov.clear(); pending.clear() }
+    }
+}
+
+// =================================================================== Christmas bits
+
+/** A string of lights hanging under the title. They twinkle; tap them and they all flash. */
+class FairyLights(ctx: Context) : View(ctx) {
+    var onTwinkle: (() -> Unit)? = null
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wire = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val path = Path()
+    private val colors = Personality.LIGHTS.map { Color.parseColor(it) }
+    private var anim: TimeAnimator? = null
+    private var t = 0f
+    private var flash = -1f
+
+    init {
+        isClickable = true
+        contentDescription = Personality.Say.LIGHTS_DESC
+        accessibilityDelegate = ButtonRole
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        flash = 0f
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        onTwinkle?.invoke()
+        return true
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP) performClick()
+        return true
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                var acc = 0L
+                setTimeListener { _, _, dt ->
+                    t += dt / 1000f
+                    if (flash >= 0f) { flash += dt / 1000f; if (flash > 1.2f) flash = -1f }
+                    acc += dt
+                    if (acc >= 50L || flash >= 0f) { acc = 0L; invalidate() }   // about 20 fps is plenty for lights
+                }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val w = width.toFloat()
+        val top = 3 * d
+        val sag = height - 10 * d
+        val spans = 3
+        val spanW = w / spans
+        wire.color = C.alpha(C.TEXT, 0.35f)
+        wire.strokeWidth = 1.2f * d
+        path.reset()
+        path.moveTo(0f, top)
+        for (i in 0 until spans) path.quadTo(spanW * (i + 0.5f), top + sag * 2f, spanW * (i + 1), top)
+        canvas.drawPath(path, wire)
+        val n = 18
+        for (i in 0 until n) {
+            val x = (i + 0.5f) * w / n
+            // y on the sagging wire at x: each span is a parabola
+            val f = (x % spanW) / spanW
+            val y = top + sag * 4f * f * (1f - f)
+            val c = colors[i % colors.size]
+            val tw = 0.55f + 0.45f * Math.sin((t * 2.2f + i * 1.7f).toDouble()).toFloat()
+            val bright = if (flash >= 0f) (if (((flash * 8).toInt() + i) % 2 == 0) 1f else 0.25f) else tw
+            p.color = C.alpha(c, 0.22f * bright)
+            canvas.drawCircle(x, y + 4 * d, 7 * d, p)
+            p.color = C.alpha(C.TEXT, 0.5f)
+            canvas.drawRect(x - 1.6f * d, y - 0.5f * d, x + 1.6f * d, y + 2 * d, p)
+            p.color = C.alpha(c, 0.35f + 0.65f * bright)
+            canvas.drawOval(x - 2.6f * d, y + 1.5f * d, x + 2.6f * d, y + 8 * d, p)
+        }
+    }
+}
+
+/** Snow drifting down behind everything. Not clickable, so touches go straight through. */
+class Snowfall(ctx: Context) : View(ctx) {
+    private class Flake(var x: Float, var y: Float, val r: Float, val speed: Float, val sway: Float, val phase: Float, val a: Float)
+    private val flakes = mutableListOf<Flake>()
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rnd = java.util.Random()
+    private var anim: TimeAnimator? = null
+    private var t = 0f
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    private fun flake(top: Boolean): Flake {
+        val d = resources.displayMetrics.density
+        val r = (1.2f + rnd.nextFloat() * 2.4f) * d
+        return Flake(
+            rnd.nextFloat() * width,
+            if (top) -r * 2 else rnd.nextFloat() * height,
+            r,
+            (14f + rnd.nextFloat() * 26f) * d * (r / (3f * d)).coerceAtLeast(0.5f),
+            (6f + rnd.nextFloat() * 14f) * d,
+            rnd.nextFloat() * 6.28f,
+            0.35f + rnd.nextFloat() * 0.5f
+        )
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        flakes.clear()
+        if (w > 0 && h > 0) repeat(Personality.SNOWFLAKES) { flakes.add(flake(false)) }
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                setTimeListener { _, _, dt ->
+                    val s = minOf(dt, 100L) / 1000f
+                    t += s
+                    for (i in flakes.indices) {
+                        val f = flakes[i]
+                        f.y += f.speed * s
+                        if (f.y > height + f.r * 2) flakes[i] = flake(true)
+                    }
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    override fun onDraw(canvas: Canvas) {
+        for (f in flakes) {
+            p.color = C.alpha(Color.WHITE, f.a)
+            val x = f.x + Math.sin((t * 0.9f + f.phase).toDouble()).toFloat() * f.sway
+            canvas.drawCircle(x, f.y, f.r, p)
+        }
     }
 }

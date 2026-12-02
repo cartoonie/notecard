@@ -56,7 +56,7 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
@@ -139,6 +139,18 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ------------------------------------------------------------------ views
     internal lateinit var root: LinearLayout
     internal lateinit var stage: FrameLayout
+    private var snow: Snowfall? = null
+
+    /** Christmas: snow falling behind the notes. Added or removed to match the theme and setting. */
+    internal fun updateSnow() {
+        val want = C.festive && prefs.getBoolean("snow", Personality.SNOW)
+        if (want && snow == null) {
+            snow = Snowfall(this).also { stage.addView(it, 0, FrameLayout.LayoutParams(-1, -1)) }
+        } else if (!want && snow != null) {
+            stage.removeView(snow)
+            snow = null
+        }
+    }
     internal lateinit var sv: ScrollView
     internal lateinit var content: LinearLayout
     internal lateinit var unsavedBar: LinearLayout
@@ -261,6 +273,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
         EInk.dress(root)
+        updateSnow()
         buildUnsavedBar()
         if (!pa.getBoolean("seen_tut", false)) screen = Screen.TUTORIAL
         render()
@@ -339,6 +352,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.EDIT -> closeEdit()
             screen == Screen.TUTORIAL -> finishTutorial()
             screen == Screen.CARDS -> { screen = Screen.TAB; render() }
+            screen == Screen.ALTAR -> leaveAltar()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -371,6 +385,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal fun restyleChrome() {
         root.setBackgroundColor(C.BG)
         EInk.dress(root)
+        updateSnow()
         fab.background = ripple(shape(C.GEM, T.R_BTN), T.R_BTN)
         fab.setColorFilter(C.CRUST)
         buildUnsavedBar()
@@ -953,6 +968,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (C.ritual) achieve("devotee")
         if (C.pop) achieve("pressed")
         if (C.paper) achieve("ink")
+        if (C.festive) achieve("merry")
+        if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
+        val d = java.time.LocalDate.now()
+        if (d.monthValue == 12 && d.dayOfMonth == 24) achieve("eve")
     }
 
     /** The cat was petted. */
@@ -1390,6 +1409,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.EDIT -> editScreen()
             Screen.CARDS -> cardsScreen()
             Screen.BOARD -> boardScreen()
+            Screen.ALTAR -> altarScreen()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()
@@ -1521,6 +1541,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             when {
                 C.ritual -> { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
                 C.pop -> { setImageResource(R.drawable.ic_vinyl); setColorFilter(C.TEXT) }
+                C.festive -> setImageResource(R.drawable.ic_ornament)
                 C.paper -> {
                     // Ink on paper: the usual mark in greyscale
                     setImageResource(R.drawable.ic_ear_mark)
@@ -1534,6 +1555,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (Personality.TITLE_CURSOR && TERMINAL) h.addView(BlinkCursor(this), lin(dp(11), dp(22)).apply { setMargins(dp(4), 0, 0, 0) })
         h.addView(View(this), lin(0, 1, 1f))
         right.forEach { h.addView(it, lin(-2, -2).apply { setMargins(dp(6), 0, 0, 0) }) }
-        content.addView(h, lpm(4, 20))
+        content.addView(h, lpm(4, if (C.festive) 6 else 20))
+        if (C.festive) {
+            val lights = FairyLights(this)
+            lights.onTwinkle = { achieve("all_bright") }
+            content.addView(lights, lin(-1, dp(30)).apply { setMargins(-dp(T.SIDE) / 2, 0, -dp(T.SIDE) / 2, dp(14)) })
+        }
     }
 }
