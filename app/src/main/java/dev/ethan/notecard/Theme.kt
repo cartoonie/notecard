@@ -16,12 +16,14 @@ object C {
     /** Theme styles. RITUAL: serif type, a sigil logo, candle-flame eyes, gold borders and its own words.
      *  POP: condensed 60s type, a cat-eared record as the logo, a spinning record and its own words.
      *  PAPER: an e-ink screen. Serif type, grain, a slight blur, dithered eyes, page-turn flashes.
-     *  FESTIVE: Christmas. Snow, a string of lights, a cat in a Santa hat and a bauble logo. */
+     *  FESTIVE: Christmas. Snow, a string of lights, a cat in a Santa hat and a bauble logo.
+     *  GLAM: 70s glam pop. Script titles, a disco ball, a cat in a feather boa, a watermelon logo. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
     const val PAPER = 3
     const val FESTIVE = 4
+    const val GLAM = 5
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -32,6 +34,8 @@ object C {
     var paper = false
     /** The current theme is the Christmas one. */
     var festive = false
+    /** The current theme is Watermelon Sugar (glam). */
+    var glam = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -65,6 +69,7 @@ object C {
         pop = t.style == POP
         paper = t.style == PAPER
         festive = t.style == FESTIVE
+        glam = t.style == GLAM
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")

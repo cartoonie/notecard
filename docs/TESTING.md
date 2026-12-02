@@ -51,3 +51,4 @@ Run through this on a real phone before tagging a release.
 23. Card cat: turn on the Card cat plugin, adopt and save. Expect: about 20 bytes more used, the cat on the Notes tab and the widget, and "Feed" marks a change to save. Turn the plugin off and save: the cat is gone and the bytes come back.
 
 24. Compression: open a card saved with the previous build and note the meter. Save it once: the meter drops (typically by a third or more) and the card still opens, also after closing the app. A brand-new card fills with noticeably more text before the meter turns amber.
+25. Watermelon Sugar: cream background with dark status-bar icons, script titles, watermelon logo, the cat in a pink boa (home, lock screen, widget). Home: the disco ball turns and glints; tap it (Lights Up). The kindness banner sits under the cat. Unlocked card: ticket stub with the card name, cherry pins under "Adore You", watermelon storage bar. Search with no results shows the watermelon.

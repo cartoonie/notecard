@@ -122,9 +122,14 @@ private fun MainActivity.noCard() {
             rec.asButton()
             rec.onTap { rec.spin(); achieve("revolver") }
             hero.addView(rec, FrameLayout.LayoutParams(dp(200), dp(200), Gravity.CENTER))
+        } else if (C.glam) {
+            // A disco ball turning above the cat. Tap it and the lights go up.
+            val ball = DiscoBall(this)
+            ball.onSpin = { achieve("lights_up") }
+            hero.addView(ball, FrameLayout.LayoutParams(dp(220), dp(210), Gravity.CENTER))
         }
-        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(if (C.pop || C.festive) 120 else 110), Gravity.CENTER))
-        content.addView(hero, lin(-1, dp(if (C.ritual || C.pop) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
+        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(if (C.pop || C.festive || C.glam) 120 else 110), if (C.glam) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else Gravity.CENTER))
+        content.addView(hero, lin(-1, dp(if (C.ritual || C.pop || C.glam) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
         if (C.pop) {
             // The sign on the wall
             content.addView(streetSign(Personality.Say.STREET, Personality.Say.STREET_DISTRICT),
@@ -138,6 +143,7 @@ private fun MainActivity.noCard() {
     }
     content.addView(tv(Personality.Say.HOME_TITLE, 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD }, lpm())
     content.addView(tv(Personality.Say.HOME_SUB, 14f, C.SUBTEXT).apply { gravity = Gravity.CENTER }, lpm(4, 20))
+    if (C.glam) content.addView(kindnessBanner(), lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(4), 0, dp(22)) })
     if (C.ritual) {
         val go = pill(Personality.Say.ALTAR, C.GEM, iconRes = R.drawable.ic_flame)
         go.asButton(Personality.Say.ALTAR)
@@ -340,9 +346,9 @@ private fun MainActivity.notesList() {
         content.addView(e, lpm(40, 24))
     }
     if (pinned.isNotEmpty()) {
-        if (C.pop) {
+        if (C.pop || C.glam) {
             val lr = row()
-            lr.addView(icon(R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
+            lr.addView(icon(if (C.glam) R.drawable.ic_cherry else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
             lr.addView(label(Personality.Say.PINNED))
             content.addView(lr, lpm(8, 8))
         } else content.addView(label(Personality.Say.PINNED), lpm(8, 8))
@@ -380,10 +386,15 @@ private fun MainActivity.meter() {
     val frac = used.toFloat() / maxSize
     val color = when { used > maxSize -> C.RED; frac >= 0.8f -> C.AMBER; else -> C.GEM }
     val f = frac.coerceIn(0f, 1f)
-    val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(C.SURFACE2, 4) }
-    line.addView(View(this).apply { background = shape(color, 4) }, lin(0, dp(8), f))
-    line.addView(View(this), lin(0, dp(8), 1f - f))
-    content.addView(line, lpm(0, 6))
+    if (C.glam) {
+        // A slice of watermelon: the flesh is the part of the card in use
+        content.addView(MelonMeter(this, f, if (color == C.GEM) Color.parseColor("#e8476e") else color), lpm(0, 6).apply { height = dp(12) })
+    } else {
+        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(C.SURFACE2, 4) }
+        line.addView(View(this).apply { background = shape(color, 4) }, lin(0, dp(8), f))
+        line.addView(View(this), lin(0, dp(8), 1f - f))
+        content.addView(line, lpm(0, 6))
+    }
     val words = Features.wordsLeft(maxSize - used, sz[0], sz[1])
     val text = if (used > maxSize) "Over by ${used - maxSize} bytes. Trim notes to save."
     else (if (frac >= 0.8f) Personality.Say.ROOM_TIGHT else Personality.Say.ROOM).format((frac * 100).toInt(), words)
@@ -401,7 +412,7 @@ private fun MainActivity.noteCard(n: Note): View {
     val burn = isBurn(n)
     if (burn) top.addView(icon(R.drawable.ic_flame, 18, C.RED), lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     if (n.pinned && has('p')) top.addView(
-        if (C.pop) icon(R.drawable.ic_strawberry, 18, null) else icon(R.drawable.ic_pin, 18, C.AMBER),
+        if (C.pop) icon(R.drawable.ic_strawberry, 18, null) else if (C.glam) icon(R.drawable.ic_cherry, 18, null) else icon(R.drawable.ic_pin, 18, C.AMBER),
         lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     b.addView(top)
     if (burn) {
@@ -457,6 +468,7 @@ internal fun MainActivity.noteActions(n: Note) {
     if (has('p')) rowItem(R.drawable.ic_pin, if (n.pinned) "Unpin" else "Pin") {
         n.pinned = !n.pinned; dirty = true
         if (n.pinned && C.pop) achieve("strawberry")
+        if (n.pinned && C.glam) achieve("cherry")
         after(if (n.pinned) "Pinned" else "Unpinned")
     }
     rowItem(R.drawable.ic_arrow_up, "Move to top") {
@@ -591,6 +603,7 @@ internal fun MainActivity.searchTab() {
         val hits = notes.filter { n -> if (isBurn(n)) n.title.lowercase().contains(ql) else n.text.lowercase().contains(ql) }
         if (tags.isEmpty() && hits.isEmpty()) {
             if (C.pop) results.addView(icon(R.drawable.ic_submarine, 48, null), lin(dp(72), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
+            if (C.glam) results.addView(icon(R.drawable.ic_melon, 48, null), lin(dp(56), dp(56)).apply { setMargins(0, dp(12), 0, dp(4)) })
             results.addView(tv(Personality.Say.SEARCH_NONE.format(q), 15f, C.SUBTEXT), lpm(4, 0))
             return
         }
@@ -822,7 +835,13 @@ private fun MainActivity.cardRow() {
     r.background = ripple(null, T.R_SMALL)
     r.addView(icon(R.drawable.ic_nfc, 16, C.TEXT_MUTED), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(8), 0) })
     val nm = Cards.name(this, id)
-    if (C.pop) {
+    if (C.glam) {
+        // Watermelon Sugar: the card's name on a concert ticket
+        r.addView(ticketStub(nm ?: Personality.Say.UNNAMED_CARD).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, lin(-2, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
+        r.addView(View(this), lin(0, 1, 1f))
+    } else if (C.pop) {
         // Merseybeat: the card's name on a street sign
         r.addView(streetSign(nm ?: Personality.Say.UNNAMED_CARD, Personality.Say.STREET_DISTRICT).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -848,6 +867,7 @@ internal fun MainActivity.renameSheet() {
         Cards.setName(this, id, f.value)
         if (f.value.isNotBlank()) achieve("named")
         if (C.pop && f.value.lowercase().replace(Regex("\\s+"), " ").contains("penny lane")) achieve("penny_lane")
+        if (C.glam && Regex("kiwi|watermelon|cherry|cherries|grape|sushi").containsMatchIn(f.value.lowercase())) achieve("kiwi")
         s.dismiss()
         hideKeyboard()
         render()

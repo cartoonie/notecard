@@ -51,6 +51,7 @@ class ThemeTest {
         assertEquals(C.POP, byName["Merseybeat"]?.style)
         assertEquals(C.PAPER, byName["Paper"]?.style)
         assertEquals(C.FESTIVE, byName["Christmas"]?.style)
+        assertEquals(C.GLAM, byName["Watermelon Sugar"]?.style)
     }
 
     @Test fun altarHasTheFourAlbums() {

@@ -66,10 +66,12 @@ val MONO_BOLD: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
 /** Titles, labels, tags and buttons: monospace when Personality.MONO is on. */
 val SERIF_BOLD: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
 val SERIF_ITALIC: Typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+/** Android's script face (Dancing Script on most phones), for Watermelon Sugar's titles. */
+val SCRIPT_BOLD: Typeface = Typeface.create("cursive", Typeface.BOLD)
 val POP_BOLD: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.festive -> SERIF_ITALIC; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
 val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL
@@ -170,13 +172,13 @@ fun Context.tv(
 /** Section label: 12sp, bold, ALL CAPS, letter-spacing 0.08, TEXT_MUTED. */
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; C.paper -> 0.12f; Personality.MONO -> 0.04f; else -> 0.08f }
+    letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; C.paper -> 0.12f; C.glam -> 0.16f; Personality.MONO -> 0.04f; else -> 0.08f }
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
 fun Context.screenTitle(t: String) = tv(if (TERMINAL) Personality.TITLE_PREFIX + t else t, if (TERMINAL) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; TERMINAL -> -0.02f; else -> -0.01f }
+    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; C.glam -> 0f; TERMINAL -> -0.02f; else -> -0.01f }
 }
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)
@@ -961,6 +963,11 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             ew = width * 0.34f
             eh = minOf(height * 0.46f, ew * 0.62f)
             cy = height * 0.64f
+        } else if (C.glam) {
+            // Room underneath for the feather boa
+            ew = width * 0.34f
+            eh = minOf(height * 0.5f, ew * 0.62f)
+            cy = height * 0.40f
         } else {
             ew = width * 0.36f
             eh = minOf(height * 0.66f, ew * 0.62f)
@@ -970,6 +977,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         cxs[1] = width * 0.72f
         if (C.pop) buildHair()
         if (C.festive) buildHat()
+        if (C.glam) buildBoa()
         if (C.paper) {
             // E-ink can't do gradients, so the eyes are a dithered grey with an ink outline.
             val d = resources.displayMetrics.density
@@ -1121,6 +1129,49 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         canvas.drawCircle(width * 0.93f, cy - eh * 0.67f, eh * 0.2f, furPaint)
     }
 
+    // Watermelon Sugar: a pink feather boa draped under the eyes. Feathers are short strokes
+    // fanning out of a soft core, placed by a fixed random seed so the boa never changes shape.
+    private val boaCore = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boaPaints = Array(4) { Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND } }
+    private val boaLines = Array(4) { FloatArray(0) }
+    private val boaDots = FloatArray(80)
+    private var boaR = 0f
+
+    private fun buildBoa() {
+        val w = width.toFloat()
+        val cols = intArrayOf(Color.parseColor("#d65c8c"), Color.parseColor("#ee7ca6"), Color.parseColor("#f6a0c0"), Color.parseColor("#c8466f"))
+        fun line(t: Float) = cy + eh * 0.80f + Math.sin(t * Math.PI).toFloat() * eh * 0.14f
+        boaR = eh * 0.15f
+        boaCore.color = cols[1]
+        for (i in 0 until 40) {
+            val t = i / 39f
+            boaDots[i * 2] = -0.03f * w + t * 1.06f * w
+            boaDots[i * 2 + 1] = line(t)
+        }
+        val r = java.util.Random(1970)
+        val segs = Array(4) { ArrayList<Float>() }
+        repeat(260) {
+            val t = r.nextFloat()
+            val x = -0.03f * w + t * 1.06f * w
+            val y = line(t)
+            val a = r.nextFloat() * 6.2832f
+            val len = eh * (0.12f + r.nextFloat() * 0.16f)
+            val k = r.nextInt(4)
+            segs[k].add(x); segs[k].add(y)
+            segs[k].add(x + Math.cos(a.toDouble()).toFloat() * len); segs[k].add(y + Math.sin(a.toDouble()).toFloat() * len * 0.8f)
+        }
+        for (k in 0 until 4) {
+            boaLines[k] = segs[k].toFloatArray()
+            boaPaints[k].color = cols[k]
+            boaPaints[k].strokeWidth = maxOf(1f, eh * 0.035f)
+        }
+    }
+
+    private fun drawBoa(canvas: Canvas) {
+        for (i in 0 until 40) canvas.drawCircle(boaDots[i * 2], boaDots[i * 2 + 1], boaR, boaCore)
+        for (k in 0 until 4) canvas.drawLines(boaLines[k], boaPaints[k])
+    }
+
     /** Paper: flat ink drawing, no glow, no shine gradient. */
     private fun drawPaper(canvas: Canvas, open: Float) {
         ink.color = C.TEXT
@@ -1201,6 +1252,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             canvas.drawPath(strands, strandPaint)
         }
         if (C.festive) drawHat(canvas)
+        if (C.glam) drawBoa(canvas)
     }
 }
 
@@ -1636,4 +1688,214 @@ class Snowfall(ctx: Context) : View(ctx) {
             canvas.drawCircle(x, f.y, f.r, p)
         }
     }
+}
+
+// =================================================================== Watermelon Sugar bits
+
+/**
+ * A disco ball turning on its string, catching light: tiles glint as they come round and flecks
+ * of colour drift around it. Tap it and it spins up.
+ */
+class DiscoBall(ctx: Context) : View(ctx) {
+    var onSpin: (() -> Unit)? = null
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val clip = Path()
+    private var anim: TimeAnimator? = null
+    private var t = 0f
+    private var rot = 0f
+    private var extra = 0f
+    private val flecks = intArrayOf(Color.parseColor("#ff7aa8"), Color.parseColor("#ffd166"), Color.parseColor("#7fd6a8"), Color.parseColor("#9cc3ff"))
+
+    init {
+        isClickable = true
+        contentDescription = Personality.Say.DISCO_DESC
+        accessibilityDelegate = ButtonRole
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        extra = minOf(extra + 3f, 8f)
+        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        onSpin?.invoke()
+        return true
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP) {
+            val r = minOf(width, height) * 0.30f
+            val dx = e.x - width / 2f; val dy = e.y - height * 0.38f
+            if (dx * dx + dy * dy <= r * r * 1.3f) performClick()
+        }
+        return true
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                var acc = 0L
+                setTimeListener { _, _, dt ->
+                    acc += dt
+                    if (acc < 33L) return@setTimeListener
+                    val s = minOf(acc, 100L) / 1000f
+                    acc = 0L
+                    t += s
+                    rot += s * (0.35f + extra)
+                    if (extra > 0f) extra = if (extra < 0.01f) 0f else extra * Math.exp(-s / 0.9).toFloat()
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val w = width.toFloat(); val h = height.toFloat()
+        val r = minOf(w, h) * 0.30f
+        val cx = w / 2f; val cy = h * 0.38f
+        // flecks of reflected light drifting around the ball
+        for (i in 0 until 14) {
+            val a = rot * 0.6f + i * 0.449f
+            val rr = r * (1.18f + 0.22f * ((i * 37) % 10) / 10f)
+            val x = cx + Math.cos(a.toDouble()).toFloat() * rr
+            val y = cy + Math.sin(a.toDouble()).toFloat() * rr * 0.75f
+            val tw = 0.35f + 0.65f * (0.5f + 0.5f * Math.sin((t * 3f + i * 1.3f).toDouble()).toFloat())
+            p.color = C.alpha(flecks[i % flecks.size], 0.75f * tw)
+            val sz = (2f + (i % 3)) * d * tw
+            canvas.drawRect(x - sz, y - sz * 0.25f, x + sz, y + sz * 0.25f, p)
+            canvas.drawRect(x - sz * 0.25f, y - sz, x + sz * 0.25f, y + sz, p)
+        }
+        // the string
+        p.color = C.alpha(C.TEXT, 0.4f)
+        canvas.drawRect(cx - 0.6f * d, 0f, cx + 0.6f * d, cy - r, p)
+        // the ball: silver with a soft light from the upper left
+        p.shader = RadialGradient(cx - r * 0.35f, cy - r * 0.4f, r * 1.5f,
+            intArrayOf(Color.parseColor("#ffffff"), Color.parseColor("#d9d2d6"), Color.parseColor("#9a9096")),
+            floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, p)
+        p.shader = null
+        canvas.save()
+        clip.reset(); clip.addCircle(cx, cy, r, Path.Direction.CW)
+        canvas.clipPath(clip)
+        // mirror tiles: rows of latitude, columns of longitude that turn with the ball
+        val rows = 9
+        val cols = 18
+        for (i in 0 until rows) {
+            val lat0 = (-Math.PI / 2 + Math.PI * i / rows)
+            val lat1 = (-Math.PI / 2 + Math.PI * (i + 1) / rows)
+            val y0 = cy + Math.sin(lat0).toFloat() * r
+            val y1 = cy + Math.sin(lat1).toFloat() * r
+            val ring = Math.cos((lat0 + lat1) / 2).toFloat()
+            for (j in 0 until cols) {
+                val lon = rot + j * (2 * Math.PI / cols).toFloat()
+                val face = Math.cos(lon.toDouble()).toFloat()
+                if (face <= 0f) continue
+                val x0 = cx + Math.sin(lon.toDouble()).toFloat() * r * ring
+                val x1 = cx + Math.sin((lon + 2 * Math.PI / cols).toDouble()).toFloat() * r * ring
+                // tiles glint when they face the light
+                val glint = ((i * 7 + j * 13) % 11 == 0)
+                val tw = 0.5f + 0.5f * Math.sin((t * 4f + i * 2.1f + j).toDouble()).toFloat()
+                p.color = if (glint) C.alpha(Color.WHITE, 0.55f + 0.45f * tw)
+                    else C.alpha(if ((i + j) % 2 == 0) Color.WHITE else Color.parseColor("#7d7278"), 0.18f * face)
+                canvas.drawRect(minOf(x0, x1), minOf(y0, y1), maxOf(x0, x1), maxOf(y0, y1), p)
+            }
+        }
+        grid.color = C.alpha(Color.parseColor("#6d6368"), 0.45f)
+        grid.strokeWidth = 0.8f * d
+        for (i in 1 until rows) {
+            val y = cy + Math.sin(-Math.PI / 2 + Math.PI * i / rows).toFloat() * r
+            canvas.drawLine(cx - r, y, cx + r, y, grid)
+        }
+        canvas.restore()
+        grid.color = C.alpha(C.TEXT, 0.25f)
+        canvas.drawCircle(cx, cy, r, grid)
+    }
+}
+
+/** The card meter as a slice of watermelon: pink flesh with seeds over a pale green rind. */
+class MelonMeter(ctx: Context, private val frac: Float, private val flesh: Int) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val h = height.toFloat()
+        val r = h / 2f
+        box.set(0f, 0f, width.toFloat(), h)
+        p.color = Color.parseColor("#cfe8d6")
+        canvas.drawRoundRect(box, r, r, p)
+        p.color = Color.parseColor("#3f8f5e")
+        canvas.drawRect(r, h - 2.5f * d, width - r, h, p)
+        val fw = width * frac.coerceIn(0f, 1f)
+        if (fw <= 0f) return
+        canvas.save()
+        canvas.clipRect(0f, 0f, fw, h)
+        box.set(0f, 0f, width.toFloat(), h - 2.5f * d)
+        p.color = flesh
+        canvas.drawRoundRect(box, r, r, p)
+        p.color = Color.parseColor("#2a1a20")
+        var x = 9 * d
+        var k = 0
+        while (x < fw - 3 * d) {
+            val y = if (k % 2 == 0) h * 0.32f else h * 0.55f
+            canvas.drawOval(x - 1.3f * d, y - 0.9f * d, x + 1.3f * d, y + 0.9f * d, p)
+            x += 14 * d; k++
+        }
+        canvas.restore()
+    }
+}
+
+/** A concert ticket stub with the card's name on it. */
+fun Context.ticketStub(name: String): View {
+    val t = row()
+    t.background = shape(C.CRUST, 6, C.GEM, 1)
+    t.setPadding(dp(10), dp(6), dp(14), dp(6))
+    t.addView(TextView(this).apply {
+        text = Personality.Say.TICKET
+        textSize = 9f
+        typeface = Typeface.DEFAULT_BOLD
+        letterSpacing = 0.18f
+        setTextColor(C.GEM)
+    })
+    t.addView(View(this).apply {
+        background = GradientDrawable().apply { setStroke(dp(1), C.GEM, dpf(3f), dpf(3f)) }
+    }, lin(dp(1), dp(22)).apply { setMargins(dp(10), 0, dp(10), 0) })
+    t.addView(TextView(this).apply {
+        text = name
+        textSize = 17f
+        typeface = SCRIPT_BOLD
+        setTextColor(C.TEXT)
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.END
+    })
+    t.contentDescription = name
+    return t
+}
+
+/** "treat people with kindness" in script, over a thin rainbow ribbon. */
+fun Context.kindnessBanner(): View {
+    val c = col().apply { gravity = Gravity.CENTER_HORIZONTAL }
+    c.addView(TextView(this).apply {
+        text = Personality.Say.KINDNESS
+        textSize = 20f
+        typeface = SCRIPT_BOLD
+        setTextColor(C.GEM)
+        gravity = Gravity.CENTER
+    })
+    val ribbon = row()
+    for (hex in listOf("#e4405f", "#f28c38", "#f2c14e", "#4caf6e", "#3f7fd9", "#8e5bd0")) {
+        ribbon.addView(View(this).apply { background = shape(Color.parseColor(hex), 2) }, lin(dp(22), dp(4)).apply { setMargins(dp(1), 0, dp(1), 0) })
+    }
+    c.addView(ribbon, lin(-2, -2).apply { setMargins(0, dp(4), 0, 0) })
+    return c
 }

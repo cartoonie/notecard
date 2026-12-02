@@ -407,6 +407,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         // After the switch, so the celebration speaks the new theme's language
         if (was == "Merseybeat" && C.THEMES[i].name == "Yellow and black") achieve("submarine")
         if (Achievements.triedTheme(this, i) >= C.THEMES.size) achieve("themes")
+        if (C.glam) achieve("aperture")
         CatWidget.refresh(this)
         ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
             duration = 200
@@ -973,6 +974,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (C.pop) achieve("pressed")
         if (C.paper) achieve("ink")
         if (C.festive) achieve("merry")
+        if (C.glam) {
+            achieve("kindness")
+            if (Achievements.bump(this, "glam_saves") >= 6) achieve("sunflower")
+        }
         if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
         val d = java.time.LocalDate.now()
         if (d.monthValue == 12 && d.dayOfMonth == 24) achieve("eve")
@@ -1549,6 +1554,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 C.ritual -> { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
                 C.pop -> { setImageResource(R.drawable.ic_vinyl); setColorFilter(C.TEXT) }
                 C.festive -> setImageResource(R.drawable.ic_ornament)
+                C.glam -> setImageResource(R.drawable.ic_melon)
                 C.paper -> {
                     // Ink on paper: the usual mark in greyscale
                     setImageResource(R.drawable.ic_ear_mark)
