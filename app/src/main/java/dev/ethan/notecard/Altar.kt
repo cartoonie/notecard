@@ -235,8 +235,9 @@ class Candle(ctx: Context, var lit: Boolean) : View(ctx) {
 
     override fun performClick(): Boolean {
         super.performClick()
-        // TalkBack users can't easily hold: a double-tap lights it.
-        if (!lit && isAccessibilityFocused) light()
+        // Touch lights it by holding (see onTouchEvent). A click only arrives from TalkBack's
+        // double-tap, since holding is hard there, so a click lights it straight away.
+        if (!lit) light()
         return true
     }
 
@@ -257,6 +258,7 @@ class Candle(ctx: Context, var lit: Boolean) : View(ctx) {
                 if (e.actionMasked == MotionEvent.ACTION_UP && hold < 0f && lit) performClick()
                 hold = -1f
                 parent?.requestDisallowInterceptTouchEvent(false)
+                sync()
                 invalidate()
             }
         }

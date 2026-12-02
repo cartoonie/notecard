@@ -50,6 +50,14 @@ class ThemeTest {
         assertEquals(C.RITUAL, byName["Worship"]?.style)
         assertEquals(C.POP, byName["Merseybeat"]?.style)
         assertEquals(C.PAPER, byName["Paper"]?.style)
+        assertEquals(C.FESTIVE, byName["Christmas"]?.style)
+    }
+
+    @Test fun altarHasTheFourAlbums() {
+        assertEquals(listOf(12, 12, 12, 10), Altar.ALBUMS.map { it.songs.size })
+        assertEquals(46, Altar.total)
+        for (a in Altar.ALBUMS) assertEquals(a.title, a.songs.size, a.songs.toSet().size)
+        assertEquals(4, Altar.CANDLES.size)
     }
 
     @Test fun achievementKeysAreUnique() {
