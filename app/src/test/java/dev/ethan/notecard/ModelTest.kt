@@ -99,7 +99,7 @@ class ModelTest {
 
     @Test
     fun urlsSkipEmailAndTrimPunctuation() {
-        assertTrue(findUrls("mail ethan@gmail.com today").isEmpty())
+        assertTrue(findUrls("mail someone@example.com today").isEmpty())
         val r = findUrls("watch youtube.com.")
         assertEquals(1, r.size)
         assertEquals("youtube.com", r[0].second)

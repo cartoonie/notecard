@@ -4,220 +4,252 @@
 
 <p align="center">
   <a href="https://github.com/cartoonie/notecard/actions/workflows/build.yml"><img src="https://github.com/cartoonie/notecard/actions/workflows/build.yml/badge.svg" alt="Build"></a>
-  <img src="https://img.shields.io/badge/Android-11%2B-8bd5a0" alt="Android 11+">
-  <img src="https://img.shields.io/badge/Kotlin-1.9.22-a78bfa" alt="Kotlin 1.9.22">
   <a href="https://github.com/cartoonie/notecard/releases/latest"><img src="https://img.shields.io/github/v/release/cartoonie/notecard?label=latest&color=f5b942" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Android-11%2B-8bd5a0" alt="Android 11+">
+  <img src="https://img.shields.io/badge/network%20access-none-a78bfa" alt="No network access">
 </p>
 
-**NoteCard** keeps your private notes on an NFC card, not on your phone. Tap the card, unlock it with your fingerprint or password, edit, then tap Save and touch the card again. Everything is encrypted before it's written, and there's no cloud, no account and no network access.
+<p align="center"><b>Encrypted notes that live on an NFC card, not on your phone.</b></p>
 
-Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a pair of glowing cat eyes that watch for your card, and Markdown that formats itself as you type.
+NoteCard is an Android app that stores your notes on an NFC card. Tap the card to your phone, unlock it with a password or your fingerprint, read and edit, then tap Save and touch the card again. Everything is encrypted on the phone before it's written, and nothing is ever stored on the phone itself: no note text, no drafts, no passwords in plain text. Take the card away and the notes go with it.
+
+There's no account, no cloud and no network permission. The app can't send your notes anywhere because it can't reach the internet at all.
 
 <p align="center">
   <a href="https://github.com/cartoonie/notecard/releases/latest"><b>⬇ Download the latest APK</b></a>
   &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">What's new</a>
-  &nbsp;·&nbsp;
-  <a href="docs/TESTING.md">Testing</a>
+  <a href="CHANGELOG.md">Changelog</a>
   &nbsp;·&nbsp;
   <a href="docs/CODE_TOUR.md">Code tour</a>
+  &nbsp;·&nbsp;
+  <a href="docs/TESTING.md">Testing guide</a>
 </p>
 
 ---
 
 ## Contents
 
+- [Highlights](#highlights)
 - [Features](#features)
+- [Themes](#themes)
 - [How it works](#how-it-works)
 - [Security](#security)
-- [Supported cards](#supported-cards)
-- [Make it yours](#make-it-yours)
+- [Supported cards and phones](#supported-cards-and-phones)
 - [Install](#install)
 - [Updates](#updates)
-- [Build from source](#build-from-source)
-- [Project layout](#project-layout)
+- [Building from source](#building-from-source)
+- [Project structure](#project-structure)
+- [Customising](#customising)
+- [Credits and notices](#credits-and-notices)
+- [License](#license)
+
+## Highlights
+
+- **Your notes, physically yours.** The card is the only place your notes exist.
+- **Strong encryption.** AES-256-GCM with a key derived from your password (PBKDF2-HMAC-SHA256, 200,000 rounds).
+- **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
+- **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
+- **Fingerprint unlock** per card, backed by the Android Keystore.
+- **Ten themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
-**Writing**
-- Live Markdown preview: `**bold**`, `# headings`, `[links](url)` and `[[note links]]` hide their markup except where your cursor is
-- Checkboxes you tick right in the note; lists continue when you press Enter; Backspace removes a whole checkbox
-- An Insert sheet for tasks, headings, links, tags, callouts, kanban columns, flashcards and generated passwords
-- Search across titles, text and `#tags`, with matches highlighted
+### Writing
 
-**Your card**
-- **Purr**, NoteCard's own compression for short notes: about 40–50% more text on every card than ordinary compression (a 1K card holds roughly 1,500–2,000 characters)
-- Capacity meter ("62% full · about 180 words left") and a live unsaved-changes count
-- Saving needs only a brief tap: encryption happens before you touch the card
-- Only overwrites a card that's blank, the one you last used, or one your password opens
-- Name your cards, and back any card up to a second card with one tap
-- Fingerprint unlock through the Android Keystore, with a separate saved password per card
-- Wipe a card (hold to confirm) if you forget the password
+- **Live Markdown preview.** `**bold**`, `# headings`, `[links](url)` and `[[note links]]` format as you type; the markup only shows around your cursor.
+- **Checklists** you tick directly in the note. Lists continue when you press Enter, and Backspace removes a whole checkbox.
+- **Insert menu** for tasks, headings, links, tags, callouts, kanban columns, flashcards and generated passwords.
+- **Search** across titles, text and `#tags`, with matches highlighted.
+- **Templates** for shopping lists, shift logs and class or meeting notes.
 
-**Look and feel**
-- A black cat whose glowing eyes blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
-- 43 achievements to unlock, from "Hello, cat" to "Nine lives", and the themed ones take song titles
-- A home-screen widget: the cat in your theme, your streak and stats, and a gentle nudge when a backup is getting old
-- An optional card cat that lives on the card (about 20 bytes): feed it now and then, and it shows up on the widget
-- Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
-- Ten cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship, Merseybeat, Paper, Christmas, Disco, Occasionally), applied live:
-  - **Worship**: a ritual style with serif type, a sigil, candle-flame eyes, and an altar where you light four candles, get a song to listen to tonight and tick off the albums.
-  - **Merseybeat**: a light 60s pop theme with a mop-top cat, a spinnable record, Penny Lane signs, strawberry pins and song titles everywhere.
-  - **Paper**: an e-ink screen, with grain, soft serif ink, dithered eyes and an e-reader page-turn flash.
-  - **Christmas**: snow, twinkling lights, a cat in a Santa hat and a countdown in sleeps.
-  - **Disco, Occasionally**: a light disco-pop theme with script titles, a turning disco ball, silver glitter, a cat with one pink eye and one blue in a pink feather boa, a pink convertible cruising past, saves sealed with a lipstick kiss, ticket-stub card names, cherry pins, a watermelon storage bar and song titles everywhere.
-- The app icon follows the theme, like the widget (Settings → Look → App icon matches theme)
-- Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
+### Cards
+
+- **Capacity meter** ("62% full · about 180 words left") and a running count of unsaved changes.
+- **Quick saves.** Encryption happens before you touch the card, so a save only needs a brief tap.
+- **Safe overwrites.** NoteCard only writes to a card that's blank, the card you last opened, or one your password unlocks.
+- **Named cards** and **backup cards**: copy any card to a second card in one tap.
+- **Fingerprint unlock** with a separate saved password for each card.
+- **Wipe** a card (hold to confirm) if you've forgotten its password.
 
 ### Plugins
 
-| Saved on the card (travel with it) | Saved in the app (no card space) |
+| Stored on the card (travels with it) | Stored in the app (no card space) |
 |---|---|
-| **Links** – `[[Note]]` links and backlinks | **Word count** and reading time |
-| **Tags** – nested tags and filter chips | **Callouts** – `> [!tip]` coloured boxes |
-| **Pinned notes** | **Flashcards** – `Question :: Answer` quizzes |
-| **Templates** – shopping, shift log, class notes | **Kanban board** – `## Columns` of checkboxes |
-| **Card cat** – a pet that lives on the card | |
-| | **Password generator** |
-| | **Repeating checklists** – untick daily or weekly |
-| | **Burn after reading** – removed once opened |
+| **Links**: `[[Note]]` links and backlinks | **Word count** and reading time |
+| **Tags**: nested tags and filter chips | **Callouts**: `> [!tip]` coloured boxes |
+| **Pinned notes** | **Flashcards**: `Question :: Answer` quizzes |
+| **Templates** | **Kanban board**: `## Columns` of checkboxes |
+| **Card cat**: a small pet that lives on the card | **Password generator** |
+| | **Repeating checklists**: untick daily or weekly |
+| | **Burn after reading**: removed once opened |
+
+### Everything else
+
+- **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
+- **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
+- **43 achievements**, with themed names in several themes.
+- **The app icon matches your theme**, like the widget (optional).
+- **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
+
+## Themes
+
+Pick a theme in Settings → Look. Every theme is applied live, and each one keeps all text at WCAG AA contrast or better.
+
+| Theme | Style |
+|---|---|
+| **Amber, Green, Blue, Copper, Yellow and black** | Near-black surfaces, sharp edges, monospace titles and glowing eyes in each colour. |
+| **Worship** | A ritual style: serif type, a sigil logo, candle-flame eyes, gold borders, and an **altar** screen where you light four candles, get a song to listen to tonight and tick off a discography. |
+| **Merseybeat** | A light 60s pop theme: cream paper, condensed type, a mop-top cat, a spinning record, street signs, strawberry pins and a yellow submarine. |
+| **Paper** | An e-ink screen: grey paper, serif ink, grain and a slight blur, dithered eyes and an e-reader page-turn flash. |
+| **Christmas** | Snow drifting behind the app, twinkling lights, a cat in a Santa hat and a countdown in sleeps. |
+| **Disco, Occasionally** | A light disco-pop theme: a turning disco ball, glitter, a cat with one pink eye and one blue in a feather boa, a convertible cruising past, and saves sealed with a kiss. |
+
+The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
 ## How it works
 
-1. Notes and a tiny plugin config are joined and compressed with **Purr**, NoteCard's own compression for short notes (see below). If deflate or no compression happens to be smaller, that's used instead.
-2. A key is derived from your password with PBKDF2-HMAC-SHA256 (200,000 rounds, a fresh random 16-byte salt on every save).
-3. The data is encrypted with AES-256-GCM (96-bit tag).
-4. The result is written to the card as one NDEF record with MIME type `x/n`.
+1. **Pack.** Your notes and a small plugin setting are joined and compressed with Purr. If ordinary deflate or no compression happens to be smaller, that's used instead.
+2. **Derive a key.** A fresh random 16-byte salt is drawn for every save, and your password is stretched into a 256-bit key with PBKDF2-HMAC-SHA256 (200,000 rounds).
+3. **Encrypt.** The packed notes are encrypted with AES-256-GCM, which also detects any tampering or a wrong password.
+4. **Write.** The result goes onto the card as a single NDEF record (MIME type `x/n`).
+
+Reading reverses the steps. Nothing is cached on the phone in between.
 
 <details>
 <summary><b>Purr: compression built for a card</b></summary>
 
-Zip-style compression learns as it goes, and a card is too short for it to learn much. Purr comes already knowing how English and NoteCard notes tend to look. It's primed with about 1.3 MB of public-domain books and a primer of note-shaped text in the card's own format: checklists, tags, links and flags. It predicts each byte from the four before it, blending what it learned after 4, 3, 2, 1 and 0 bytes of the same context, and keeps learning from your note as it goes. A range coder turns those predictions into bits. A few card-sized touches: the length goes first, so no end marker is needed; the final bytes are chosen to end in zeros and those zeros are left off the card; and it's all integer maths, so every phone gets exactly the same result.
+General-purpose compressors such as deflate learn the text as they go, and a few hundred bytes is too short for them to learn much. Purr arrives already knowing how English and notes tend to look. It's primed with about 1.3 MB of public-domain books plus a primer of note-shaped text in NoteCard's own format (checklists, tags, links and flags).
 
-Compared with deflate (the old compression), notes come out about 40–50% smaller, and unfamiliar casual text about 27% smaller. Each Purr result is unpacked again and checked before it's saved, and the primer and output are frozen by tests (`PurrTest`), so cards saved today will always open.
+For each byte, Purr predicts what comes next from the four bytes before it, blending what it learned after 4, 3, 2, 1 and 0 bytes of the same context (Witten–Bell blending), and keeps learning from your note as it goes. A 32-bit range coder turns those predictions into bits. A few details are specific to cards:
+
+- The length goes first, so no end-of-data marker is needed.
+- The coder's final bytes are chosen to end in zeros, and those zeros are left off the card. The decoder reads missing bytes as zeros.
+- Everything is integer arithmetic, so every phone produces exactly the same output.
+
+On typical notes Purr's output is about 40–50% smaller than deflate's, and about 27% smaller on unfamiliar casual text. Every result is decompressed and compared before it's written, and the primer and sample outputs are frozen by unit tests so cards saved today will always open.
 </details>
 
 <details>
-<summary><b>Card format v4</b></summary>
+<summary><b>Card format (v4)</b></summary>
 
 | Bytes | Content |
 |-------|---------|
-| 0 | How the notes are packed: `0x04` Purr, `0x05` deflate, `0x06` plain (also authenticated by GCM as additional data) |
-| 1–16 | salt |
-| 17… | AES-256-GCM(packed items joined by U+001E) + 96-bit tag, nonce = 12 zero bytes |
+| 0 | Packing: `0x04` Purr, `0x05` deflate, `0x06` none. Also authenticated as GCM additional data. |
+| 1–16 | Salt |
+| 17… | AES-256-GCM ciphertext and 96-bit tag. The nonce is 12 zero bytes. |
 
-That's 29 bytes of overhead instead of v3's 45. The nonce can be fixed because every save draws a fresh salt and so a fresh key: no key is ever used twice.
+That's 29 bytes of overhead. A fixed nonce is safe here because every save draws a fresh salt and therefore a fresh key, so no key is ever used twice.
 
-Each item is either the plugin config (`U+0003` + plugin letters) or a note. A note may start with flag characters: `U+0002` pinned, `U+0004` burn, `U+0005` + `d`/`w` + 3 base-36 digits (repeat schedule and last reset day).
+The plaintext is a list of items joined by `U+001E`. Each item is either the plugin setting (`U+0003` followed by plugin letters) or a note. A note may start with flag characters: `U+0002` pinned, `U+0004` burn after reading, `U+0005` plus `d`/`w` and three base-36 digits for a repeating checklist.
 
-Older cards still open: v3 (`0x03` | salt | IV | GCM(deflate) + 128-bit tag), and v1/v2, which have no version byte. Saving always writes v4.
+Older formats still open: v3 (`0x03` · salt · IV · AES-GCM over deflate, 128-bit tag) and v1/v2 (no version byte). Saving always writes v4.
 </details>
 
 ## Security
 
-- **Notes never touch the phone's storage.** No note text, title, draft or password is written to files, settings, saved state, logs or the clipboard. If Android closes the app, unsaved edits are lost by design.
-- **Hidden from screenshots** by default, with a blank Recents preview.
-- **No keyboard learning** in any field. Editor suggestions can be turned off; password fields never get them.
-- **Burn-after-reading notes stay hidden** in the list, search, tags and flashcards until opened.
+What NoteCard protects:
+
+- **No notes on the phone.** Note text, titles, drafts and passwords are never written to files, settings, saved state, logs or the clipboard (except the "Copy password" action). If Android closes the app, unsaved edits are lost by design.
+- **No network.** The app doesn't request internet permission.
+- **Screen privacy.** Screenshots are blocked by default, and the Recents preview is blank.
+- **No keyboard learning** in password fields, and optionally in the editor.
+- **Burn-after-reading notes** stay hidden in the list, search, tags and flashcards until opened.
 - **Copied passwords** are marked sensitive and cleared from the clipboard after 60 seconds.
-- **Fingerprint unlock saves one password per card**, encrypted by a Keystore key that needs your fingerprint.
-- **Backups only overwrite blank cards** or cards this phone already made into backups of the same card, never another card that happens to share your password.
+- **Fingerprint unlock** keeps one password per card, encrypted with an Android Keystore key that requires your fingerprint.
+- **Backups** only overwrite blank cards or earlier backups of the same card.
 
-Limits worth knowing:
-- **Use a strong passphrase.** The salt is on the card, so a short password can be guessed offline by anyone who copies the card. Three or four random words work well.
-- **There is no recovery.** Forget the password and the notes are gone.
-- **The card isn't write-protected.** Any NFC app can erase it. NoteCard's checks prevent accidents, not deliberate wiping.
-- **No auto-lock.** An unlocked card stays open in the app until you tap another card or close the app.
+What it doesn't:
 
-## Supported cards
+- **Weak passwords.** The salt is stored on the card, so anyone who copies the card can try to guess a short password offline. Use three or four random words.
+- **Forgotten passwords.** There's no recovery. Without the password, the notes are gone.
+- **Erasing.** The card isn't write-protected; any NFC app can wipe it.
+- **An unlocked phone.** There's no auto-lock: an open card stays open until you tap another card or close the app.
 
-Any card Android can read and write as NDEF. NoteCard reads each card's capacity automatically.
+## Supported cards and phones
 
-| Card | Capacity | Notes |
-|------|----------|-------|
-| Mifare Classic 1K | ~716 bytes | Tested. Android only |
-| Mifare Classic 4K | ~3.3 KB | Should work, untested |
-| NTAG213 | ~144 bytes | Too small for useful notes |
-| NTAG215 | ~504 bytes | Works, small |
-| NTAG216 | ~888 bytes | Works |
+NoteCard works with any card Android can read and write as NDEF, and reads each card's capacity automatically.
 
-Don't write to a live hotel or access key card; it can stop it opening doors.
+| Card | Usable space | Roughly how much text |
+|------|--------------|-----------------------|
+| MIFARE Classic 1K | 716 bytes | 1,500–2,000 characters |
+| MIFARE Classic 4K | 3,440 bytes | about 10,000 characters |
+| NTAG216 | 888 bytes | about 2,500 characters |
+| NTAG215 | 504 bytes | about 1,300 characters |
+| NTAG213 | 144 bytes | a short list |
 
-## Make it yours
-
-Everything about NoteCard's personality lives in one file: [`Personality.kt`](app/src/main/java/dev/ethan/notecard/Personality.kt).
-
-- **Corners**: sharp and terminal-like, or round and soft
-- **Type**: monospace on or off, the `~/` prefix, the blinking cursor
-- **The cat**: eyes and blinking on or off
-- **Colours**: the ten themes as hex colours, and each theme's style
-- **Christmas settings**: snow on or off, how many flakes, and the colours of the lights
-- **Paper settings**: how fuzzy, how grainy, and whether pages flash and leave a ghost
-- **Words**: nearly every message the app says, plus the ritual wording and the achievements
-
-Open it on GitHub, tap the pencil, change a value and commit. A new build starts by itself. New to the code? Read the [code tour](docs/CODE_TOUR.md).
+- **Phones:** Android 11 or newer with NFC. A fingerprint sensor is optional.
+- **MIFARE Classic** needs an NFC chip that supports it, which most phones have but not all. NTAG cards work on every NFC phone.
+- **iPhone** isn't supported: NoteCard is an Android app.
+- Don't write to a card you still use as a hotel room key or access badge: it can stop it working.
 
 ## Install
 
-Requires Android 11 or newer and NFC (a fingerprint is optional).
+1. Download `NoteCard-<version>.apk` from the [latest release](https://github.com/cartoonie/notecard/releases/latest).
+2. Open it, and allow installs from your browser or file manager if Android asks.
 
-1. Open the [latest release](https://github.com/cartoonie/notecard/releases/latest).
-2. Download `NoteCard-<version>-build<n>.apk` and open it. Allow installs from your browser or file manager if Android asks.
-
-Every build is signed with the same key and has a higher version code, so a new APK installs over the old one and keeps your settings, achievements and fingerprint unlock. Your notes live on your cards either way.
+Every release is signed with the same key and has a higher version code, so a newer APK installs over an older one and keeps your settings. Notes live on your cards either way.
 
 ## Updates
 
-Every change merged into `main` is built, tested and published on the [Releases](https://github.com/cartoonie/notecard/releases) page automatically, with notes on what changed. To get them without checking yourself, use [Obtainium](https://obtainium.imranr.dev/), a free app that updates apps straight from GitHub:
+Every change merged into `main` is built, tested and published on the [Releases](https://github.com/cartoonie/notecard/releases) page automatically. To get updates without checking, use [Obtainium](https://obtainium.imranr.dev/):
 
-1. Install Obtainium from its website and open it.
+1. Install Obtainium and open it.
 2. Tap **Add App**, paste `https://github.com/cartoonie/notecard` and tap **Add**.
-3. Tap **Install** on NoteCard once. It installs over your current NoteCard and keeps everything.
-4. In Obtainium's settings, turn on background updates. On Android 12 and newer, new versions then install by themselves; otherwise you'll get a notification and one tap.
+3. Tap **Install** on NoteCard once (it installs over your current copy).
+4. Turn on background updates in Obtainium's settings. On Android 12 and newer, updates then install by themselves.
 
-NoteCard itself still has no internet access: Obtainium does the checking.
+NoteCard itself still has no internet access; Obtainium does the checking.
 
-## Build from source
+## Building from source
 
-GitHub Actions builds every push to `main` and every pull request: it runs the unit tests, then builds the APK and uploads it as the `NoteCard-apk` artifact. Pushes to `main` are also published as a release. Builds are numbered from the Actions run, so each one installs as an update. They're signed with the key in the `NOTECARD_KEYSTORE` and `NOTECARD_KEY_PASSWORD` repository secrets when those are set, otherwise with `app/notecard.keystore`. Keep the key safe: losing it means the next APK can't update the installed app.
-
-To publish a release, bump `versionCode` and `versionName` in `app/build.gradle.kts` and add a section to [CHANGELOG.md](CHANGELOG.md). Then either open **Actions → Release → Run workflow**, or push a tag:
+Requirements: JDK 17, Gradle 8.9 and the Android SDK (API 34).
 
 ```bash
-git tag v4.2
-git push origin v4.2
+gradle testDebugUnitTest   # unit tests
+gradle assembleDebug       # APK in app/build/outputs/apk/debug/
 ```
 
-The **Release** workflow builds the APK and publishes it with that version's changelog as the notes.
+GitHub Actions runs the tests and builds the APK for every push and pull request. Pushes to `main` are also published as a release, numbered `4.2.<build>`. Release builds are signed with the key in the `NOTECARD_KEYSTORE` and `NOTECARD_KEY_PASSWORD` repository secrets when those are set, and with `app/notecard.keystore` otherwise.
 
-To build locally (JDK 17, Gradle 8.9, Android SDK 34):
+The app has no dependencies beyond the Android SDK: every view is built in code, with no AndroidX or Compose.
 
-```bash
-gradle testDebugUnitTest assembleDebug
-```
-
-## Project layout
+## Project structure
 
 ```
 app/src/main/java/dev/ethan/notecard/
-  Personality.kt    look, cat, colours and words: start here
-  MainActivity.kt   state, lifecycle, NFC, unlock, save and wipe flow
+  Personality.kt    colours, themes, wording, achievements: the place to start
+  MainActivity.kt   state, lifecycle, NFC, unlock, save and wipe
   Screens.kt        Notes, Search, Plugins, Settings, tutorial, flashcards, kanban
-  Editor.kt         note editor, list continuation, Insert sheet
-  Ui.kt             shared components: Sheet, Snack, Field, Btn, Pill, CatEyes
+  Editor.kt         note editor, list continuation, Insert menu
+  Ui.kt             shared components and theme visuals (cat eyes, sheets, buttons)
+  Altar.kt          the Worship theme's altar screen
   Cards.kt          card names, backups and achievements (stored on the phone)
-  Widget.kt         the home-screen cat widget
-  Theme.kt          cat-eye colours and design tokens
-  Model.kt          notes, tags, links, previews, card item format    (pure Kotlin)
-  Features.kt       flashcards, kanban, passwords, list helpers       (pure Kotlin)
-  Vault.kt          encryption, packing, format v4 + v3 + legacy      (pure Kotlin)
-  Purr.java         NoteCard's own compression for short notes        (pure Java)
-  PassVault.kt      Keystore password for fingerprint unlock
-  Live.kt           live Markdown preview spans
+  Widget.kt         home-screen widget
+  LauncherIcon.kt   switches the app icon to match the theme
+  Theme.kt          colour and design tokens
+  Model.kt          notes, tags, links, previews, card item format     (pure Kotlin)
+  Features.kt       flashcards, kanban, passwords, list helpers        (pure Kotlin)
+  Vault.kt          encryption, packing, card formats                  (pure Kotlin)
+  Purr.java         the compression model and range coder              (pure Java)
+  PassVault.kt      Keystore-protected passwords for fingerprint unlock
+  Live.kt           live Markdown preview
   LiveEdit.kt       the editor view
+app/src/main/resources/.../purr.gz      Purr's primer (frozen)
 app/src/test/java/dev/ethan/notecard/   JVM unit tests
-docs/                                    banner, testing guide, code tour
+docs/                                    code tour, testing guide, banner
 ```
+
+## Customising
+
+Nearly everything about NoteCard's look and voice lives in one file, [`Personality.kt`](app/src/main/java/dev/ethan/notecard/Personality.kt): corner shapes, fonts, the cat's eyes, every theme's colours, the Paper and Christmas effects, and nearly every message the app shows. Change a value, and the next build picks it up. The [code tour](docs/CODE_TOUR.md) explains the rest of the code in plain English.
+
+Two things must never change once released: `Purr.java` and its primer (cards compressed with them have to keep opening), and the card format in `Vault.kt`. Add new versions alongside them instead.
+
+## Credits and notices
+
+- **Purr's primer** includes public-domain texts from Project Gutenberg (Jane Austen, Lewis Carroll, G. K. Chesterton, Sara Cone Bryant, Thornton W. Burgess and Maria Edgeworth) and an original note-shaped primer.
+- **Themed styles** (Worship, Merseybeat, Disco, Occasionally) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
+- **MIFARE** and **NTAG** are trademarks of NXP B.V.
 
 ## License
 
