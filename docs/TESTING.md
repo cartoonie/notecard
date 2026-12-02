@@ -41,6 +41,7 @@ Run through this on a real phone before tagging a release.
 17. Back up card A to a blank card. Expect: "Backed up. Nine lives.", the backup opens with A's password, and Settings shows today's date. Trying to back up onto a card with other notes is refused, even if it has the same password.
 18. Name a card. Expect: the name above the notes, on the lock screen and in Settings.
 19. Touch and hold the cat's eyes. Expect: happy eyes and a purr. Tap: a blink.
+20b. Merseybeat theme: light cream background with dark status-bar icons, condensed titles, the record logo (spinning behind the cat on the home screen), "Press" on the save button, and every text readable, including errors and pills.
 20. Worship theme: serif titles, the sigil logo, flickering red eyes, gold borders and ritual wording. Other themes are unchanged.
 21. Achievements: unlock a few (first tap, first save, pet the cat) and check Settings → Achievements.
 22. Widget: add "NoteCard cat" to the home screen. Expect: themed card with the cat, streak/saves/achievements, and a tap opens the app. Change theme or save: the widget updates. It never shows note text.

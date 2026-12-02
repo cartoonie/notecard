@@ -8,15 +8,24 @@ object C {
         val name: String, val bg: String, val mantle: String, val crust: String,
         val surface: String, val surface2: String, val text: String, val sub: String,
         val muted: String, val textMuted: String, val accent: String, val eye: String,
-        val style: Int = NORMAL
+        val style: Int = NORMAL,
+        // Optional status colours (success, danger, info). Light themes need darker ones.
+        val green: String? = null, val red: String? = null, val blue: String? = null
     )
 
-    /** Theme styles. RITUAL: serif type, a sigil logo, candle-flame eyes, gold borders and its own words. */
+    /** Theme styles. RITUAL: serif type, a sigil logo, candle-flame eyes, gold borders and its own words.
+     *  POP: condensed 60s type, a cat-eared record as the logo, a spinning record and its own words. */
     const val NORMAL = 0
     const val RITUAL = 1
+    const val POP = 2
 
+    var style = NORMAL
     /** The current theme uses the ritual style. */
     var ritual = false
+    /** The current theme uses the 60s pop style. */
+    var pop = false
+    /** The current theme has a light background (dark status-bar icons). */
+    var light = false
 
     /** The themes themselves live in Personality.kt. */
     val THEMES: List<Theme> get() = Personality.THEMES
@@ -30,9 +39,9 @@ object C {
     /** Faded text (hints, descriptions, captions). At least 4.5:1 on BG in every theme. */
     var TEXT_MUTED = 0
 
-    val GREEN = Color.parseColor("#8bd5a0")
-    val RED = Color.parseColor("#f27d9a")
-    val BLUE = Color.parseColor("#89b4fa")
+    var GREEN = Color.parseColor("#8bd5a0")
+    var RED = Color.parseColor("#f27d9a")
+    var BLUE = Color.parseColor("#89b4fa")
 
     init { apply(0) }
 
@@ -43,7 +52,13 @@ object C {
         TEXT = Color.parseColor(t.text); SUBTEXT = Color.parseColor(t.sub); MUTED = Color.parseColor(t.muted)
         TEXT_MUTED = Color.parseColor(t.textMuted)
         GEM = Color.parseColor(t.accent); AMBER = Color.parseColor(t.eye)
+        style = t.style
         ritual = t.style == RITUAL
+        pop = t.style == POP
+        light = Color.luminance(BG) > 0.5f
+        GREEN = Color.parseColor(t.green ?: "#8bd5a0")
+        RED = Color.parseColor(t.red ?: "#f27d9a")
+        BLUE = Color.parseColor(t.blue ?: "#89b4fa")
     }
 
     /** Same colour with a new alpha (0..1). */

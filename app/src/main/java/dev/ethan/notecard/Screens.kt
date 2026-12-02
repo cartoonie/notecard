@@ -109,9 +109,13 @@ private fun MainActivity.noCard() {
         if (C.ritual) {
             hero.addView(SlowSpin(this, R.drawable.ic_sigil, C.alpha(C.GEM, 0.22f)),
                 FrameLayout.LayoutParams(dp(200), dp(200), Gravity.CENTER))
+        } else if (C.pop) {
+            // A record turning behind the cat (a lazy 10 rpm)
+            hero.addView(SlowSpin(this, R.drawable.ic_vinyl, C.alpha(C.TEXT, 0.12f), 0.06f),
+                FrameLayout.LayoutParams(dp(200), dp(200), Gravity.CENTER))
         }
         hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(110), Gravity.CENTER))
-        content.addView(hero, lin(-1, dp(if (C.ritual) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(16)) })
+        content.addView(hero, lin(-1, dp(if (C.ritual || C.pop) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(16)) })
     } else {
         content.addView(icon(R.drawable.ic_nfc, 64, C.GEM), lin(dp(64), dp(64)).apply {
             gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, dp(36), 0, dp(24))

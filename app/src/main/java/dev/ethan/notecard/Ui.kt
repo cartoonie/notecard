@@ -57,11 +57,13 @@ val MONO_BOLD: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
 
 /** Titles, labels, tags and buttons: monospace when Personality.MONO is on. */
 val SERIF_BOLD: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-val HEAD: Typeface get() = when { C.ritual -> SERIF_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.ritual -> Typeface.SERIF; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+val POP_BOLD: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+val HEAD: Typeface get() = when { C.ritual -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.ritual -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
-/** Monospace titles are on, and the theme isn't overriding them. */
-val TERMINAL: Boolean get() = Personality.MONO && !C.ritual
+/** Monospace titles are on, and the theme isn't using a style of its own. */
+val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL
 
 fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0) = GradientDrawable().apply {
     setColor(color)
@@ -143,13 +145,13 @@ fun Context.tv(
 /** Section label: 12sp, bold, ALL CAPS, letter-spacing 0.08, TEXT_MUTED. */
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.2f; Personality.MONO -> 0.04f; else -> 0.08f }
+    letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; Personality.MONO -> 0.04f; else -> 0.08f }
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
 fun Context.screenTitle(t: String) = tv(if (TERMINAL) Personality.TITLE_PREFIX + t else t, if (TERMINAL) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.04f; TERMINAL -> -0.02f; else -> -0.01f }
+    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; TERMINAL -> -0.02f; else -> -0.01f }
 }
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)
@@ -547,6 +549,9 @@ class Sheet(private val act: Activity, secure: Boolean) :
             w.navigationBarColor = Color.TRANSPARENT
             w.setSoftInputMode(ADJUST_RESIZE)
             if (secure) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            // Dark navigation-bar icons under the panel on light themes.
+            val lightNav = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            w.insetsController?.setSystemBarsAppearance(if (C.light) lightNav else 0, lightNav)
         }
         val base = panel.paddingBottom
         panel.setOnApplyWindowInsetsListener { v, ins ->
@@ -1020,8 +1025,8 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     }
 }
 
-/** An icon that turns very slowly while shown (the ritual sigil behind the cat). */
-class SlowSpin(ctx: Context, res: Int, color: Int) : ImageView(ctx) {
+/** An icon that turns slowly while shown (the ritual sigil, or the pop record, behind the cat). */
+class SlowSpin(ctx: Context, res: Int, color: Int, private val degPerMs: Float = 0.006f) : ImageView(ctx) {
     private var anim: TimeAnimator? = null
 
     init {
@@ -1033,7 +1038,7 @@ class SlowSpin(ctx: Context, res: Int, color: Int) : ImageView(ctx) {
     private fun sync() {
         if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
             if (anim == null) anim = TimeAnimator().apply {
-                setTimeListener { _, _, dt -> rotation = (rotation + dt * 0.006f) % 360f }
+                setTimeListener { _, _, dt -> rotation = (rotation + dt * degPerMs) % 360f }
                 start()
             }
         } else {

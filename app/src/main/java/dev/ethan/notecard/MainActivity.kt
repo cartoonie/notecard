@@ -348,6 +348,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal fun paintWindow() {
         window.statusBarColor = C.BG
         window.navigationBarColor = C.MANTLE
+        // Dark status and navigation icons on light themes, light icons on dark ones.
+        val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (C.light) mask else 0, mask)
     }
 
     internal fun secureOn() = prefs.getBoolean("secure", true)
@@ -943,6 +947,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (getSharedPreferences("stats", MODE_PRIVATE).getInt("streak", 0) >= 7) achieve("streak_7")
         if (Vault.ndefSize(payloadSize) * 10 >= maxSize * 9) achieve("full")
         if (C.ritual) achieve("devotee")
+        if (C.pop) achieve("pressed")
     }
 
     /** The cat was petted. */
@@ -1504,8 +1509,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal fun header(t: String, right: List<View> = emptyList()) {
         val h = row()
         h.addView(ImageView(this).apply {
-            if (C.ritual) { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
-            else setImageResource(R.drawable.ic_ear_mark)
+            when {
+                C.ritual -> { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
+                C.pop -> { setImageResource(R.drawable.ic_vinyl); setColorFilter(C.TEXT) }
+                else -> setImageResource(R.drawable.ic_ear_mark)
+            }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, lin(dp(32), dp(32)).apply { setMargins(0, 0, dp(10), 0) })
         h.addView(screenTitle(t).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }, lin(0, -2, 1f).apply { weight = 0f; width = -2 })
