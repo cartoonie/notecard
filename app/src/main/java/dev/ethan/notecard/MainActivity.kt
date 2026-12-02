@@ -260,6 +260,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         root.addView(bar, LinearLayout.LayoutParams(-1, -2))
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
+        EInk.dress(root)
         buildUnsavedBar()
         if (!pa.getBoolean("seen_tut", false)) screen = Screen.TUTORIAL
         render()
@@ -369,6 +370,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     /** Re-colours the views that live across renders (after a theme or config change). */
     internal fun restyleChrome() {
         root.setBackgroundColor(C.BG)
+        EInk.dress(root)
         fab.background = ripple(shape(C.GEM, T.R_BTN), T.R_BTN)
         fab.setColorFilter(C.CRUST)
         buildUnsavedBar()
@@ -376,7 +378,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     }
 
     internal fun applyTheme(i: Int) {
+        val was = C.THEMES[prefs.getInt("theme", 0).coerceIn(0, C.THEMES.lastIndex)].name
         prefs.edit().putInt("theme", i).apply()
+        if (was == "Merseybeat" && C.THEMES[i].name == "Yellow and black") achieve("submarine")
         if (Achievements.triedTheme(this, i) >= C.THEMES.size) achieve("themes")
         val from = C.BG
         C.apply(i)
@@ -924,7 +928,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     /** Unlocks an achievement once, and celebrates it when no panel is in the way. */
     internal fun achieve(key: String) {
         val a = Achievements.unlock(this, key) ?: return
-        celebrate(a.title, 0)
+        celebrate(a.shown, 0)
     }
 
     private fun celebrate(title: String, tries: Int) {
@@ -948,6 +952,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (Vault.ndefSize(payloadSize) * 10 >= maxSize * 9) achieve("full")
         if (C.ritual) achieve("devotee")
         if (C.pop) achieve("pressed")
+        if (C.paper) achieve("ink")
     }
 
     /** The cat was petted. */
@@ -1369,7 +1374,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val focused = ef?.hasFocus() == true
         val key = "$screen/$tab/${System.identityHashCode(editing)}/${System.identityHashCode(boardNote)}"
         val scrollY = sv.scrollY
-        if (!focused) TransitionManager.beginDelayedTransition(content, Fade().setDuration(T.FADE_MS))
+        // Paper turns the page like an e-reader instead of fading.
+        val turning = C.paper && key != lastKey && root.isLaidOut
+        val ghost = if (turning) EInk.snapshot(root) else null
+        if (!focused && !C.paper) TransitionManager.beginDelayedTransition(content, Fade().setDuration(T.FADE_MS))
         content.removeAllViews()
         bar.removeAllViews()
         bar.background = null
@@ -1395,6 +1403,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         updateFab()
         if (key == lastKey) sv.post { sv.scrollTo(0, scrollY) } else sv.scrollTo(0, 0)
         lastKey = key
+        if (turning) EInk.pageTurn(root, ghost, prefs.getBoolean("paper_flash", Personality.PAPER_FLASH))
         val ne = editField
         if (keepNote != null && keepNote === editing && ne != null && selS >= 0) {
             ne.post {
@@ -1433,7 +1442,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             c.onTap {
                 if (tab != t) { tab = t; render() } else sv.smoothScrollTo(0, 0)
             }
-            if (on && lastTab != t) {
+            if (on && lastTab != t && !C.paper) {
                 ind.alpha = 0f
                 ind.scaleX = 0.6f
                 ind.animate().alpha(1f).scaleX(1f).setDuration(T.FADE_MS).setInterpolator(DecelerateInterpolator()).start()
@@ -1512,6 +1521,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             when {
                 C.ritual -> { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
                 C.pop -> { setImageResource(R.drawable.ic_vinyl); setColorFilter(C.TEXT) }
+                C.paper -> {
+                    // Ink on paper: the usual mark in greyscale
+                    setImageResource(R.drawable.ic_ear_mark)
+                    colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
+                }
                 else -> setImageResource(R.drawable.ic_ear_mark)
             }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

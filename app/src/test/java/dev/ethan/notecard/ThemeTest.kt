@@ -1,0 +1,59 @@
+package dev.ethan.notecard
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Every theme in Personality.kt keeps its text readable (WCAG AA, 4.5:1). */
+class ThemeTest {
+    private fun lum(hex: String): Double {
+        val h = hex.removePrefix("#")
+        fun ch(i: Int): Double {
+            val c = h.substring(i, i + 2).toInt(16) / 255.0
+            return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4)
+    }
+
+    private fun contrast(a: String, b: String): Double {
+        val x = lum(a); val y = lum(b)
+        return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05)
+    }
+
+    private fun check(theme: String, what: String, fg: String, bg: String) {
+        val c = contrast(fg, bg)
+        assertTrue("$theme: $what is only %.2f:1".format(c), c >= 4.5)
+    }
+
+    @Test fun textIsReadableInEveryTheme() {
+        for (t in Personality.THEMES) {
+            for ((bgName, bg) in listOf("bg" to t.bg, "surface" to t.surface, "surface2" to t.surface2)) {
+                check(t.name, "text on $bgName", t.text, bg)
+                check(t.name, "sub on $bgName", t.sub, bg)
+                check(t.name, "textMuted on $bgName", t.textMuted, bg)
+            }
+            check(t.name, "button label (crust on accent)", t.crust, t.accent)
+            check(t.name, "accent on bg", t.accent, t.bg)
+            t.green?.let { check(t.name, "green on bg", it, t.bg) }
+            t.red?.let { check(t.name, "red on bg", it, t.bg) }
+            t.blue?.let { check(t.name, "blue on bg", it, t.bg) }
+        }
+    }
+
+    @Test fun themeNamesAreUnique() {
+        val names = Personality.THEMES.map { it.name }
+        assertEquals(names.size, names.toSet().size)
+    }
+
+    @Test fun styledThemesExist() {
+        val byName = Personality.THEMES.associateBy { it.name }
+        assertEquals(C.RITUAL, byName["Worship"]?.style)
+        assertEquals(C.POP, byName["Merseybeat"]?.style)
+        assertEquals(C.PAPER, byName["Paper"]?.style)
+    }
+
+    @Test fun achievementKeysAreUnique() {
+        val keys = Personality.ACHIEVEMENTS.map { it.key }
+        assertEquals(keys.size, keys.toSet().size)
+    }
+}

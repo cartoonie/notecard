@@ -14,16 +14,20 @@ object C {
     )
 
     /** Theme styles. RITUAL: serif type, a sigil logo, candle-flame eyes, gold borders and its own words.
-     *  POP: condensed 60s type, a cat-eared record as the logo, a spinning record and its own words. */
+     *  POP: condensed 60s type, a cat-eared record as the logo, a spinning record and its own words.
+     *  PAPER: an e-ink screen. Serif type, grain, a slight blur, dithered eyes, page-turn flashes. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
+    const val PAPER = 3
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
     var ritual = false
     /** The current theme uses the 60s pop style. */
     var pop = false
+    /** The current theme pretends to be an e-ink screen. */
+    var paper = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -55,6 +59,7 @@ object C {
         style = t.style
         ritual = t.style == RITUAL
         pop = t.style == POP
+        paper = t.style == PAPER
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")
@@ -68,7 +73,7 @@ object C {
     val HAIRLINE: Int get() = if (ritual) alpha(GEM, 0.28f) else alpha(SURFACE2, 0.6f)
 
     /** Pressed state: TEXT at 12% alpha. */
-    val RIPPLE: Int get() = alpha(TEXT, 0.12f)
+    val RIPPLE: Int get() = alpha(TEXT, if (paper) 0.16f else 0.12f)
 }
 
 /** Design tokens (dp / sp / ms). */

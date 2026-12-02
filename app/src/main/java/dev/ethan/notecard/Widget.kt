@@ -193,6 +193,11 @@ class CatWidget : AppWidgetProvider() {
             line(l.status, 13f, C.SUBTEXT, TAG_FONT, 8f)
             line(l.stats, 11f, C.TEXT_MUTED, TAG_FONT, 4f)
             if (l.nudge != null) line(l.nudge, 11f, C.GEM, TAG_FONT, 0f)
+            if (C.paper) {
+                // Paper grain over the whole widget
+                val g = Paint().apply { shader = android.graphics.BitmapShader(EInk.grainBitmap(), android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT) }
+                cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, g)
+            }
 
             val rv = RemoteViews(c.packageName, R.layout.widget_cat)
             rv.setImageViewBitmap(R.id.widget_img, bmp)

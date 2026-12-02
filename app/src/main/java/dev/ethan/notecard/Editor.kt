@@ -36,6 +36,7 @@ internal fun MainActivity.editScreen() {
     if (has('k')) head.addView(iconBtn(R.drawable.ic_board, "Board view", C.SUBTEXT) { openBoard(n) })
     if (has('p')) {
         val pb = iconBtn(R.drawable.ic_pin, if (n.pinned) "Unpin" else "Pin", if (n.pinned) C.AMBER else C.SUBTEXT) { togglePin(n) }
+        pinLook(pb, n.pinned)
         edPin = pb
         head.addView(pb)
     }
@@ -236,7 +237,7 @@ internal fun MainActivity.updateEditorState() {
 internal fun MainActivity.refreshEditorChrome() {
     val n = editing ?: return
     edPin?.let {
-        it.setColorFilter(if (n.pinned) C.AMBER else C.SUBTEXT)
+        pinLook(it, n.pinned)
         it.contentDescription = if (n.pinned) "Unpin" else "Pin"
     }
     edBurn?.visibility = if (burnNote === n) View.VISIBLE else View.GONE
@@ -275,8 +276,15 @@ internal fun MainActivity.fillLinks() {
     }
 }
 
+/** The pin button: a strawberry when pinned in Merseybeat (Strawberry Fields, forever). */
+private fun pinLook(v: ImageView, pinned: Boolean) {
+    if (C.pop && pinned) { v.setImageResource(R.drawable.ic_strawberry); v.clearColorFilter() }
+    else { v.setImageResource(R.drawable.ic_pin); v.setColorFilter(if (pinned) C.AMBER else C.SUBTEXT) }
+}
+
 private fun MainActivity.togglePin(n: Note) {
     n.pinned = !n.pinned
+    if (n.pinned && C.pop) achieve("strawberry")
     dirty = true
     refreshEditorChrome()
     snack(if (n.pinned) "Pinned" else "Unpinned")

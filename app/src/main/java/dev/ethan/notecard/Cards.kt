@@ -48,7 +48,10 @@ object Cards {
 }
 
 /** One achievement. The words live in Personality.ACHIEVEMENTS. */
-class Ach(val key: String, val title: String, val desc: String)
+class Ach(val key: String, val title: String, val desc: String, private val popTitle: String? = null) {
+    /** The title to show: Merseybeat swaps in a song title when there is one. */
+    val shown: String get() = if (C.pop && popTitle != null) popTitle else title
+}
 
 /** Which achievements are unlocked, plus the small counters some of them need. Stored on the phone. */
 object Achievements {

@@ -7,7 +7,10 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
@@ -15,11 +18,16 @@ import android.graphics.PathMeasure
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.os.Build
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.Editable
 import android.text.InputType
@@ -59,8 +67,8 @@ val MONO_BOLD: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
 val SERIF_BOLD: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
 val POP_BOLD: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.ritual -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.ritual -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+val HEAD: Typeface get() = when { C.ritual || C.paper -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
 val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL
@@ -80,11 +88,22 @@ fun Context.topShape(color: Int, r: Int) = GradientDrawable().apply {
 
 fun Context.oval(color: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
 
-/** Pressed state: a TEXT-at-12% ripple over [content], clipped to a rounded shape. */
-fun Context.ripple(content: Drawable?, r: Int): RippleDrawable =
-    RippleDrawable(ColorStateList.valueOf(C.RIPPLE), content, shape(Color.WHITE, r))
+/** Pressed state: a TEXT-at-12% ripple over [content], clipped to a rounded shape.
+ *  Paper has no ripples (e-ink can't animate them): the pressed area just darkens. */
+fun Context.ripple(content: Drawable?, r: Int): Drawable =
+    if (C.paper) pressed(content, shape(C.RIPPLE, r))
+    else RippleDrawable(ColorStateList.valueOf(C.RIPPLE), content, shape(Color.WHITE, r))
 
-fun borderlessRipple(): RippleDrawable = RippleDrawable(ColorStateList.valueOf(C.RIPPLE), null, null)
+fun borderlessRipple(): Drawable =
+    if (C.paper) pressed(null, ColorDrawable(C.RIPPLE))
+    else RippleDrawable(ColorStateList.valueOf(C.RIPPLE), null, null)
+
+private fun pressed(content: Drawable?, down: Drawable): Drawable {
+    val states = StateListDrawable()
+    states.addState(intArrayOf(android.R.attr.state_pressed), down)
+    states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
+    return if (content == null) states else LayerDrawable(arrayOf(content, states))
+}
 
 fun lin(w: Int, h: Int, weight: Float = 0f) = LinearLayout.LayoutParams(w, h, weight)
 
@@ -139,19 +158,24 @@ fun Context.tv(
     text = t
     textSize = size
     setTextColor(color)
-    if (bold) typeface = Typeface.DEFAULT_BOLD else if (medium) typeface = MEDIUM
+    typeface = when {
+        C.paper -> if (bold || medium) SERIF_BOLD else Typeface.SERIF
+        bold -> Typeface.DEFAULT_BOLD
+        medium -> MEDIUM
+        else -> typeface
+    }
 }
 
 /** Section label: 12sp, bold, ALL CAPS, letter-spacing 0.08, TEXT_MUTED. */
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; Personality.MONO -> 0.04f; else -> 0.08f }
+    letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; C.paper -> 0.12f; Personality.MONO -> 0.04f; else -> 0.08f }
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
 fun Context.screenTitle(t: String) = tv(if (TERMINAL) Personality.TITLE_PREFIX + t else t, if (TERMINAL) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; TERMINAL -> -0.02f; else -> -0.01f }
+    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; TERMINAL -> -0.02f; else -> -0.01f }
 }
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)
@@ -460,7 +484,7 @@ class Field(
             shown -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         }
-        if (secret) edit.typeface = Typeface.MONOSPACE
+        edit.typeface = if (secret) Typeface.MONOSPACE else if (C.paper) Typeface.SERIF else Typeface.DEFAULT
     }
 
     /** Asks the scrolling screen or panel to show this field plus some room below it. */
@@ -560,6 +584,7 @@ class Sheet(private val act: Activity, secure: Boolean) :
             ins
         }
         setOnDismissListener { closers.toList().forEach { it() } }
+        EInk.dress(panel)
     }
 
     fun onClose(f: () -> Unit) { closers.add(f) }
@@ -580,8 +605,9 @@ class Sheet(private val act: Activity, secure: Boolean) :
     override fun onStart() {
         super.onStart()
         panel.post {
-            panel.translationY = panel.height.toFloat()
             panel.alpha = 1f
+            if (C.paper) return@post   // e-ink: the panel just appears
+            panel.translationY = panel.height.toFloat()
             panel.animate().translationY(0f).setDuration(T.SHEET_MS).setInterpolator(DecelerateInterpolator()).start()
         }
     }
@@ -589,7 +615,7 @@ class Sheet(private val act: Activity, secure: Boolean) :
     override fun dismiss() {
         if (closing) return
         closing = true
-        if (!isShowing || act.isFinishing || act.isDestroyed || panel.height == 0) {
+        if (!isShowing || act.isFinishing || act.isDestroyed || panel.height == 0 || C.paper) {
             finishDismiss()
             return
         }
@@ -897,6 +923,12 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     private val shine = Paint(Paint.ANTI_ALIAS_FLAG).apply { setColor(Color.WHITE); alpha = 170 }
     private val smile = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val lens = Path()
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
+    private val hairPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val strandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val hair = Path()
+    private val strands = Path()
+    private var paperFrame = 0L
     private var ew = 0f
     private var eh = 0f
     private val cxs = FloatArray(2)
@@ -920,11 +952,27 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
 
     private fun prepare() {
         if (width == 0 || height == 0) return
-        ew = width * 0.36f
-        eh = minOf(height * 0.66f, ew * 0.62f)
-        cy = height / 2f
+        if (C.pop) {
+            // Room on top for the mop-top
+            ew = width * 0.34f
+            eh = minOf(height * 0.46f, ew * 0.62f)
+            cy = height * 0.64f
+        } else {
+            ew = width * 0.36f
+            eh = minOf(height * 0.66f, ew * 0.62f)
+            cy = height / 2f
+        }
         cxs[0] = width * 0.28f
         cxs[1] = width * 0.72f
+        if (C.pop) buildHair()
+        if (C.paper) {
+            // E-ink can't do gradients, so the eyes are a dithered grey with an ink outline.
+            val d = resources.displayMetrics.density
+            fill.shader = EInk.dither(color, 1.2f * d)
+            fill.isFilterBitmap = false
+            ink.strokeWidth = 1.6f * d
+            return
+        }
         for (i in 0..1) {
             val cx = cxs[i]
             glows[i] = RadialGradient(cx, cy, ew * 0.95f,
@@ -944,10 +992,16 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
                     t += dt / 1000f
                     if (Personality.CAT_BLINKS && (mood == IDLE || mood == WATCH)) {
                         if (blinkStart < 0f && t >= blinkAt) blinkStart = t
-                        if (blinkStart >= 0f && t - blinkStart > 0.18f) {
+                        if (blinkStart >= 0f && t - blinkStart > blinkLen) {
                             blinkStart = -1f
                             blinkAt = t + 2.5f + rnd.nextFloat() * 4f
                         }
+                    }
+                    // E-ink refreshes slowly: Paper redraws about 4 times a second.
+                    if (C.paper) {
+                        paperFrame += dt
+                        if (paperFrame < 250L) return@setTimeListener
+                        paperFrame = 0L
                     }
                     invalidate()
                 }
@@ -975,18 +1029,96 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         return (0.95 + 0.15 * n).toFloat()
     }
 
+    private val blinkLen get() = if (C.paper) 0.5f else 0.18f
+
     private fun openness(): Float {
         val base = when (mood) { SQUINT -> 0.42f; SLEEPY -> 0.32f; else -> 1f }
         if (blinkStart < 0f) return base
-        val p = ((t - blinkStart) / 0.18f).coerceIn(0f, 1f)
+        val p = ((t - blinkStart) / blinkLen).coerceIn(0f, 1f)
         val closed = if (p < 0.5f) p * 2f else (1f - p) * 2f
         return base * (1f - 0.92f * closed)
+    }
+
+    /** Merseybeat's cat wears a 60s mop-top: a round fringe with scalloped locks and its ears poking out. */
+    private fun buildHair() {
+        val w = width.toFloat()
+        val l = w * 0.06f; val r = w * 0.94f
+        val top = cy - eh * 1.12f; val edge = cy - eh * 0.40f; val side = cy + eh * 0.15f
+        val ear = height * 0.015f
+        hair.reset()
+        hair.moveTo(l, side)
+        hair.quadTo(l - w * 0.02f, top + eh * 0.25f, w * 0.2f, top + eh * 0.12f)
+        hair.lineTo(w * 0.235f, ear)
+        hair.lineTo(w * 0.33f, top - eh * 0.02f)
+        hair.quadTo(w * 0.5f, top - eh * 0.30f, w * 0.67f, top - eh * 0.02f)
+        hair.lineTo(w * 0.765f, ear)
+        hair.lineTo(w * 0.8f, top + eh * 0.12f)
+        hair.quadTo(r + w * 0.02f, top + eh * 0.25f, r, side)
+        hair.quadTo(r - w * 0.02f, side + eh * 0.12f, r - w * 0.05f, side - eh * 0.05f)
+        val ir = r - w * 0.05f; val il = l + w * 0.05f
+        hair.quadTo(ir + w * 0.005f, edge, ir - w * 0.02f, edge)
+        val n = 9
+        val a0 = ir - w * 0.02f
+        val span = ir - il - w * 0.04f
+        for (i in 0 until n) {
+            val a = a0 - span * i / n
+            val b = a0 - span * (i + 1) / n
+            hair.quadTo((a + b) / 2f, edge + eh * 0.22f, b, edge)
+        }
+        hair.quadTo(il - w * 0.005f, edge, il, side - eh * 0.05f)
+        hair.quadTo(l + w * 0.02f, side + eh * 0.12f, l, side)
+        hair.close()
+        strands.reset()
+        for (k in 1..7) {
+            val x = l + (r - l) * k / 8f
+            strands.moveTo(w * 0.5f + (x - w * 0.5f) * 0.3f, top + eh * 0.05f)
+            strands.quadTo(x, top + eh * 0.25f, x + (x - w * 0.5f) * 0.08f, edge - eh * 0.02f)
+        }
+        hairPaint.color = C.TEXT
+        strandPaint.color = mix(C.TEXT, C.BG, 0.3f)
+        strandPaint.strokeWidth = 0.8f * resources.displayMetrics.density
+    }
+
+    /** Paper: flat ink drawing, no glow, no shine gradient. */
+    private fun drawPaper(canvas: Canvas, open: Float) {
+        ink.color = C.TEXT
+        for (i in 0..1) {
+            val cx = cxs[i]
+            if (mood == HAPPY) {
+                smile.color = C.TEXT
+                smile.strokeWidth = eh * 0.16f
+                lens.reset()
+                lens.moveTo(cx - ew * 0.38f, cy + eh * 0.18f)
+                lens.quadTo(cx, cy - eh * 0.6f, cx + ew * 0.38f, cy + eh * 0.18f)
+                canvas.drawPath(lens, smile)
+                continue
+            }
+            val hh = eh / 2f * open
+            lens.reset()
+            lens.moveTo(cx - ew / 2f, cy)
+            lens.quadTo(cx, cy - hh * 2f, cx + ew / 2f, cy)
+            lens.quadTo(cx, cy + hh * 2f, cx - ew / 2f, cy)
+            lens.close()
+            canvas.drawPath(lens, fill)
+            canvas.save()
+            canvas.clipPath(lens)
+            val pw = ew * when (mood) { WATCH -> 0.30f; SQUINT -> 0.07f; SLEEPY -> 0.10f; else -> 0.13f }
+            val ph = eh * 0.95f
+            val dx = if (mood == WATCH) 0f else (Math.sin(t * 0.5).toFloat() * ew * 0.10f)
+            pupil.color = C.TEXT
+            canvas.drawOval(cx + dx - pw / 2f, cy - ph / 2f, cx + dx + pw / 2f, cy + ph / 2f, pupil)
+            shine.color = C.CRUST; shine.alpha = 255
+            canvas.drawCircle(cx + dx - ew * 0.14f, cy - eh * 0.18f, ew * 0.05f, shine)
+            canvas.restore()
+            canvas.drawPath(lens, ink)
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
         if (ew == 0f) prepare()
         if (ew == 0f) return
         val open = openness()
+        if (C.paper) { drawPaper(canvas, open); return }
         val f = flicker()
         glow.alpha = (255 * f.coerceAtMost(1f)).toInt()
         for (i in 0..1) {
@@ -1022,12 +1154,20 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             canvas.drawCircle(cx + dx - ew * 0.14f, cy - eh * 0.18f, ew * 0.05f, shine)
             canvas.restore()
         }
+        if (C.pop) {
+            canvas.drawPath(hair, hairPaint)
+            canvas.drawPath(strands, strandPaint)
+        }
     }
 }
 
 /** An icon that turns slowly while shown (the ritual sigil, or the pop record, behind the cat). */
 class SlowSpin(ctx: Context, res: Int, color: Int, private val degPerMs: Float = 0.006f) : ImageView(ctx) {
     private var anim: TimeAnimator? = null
+    private var extra = 0f
+
+    /** A flick of the record: it speeds up, then slows back to its lazy pace. */
+    fun spin() { extra = minOf(extra + 0.9f, 2.4f) }
 
     init {
         setImageResource(res)
@@ -1038,7 +1178,10 @@ class SlowSpin(ctx: Context, res: Int, color: Int, private val degPerMs: Float =
     private fun sync() {
         if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
             if (anim == null) anim = TimeAnimator().apply {
-                setTimeListener { _, _, dt -> rotation = (rotation + dt * degPerMs) % 360f }
+                setTimeListener { _, _, dt ->
+                    rotation = (rotation + dt * (degPerMs + extra)) % 360f
+                    if (extra > 0f) extra = if (extra < 0.005f) 0f else extra * Math.exp(-dt / 700.0).toFloat()
+                }
                 start()
             }
         } else {
@@ -1050,4 +1193,275 @@ class SlowSpin(ctx: Context, res: Int, color: Int, private val degPerMs: Float =
     override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
     override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
     override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+}
+
+// =================================================================== Merseybeat bits
+
+/** The card meter as a strip of zebra crossing: white stripes on tarmac, over a pale road. */
+class ZebraMeter(ctx: Context, private val frac: Float, private val tarmac: Int) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val r = 2 * d
+        box.set(0f, 0f, width.toFloat(), height.toFloat())
+        p.color = C.SURFACE2
+        canvas.drawRoundRect(box, r, r, p)
+        val fw = width * frac.coerceIn(0f, 1f)
+        if (fw <= 0f) return
+        box.set(0f, 0f, fw, height.toFloat())
+        canvas.save()
+        canvas.clipRect(box)
+        p.color = tarmac
+        box.set(0f, 0f, width.toFloat(), height.toFloat())
+        canvas.drawRoundRect(box, r, r, p)
+        p.color = Color.parseColor("#fffdf6")
+        var x = 3 * d
+        while (x < fw) {
+            canvas.drawRect(x, height * 0.18f, x + 5 * d, height * 0.82f, p)
+            x += 10 * d
+        }
+        canvas.restore()
+    }
+}
+
+/**
+ * A little zebra crossing with flashing orange beacons on striped poles. Tap it and a cat's paw
+ * prints walk across; [onCross] runs after each crossing.
+ */
+class ZebraCrossing(ctx: Context) : View(ctx) {
+    var onCross: (() -> Unit)? = null
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var anim: TimeAnimator? = null
+    private var t = 0f
+    private var walk = -1f
+
+    init {
+        isClickable = true
+        contentDescription = Personality.Say.CROSSING
+        accessibilityDelegate = ButtonRole
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        if (walk < 0f) {
+            walk = 0f
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        }
+        return true
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP) performClick()
+        return true
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                setTimeListener { _, _, dt ->
+                    t += dt / 1000f
+                    if (walk >= 0f) {
+                        val before = (walk * 4).toInt()
+                        walk += dt / 1400f
+                        if ((walk * 4).toInt() != before && walk < 1f) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        if (walk >= 1.15f) { walk = -1f; onCross?.invoke() }
+                    }
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val w = width.toFloat(); val h = height.toFloat()
+        val poleW = 3 * d
+        val globe = 5.5f * d
+        val roadL = globe * 2 + 6 * d
+        val roadR = w - roadL
+        val roadT = h * 0.45f
+        val roadB = h - 2 * d
+        // tarmac and stripes
+        p.color = C.alpha(C.TEXT, 0.88f)
+        canvas.drawRoundRect(roadL, roadT, roadR, roadB, 2 * d, 2 * d, p)
+        p.color = Color.parseColor("#fffdf6")
+        val n = 7
+        val gap = (roadR - roadL) / (n * 2 + 1)
+        for (i in 0 until n) {
+            val x = roadL + gap * (1 + i * 2)
+            canvas.drawRect(x, roadT + 3 * d, x + gap, roadB - 3 * d, p)
+        }
+        // beacons: black and white poles, orange globes flashing together about once a second
+        val on = (t % 1.1f) < 0.55f
+        for (cx in floatArrayOf(globe + 2 * d, w - globe - 2 * d)) {
+            var y = globe * 2
+            var black = true
+            while (y < roadB) {
+                p.color = if (black) C.TEXT else Color.parseColor("#fffdf6")
+                canvas.drawRect(cx - poleW / 2, y, cx + poleW / 2, minOf(y + 4 * d, roadB), p)
+                y += 4 * d; black = !black
+            }
+            p.color = C.alpha(C.AMBER, if (on) 1f else 0.35f)
+            canvas.drawCircle(cx, globe + 1 * d, globe, p)
+            if (on) {
+                p.color = C.alpha(C.AMBER, 0.25f)
+                canvas.drawCircle(cx, globe + 1 * d, globe * 1.7f, p)
+            }
+        }
+        // paw prints walking across
+        if (walk >= 0f) {
+            p.color = C.AMBER
+            val steps = 6
+            for (i in 0 until steps) {
+                val f = (i + 1f) / (steps + 1)
+                if (walk < f) break
+                val x = roadL + (roadR - roadL) * f
+                val y = (roadT + roadB) / 2 + (if (i % 2 == 0) -1 else 1) * 3 * d
+                canvas.drawCircle(x, y, 2.4f * d, p)
+                canvas.drawCircle(x - 2.2f * d, y - 2.8f * d, 1.0f * d, p)
+                canvas.drawCircle(x, y - 3.5f * d, 1.0f * d, p)
+                canvas.drawCircle(x + 2.2f * d, y - 2.8f * d, 1.0f * d, p)
+            }
+        }
+    }
+}
+
+/** A British street sign: white plate, thin black border, black capitals and a red district code. */
+fun Context.streetSign(name: String, district: String): View {
+    val plate = row().apply { gravity = Gravity.CENTER }
+    val white = Color.parseColor("#fffdf6")
+    val outer = GradientDrawable().apply { setColor(white); cornerRadius = dpf(3f); setStroke(dp(1), C.alpha(C.TEXT, 0.25f)) }
+    val inner = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dpf(2f); setStroke(dp(2), C.TEXT) }
+    plate.background = LayerDrawable(arrayOf(outer, InsetDrawable(inner, dp(3))))
+    plate.setPadding(dp(14), dp(7), dp(12), dp(7))
+    plate.addView(TextView(this).apply {
+        text = name.uppercase()
+        textSize = 15f
+        typeface = POP_BOLD
+        letterSpacing = 0.08f
+        setTextColor(Color.parseColor("#141210"))
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.END
+    }, lin(-2, -2).apply { weight = 0f })
+    plate.addView(TextView(this).apply {
+        text = district
+        textSize = 11f
+        typeface = POP_BOLD
+        setTextColor(Color.parseColor("#b3261e"))
+    }, lin(-2, -2).apply { setMargins(dp(8), dp(2), 0, 0) })
+    plate.contentDescription = "$name, $district"
+    return plate
+}
+
+// =================================================================== Paper (e-ink)
+
+/**
+ * Everything that makes the Paper theme look like an e-ink screen: grain, a slight blur, dithered
+ * fills, and the page-turn flash with a fading ghost of the last screen.
+ */
+object EInk {
+    private var tile: Bitmap? = null
+
+    /** A tile of paper grain: faint dark and light specks, two pixels each. */
+    fun grainBitmap(): Bitmap {
+        tile?.let { return it }
+        val n = 96
+        val b = Bitmap.createBitmap(n * 2, n * 2, Bitmap.Config.ARGB_8888)
+        val r = java.util.Random(1966)
+        val g = Personality.PAPER_GRAIN.coerceIn(0, 40)
+        for (y in 0 until n) for (x in 0 until n) {
+            val v = r.nextInt(100)
+            val c = when {
+                v < 45 -> Color.argb(r.nextInt(g + 1), 20, 20, 18)
+                v < 60 -> Color.argb(r.nextInt(g + 1), 255, 255, 250)
+                else -> Color.TRANSPARENT
+            }
+            b.setPixel(x * 2, y * 2, c); b.setPixel(x * 2 + 1, y * 2, c)
+            b.setPixel(x * 2, y * 2 + 1, c); b.setPixel(x * 2 + 1, y * 2 + 1, c)
+        }
+        tile = b
+        return b
+    }
+
+    /** A 50% checkerboard of [color] with [cell]-pixel squares: how e-ink fakes grey. */
+    fun dither(color: Int, cell: Float): Shader {
+        val b = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+        b.setPixel(0, 0, color); b.setPixel(1, 1, color)
+        return BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT).apply {
+            setLocalMatrix(Matrix().apply { setScale(cell, cell) })
+        }
+    }
+
+    /** Grain on top and a slight blur on [v] in the Paper theme; removes both otherwise. */
+    fun dress(v: View) {
+        val on = C.paper
+        v.foreground = if (on && Personality.PAPER_GRAIN > 0) BitmapDrawable(v.resources, grainBitmap()).apply {
+            setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        } else null
+        if (Build.VERSION.SDK_INT >= 31) {
+            val px = Personality.PAPER_FUZZ * v.resources.displayMetrics.density
+            v.setRenderEffect(if (on && px > 0.05f) RenderEffect.createBlurEffect(px, px, Shader.TileMode.CLAMP) else null)
+        }
+    }
+
+    /** A half-size picture of [v], taken just before a page turn, for the ghost. */
+    fun snapshot(v: View): Bitmap? {
+        if (!C.paper || !Personality.PAPER_GHOST || v.width == 0 || v.height == 0) return null
+        v.overlay.clear()   // don't photograph a flash that's still on screen
+        return try {
+            val b = Bitmap.createBitmap(v.width / 2, v.height / 2, Bitmap.Config.RGB_565)
+            val c = Canvas(b)
+            c.scale(0.5f, 0.5f)
+            v.draw(c)
+            b
+        } catch (e: Throwable) { null }
+    }
+
+    private val pending = mutableListOf<Runnable>()
+
+    /**
+     * The e-reader page turn: a dark flash, a light flash, then the new page with a faint ghost of
+     * the old one that fades out in steps.
+     */
+    fun pageTurn(root: View, ghost: Bitmap?, flash: Boolean) {
+        pending.forEach { root.removeCallbacks(it) }
+        pending.clear()
+        val ov = root.overlay
+        ov.clear()
+        val w = root.width; val h = root.height
+        if (w == 0 || h == 0) return
+        val cover = ColorDrawable(Color.TRANSPARENT).apply { setBounds(0, 0, w, h) }
+        val g = ghost?.let { BitmapDrawable(root.resources, it).apply { setBounds(0, 0, w, h); alpha = 0 } }
+        if (g != null) ov.add(g)
+        ov.add(cover)
+        var at = 0L
+        fun step(delay: Long, f: () -> Unit) {
+            at += delay
+            val r = Runnable { f(); root.invalidate() }
+            pending.add(r)
+            if (at == 0L) r.run() else root.postDelayed(r, at)
+        }
+        if (flash) {
+            step(0) { cover.color = C.alpha(C.TEXT, 0.92f) }
+            step(70) { cover.color = C.BG }
+            step(70) { cover.color = Color.TRANSPARENT; g?.alpha = 26 }
+        } else {
+            step(0) { g?.alpha = 26 }
+        }
+        step(450) { g?.alpha = 16 }
+        step(450) { g?.alpha = 8 }
+        step(450) { ov.clear(); pending.clear() }
+    }
 }
