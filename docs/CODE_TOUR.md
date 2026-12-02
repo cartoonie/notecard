@@ -39,6 +39,7 @@ You can edit it right on GitHub (open the file, tap the pencil). Committing star
 | `MainActivity.kt` | The brain: holds the state, reads and writes cards over NFC, unlocks, saves, wipes, and decides which screen to show in `render()` | Change how saving or unlocking works |
 | `Cards.kt` | What the phone remembers about each card (name, last save, last backup) and the achievements. Never note text. | Add an achievement counter |
 | `Widget.kt` | The home-screen widget. It paints the cat and a few lines of stats into one picture, because widgets can't use the app's own drawing code directly. | Change what the widget says |
+| `Purr.java` | NoteCard's own compression for short notes. Frozen: changing it would stop saved cards opening | Never, unless you add a new version beside it |
 | `Altar.kt` | Worship's altar screen: the candles, tonight's offering, the album checklist and the lore | Add lore lines or a new album |
 | `Theme.kt` | Turns the chosen theme into colour values (`C.BG`, `C.GEM`…) and sizes (`T.SIDE`…) | Rarely; use `Personality.kt` instead |
 | `Live.kt` | The live Markdown preview: hides `**`, draws checkboxes and bullets, colours tags and links | Add a new Markdown style |

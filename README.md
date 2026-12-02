@@ -80,24 +80,33 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 
 ## How it works
 
-1. Notes and a tiny plugin config are joined and compressed with raw deflate.
-2. A key is derived from your password with PBKDF2-HMAC-SHA256 (200,000 rounds, random 16-byte salt).
-3. The data is encrypted with AES-256-GCM (random 12-byte IV, 128-bit tag).
+1. Notes and a tiny plugin config are joined and compressed with **Purr**, NoteCard's own compression for short notes (see below). If deflate or no compression happens to be smaller, that's used instead.
+2. A key is derived from your password with PBKDF2-HMAC-SHA256 (200,000 rounds, a fresh random 16-byte salt on every save).
+3. The data is encrypted with AES-256-GCM (96-bit tag).
 4. The result is written to the card as one NDEF record with MIME type `x/n`.
 
 <details>
-<summary><b>Card format v3</b></summary>
+<summary><b>Purr: compression built for a card</b></summary>
+
+Zip-style compression learns as it goes, and a card is too short for it to learn much. Purr comes already knowing how English and NoteCard notes tend to look. It's primed with about 1.3 MB of public-domain books and a primer of note-shaped text in the card's own format: checklists, tags, links and flags. It predicts each byte from the four before it, blending what it learned after 4, 3, 2, 1 and 0 bytes of the same context, and keeps learning from your note as it goes. A range coder turns those predictions into bits. A few card-sized touches: the length goes first, so no end marker is needed; the final bytes are chosen to end in zeros and those zeros are left off the card; and it's all integer maths, so every phone gets exactly the same result.
+
+Compared with deflate (the old compression), notes come out about 40–50% smaller, and unfamiliar casual text about 27% smaller. Each Purr result is unpacked again and checked before it's saved, and the primer and output are frozen by tests (`PurrTest`), so cards saved today will always open.
+</details>
+
+<details>
+<summary><b>Card format v4</b></summary>
 
 | Bytes | Content |
 |-------|---------|
-| 0 | `0x03`, the format version (also authenticated by GCM as additional data) |
+| 0 | How the notes are packed: `0x04` Purr, `0x05` deflate, `0x06` plain (also authenticated by GCM as additional data) |
 | 1–16 | salt |
-| 17–28 | IV |
-| 29… | AES-256-GCM(deflate_raw(items joined by U+001E)) + 128-bit tag |
+| 17… | AES-256-GCM(packed items joined by U+001E) + 96-bit tag, nonce = 12 zero bytes |
+
+That's 29 bytes of overhead instead of v3's 45. The nonce can be fixed because every save draws a fresh salt and so a fresh key: no key is ever used twice.
 
 Each item is either the plugin config (`U+0003` + plugin letters) or a note. A note may start with flag characters: `U+0002` pinned, `U+0004` burn, `U+0005` + `d`/`w` + 3 base-36 digits (repeat schedule and last reset day).
 
-Older v1 (plain text) and v2 (deflated) cards have no version byte and still open. NoteCard tries v3 first when a card starts with `0x03`, then falls back to the legacy reader. Saving always writes v3.
+Older cards still open: v3 (`0x03` | salt | IV | GCM(deflate) + 128-bit tag), and v1/v2, which have no version byte. Saving always writes v4.
 </details>
 
 ## Security
@@ -186,7 +195,8 @@ app/src/main/java/dev/ethan/notecard/
   Theme.kt          cat-eye colours and design tokens
   Model.kt          notes, tags, links, previews, card item format    (pure Kotlin)
   Features.kt       flashcards, kanban, passwords, list helpers       (pure Kotlin)
-  Vault.kt          encryption, compression, format v3 + legacy       (pure Kotlin)
+  Vault.kt          encryption, packing, format v4 + v3 + legacy      (pure Kotlin)
+  Purr.java         NoteCard's own compression for short notes        (pure Java)
   PassVault.kt      Keystore password for fingerprint unlock
   Live.kt           live Markdown preview spans
   LiveEdit.kt       the editor view

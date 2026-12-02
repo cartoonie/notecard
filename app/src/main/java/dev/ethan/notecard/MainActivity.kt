@@ -276,6 +276,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         updateSnow()
         buildUnsavedBar()
         if (!pa.getBoolean("seen_tut", false)) screen = Screen.TUTORIAL
+        // Build the compression model now, off the main thread, so the first size check is instant.
+        worker.execute { Vault.warmUp() }
         render()
         // Only a fresh start handles the launch intent. After a restart it would replay an old card.
         if (savedInstanceState == null) root.post { handleIntent(intent) }
