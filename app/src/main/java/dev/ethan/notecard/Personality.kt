@@ -359,6 +359,7 @@ object Personality {
         Ach("sunflower", "Sunflower, Vol. 6", "Save six times while Disco, Occasionally is on."),
         Ach("kiwi", "Kiwi", "Name a card after a fruit from the songs."),
         Ach("kiss", "Kiss All the Time", "Save 25 times while Disco, Occasionally is on."),
-        Ach("dance_no_more", "Dance No More", "Spin the disco ball 10 times.")
+        Ach("dance_no_more", "Dance No More", "Spin the disco ball 10 times."),
+        Ach("keep_driving", "Keep Driving", "Wave at the pink convertible as it drives by (tap it).")
     )
 }

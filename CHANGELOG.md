@@ -38,6 +38,7 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
   - The cat has odd eyes, one pink and one blue, and wears a pink feather boa. Script titles and a cat-eared disco ball as the logo.
   - Silver, pink and blue glitter twinkles behind the tabs (Settings → Look → Glitter).
   - The home screen has a disco ball turning above the cat, catching the light; tap it to spin it up. Underneath: "treat people with kindness" over a rainbow ribbon.
+  - **Keep Driving:** a little pink convertible cruises along the bottom of the home screen and under your notes, the odd-eyed cat at the wheel, its boa streaming behind and music notes drifting up. Tap it and it honks back with hearts (the Keep Driving achievement).
   - Saves are sealed with a lipstick kiss instead of a tick ("Sealed with a kiss." / "Kiss all the time. Save, occasionally.").
   - Card names are printed on concert ticket stubs, pinned notes become cherries under "Adore You", the storage bar is a slice of watermelon, and an empty search turns up just watermelon sugar.
   - Song titles throughout, old and new: "Daylight", "Ready, steady, go", "Late night talking?", "The waiting game", "Sign of the times", "As it was", "Together, together", "Are you listening yet?".

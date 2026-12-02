@@ -1862,6 +1862,168 @@ class DiscoBall(ctx: Context) : View(ctx) {
     }
 }
 
+/**
+ * Keep Driving: a little pink convertible cruising along the bottom of the screen, the odd-eyed
+ * cat at the wheel and its feather boa streaming behind. Music notes drift up as it goes. Tap it
+ * and it honks back with a few hearts.
+ */
+class DriveBy(ctx: Context) : View(ctx) {
+    var onHonk: (() -> Unit)? = null
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val body = Path()
+    private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+    private val arc = RectF()
+    private var anim: TimeAnimator? = null
+    private var t = 0f
+    private var honk = -1f
+    private val pink = C.GEM
+    private val boa = intArrayOf(Color.parseColor("#ee7ca6"), Color.parseColor("#f6a0c0"), Color.parseColor("#d65c8c"))
+
+    init {
+        isClickable = true
+        contentDescription = "A pink convertible driving by. Tap to wave."
+        accessibilityDelegate = ButtonRole
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        honk = 0f
+        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        onHonk?.invoke()
+        return true
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP) {
+            val d = resources.displayMetrics.density
+            val x = carX()
+            if (e.x in x - 12 * d..x + 76 * d) performClick()
+        }
+        return true
+    }
+
+    /** One drive across takes 16 seconds, then a 5-second pause off screen. */
+    private fun carX(): Float {
+        val d = resources.displayMetrics.density
+        val f = ((t % 21f) / 16f).coerceAtMost(1.2f)
+        return -80 * d + (width + 110 * d) * f
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                var acc = 0L
+                setTimeListener { _, _, dt ->
+                    acc += dt
+                    if (acc < 33L) return@setTimeListener
+                    val s = minOf(acc, 100L) / 1000f
+                    acc = 0L
+                    t += s
+                    if (honk >= 0f) { honk += s; if (honk > 1.3f) honk = -1f }
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val w = width.toFloat(); val h = height.toFloat()
+        val roadY = h - 8 * d
+        // the road: a soft line with dashes sliding past
+        p.color = C.alpha(C.MUTED, 0.5f)
+        canvas.drawRect(0f, roadY, w, roadY + 1.5f * d, p)
+        p.color = C.alpha(C.MUTED, 0.8f)
+        var x0 = -((t * 40 * d) % (28 * d))
+        while (x0 < w) { canvas.drawRect(x0, roadY + 4 * d, x0 + 12 * d, roadY + 5.5f * d, p); x0 += 28 * d }
+
+        val cx = carX()
+        val bump = Math.abs(Math.sin(t * 9.0)).toFloat() * 0.6f * d
+        val top = roadY - 30 * d - bump
+        fun X(v: Float) = cx + v * d
+        fun Y(v: Float) = top + v * d
+
+        // music notes drifting up behind
+        for (k in 0 until 3) {
+            val age = (t * 0.6f + k / 3f) % 1f
+            notePaint.color = C.alpha(if (k % 2 == 0) C.GEM else Color.parseColor(Personality.ODD_EYE), 0.8f * (1f - age))
+            notePaint.textSize = (11 + k * 2) * d
+            canvas.drawText(if (k == 1) "♫" else "♪", X(20f - age * 22f - k * 6f), Y(4f - age * 22f), notePaint)
+        }
+        // the boa streaming behind the cat
+        for (i in 8 downTo 0) {
+            val bx = 27f - i * 3.4f
+            val by = 12f + Math.sin(t * 6.0 + i * 0.9).toFloat() * 1.6f + i * 0.15f
+            p.color = boa[i % 3]
+            canvas.drawCircle(X(bx), Y(by), (2.6f - i * 0.12f) * d, p)
+        }
+        // the cat: ears, head and its odd eyes
+        p.color = C.TEXT
+        canvas.drawCircle(X(30f), Y(8f), 4.5f * d, p)
+        body.reset()
+        body.moveTo(X(26f), Y(6f)); body.lineTo(X(26.5f), Y(0.8f)); body.lineTo(X(29.5f), Y(4f)); body.close()
+        body.moveTo(X(34f), Y(6f)); body.lineTo(X(33.5f), Y(0.8f)); body.lineTo(X(30.5f), Y(4f)); body.close()
+        canvas.drawPath(body, p)
+        p.color = C.AMBER
+        canvas.drawCircle(X(28f), Y(7.8f), 1.2f * d, p)
+        p.color = Color.parseColor(Personality.ODD_EYE)
+        canvas.drawCircle(X(32f), Y(7.8f), 1.2f * d, p)
+        // the car body
+        body.reset()
+        body.moveTo(X(3f), Y(21f))
+        body.quadTo(X(2f), Y(14f), X(7f), Y(13f))
+        body.lineTo(X(22f), Y(13f)); body.lineTo(X(23f), Y(14.5f)); body.lineTo(X(36f), Y(14.5f)); body.lineTo(X(38f), Y(13f))
+        body.quadTo(X(52f), Y(12.2f), X(58f), Y(14f))
+        body.quadTo(X(62f), Y(15.5f), X(61.5f), Y(20f))
+        body.lineTo(X(61.5f), Y(22f)); body.lineTo(X(3f), Y(22f)); body.close()
+        p.color = pink
+        canvas.drawPath(body, p)
+        p.color = C.alpha(Color.WHITE, 0.45f)
+        canvas.drawRect(X(8f), Y(15.6f), X(56f), Y(16.6f), p)
+        // windshield, chrome and headlight
+        p.color = Color.parseColor("#8cb4e6")
+        p.strokeWidth = 1.4f * d
+        canvas.drawLine(X(38.5f), Y(13.2f), X(41.5f), Y(5.5f), p)
+        p.color = Color.parseColor("#bebac6")
+        canvas.drawRect(X(60f), Y(20.4f), X(63.5f), Y(22f), p)
+        canvas.drawRect(X(1f), Y(20.4f), X(4f), Y(22f), p)
+        p.color = Color.parseColor("#ffdc78")
+        canvas.drawCircle(X(59.7f), Y(16.5f), 1.3f * d, p)
+        // wheels under half-round arches, spokes turning
+        for (wx in floatArrayOf(14f, 49f)) {
+            p.color = pink
+            arc.set(X(wx - 6f), Y(18f), X(wx + 6f), Y(30f))
+            canvas.drawArc(arc, 180f, 180f, true, p)
+            p.color = C.TEXT
+            canvas.drawCircle(X(wx), Y(24f), 5f * d, p)
+            p.color = Color.parseColor("#cdc8d2")
+            canvas.drawCircle(X(wx), Y(24f), 2.4f * d, p)
+            p.color = C.TEXT
+            p.strokeWidth = 0.8f * d
+            for (k in 0 until 3) {
+                val a = t * 8f + k * 2.094f
+                canvas.drawLine(X(wx), Y(24f), X(wx) + Math.cos(a.toDouble()).toFloat() * 2.2f * d, Y(24f) + Math.sin(a.toDouble()).toFloat() * 2.2f * d, p)
+            }
+        }
+        // a honk: hearts floating up
+        if (honk >= 0f) {
+            notePaint.textSize = 14 * d
+            for (k in 0 until 3) {
+                notePaint.color = C.alpha(if (k == 1) Color.parseColor(Personality.ODD_EYE) else C.GEM, 1f - honk / 1.3f)
+                canvas.drawText("♥", X(44f + k * 7f), Y(6f - honk * 26f - k * 3f), notePaint)
+            }
+        }
+    }
+}
+
 /** The card meter as a slice of watermelon: pink flesh with seeds over a pale green rind. */
 class MelonMeter(ctx: Context, private val frac: Float, private val flesh: Int) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)

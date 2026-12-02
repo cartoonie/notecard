@@ -146,7 +146,10 @@ private fun MainActivity.noCard() {
     }
     content.addView(tv(Personality.Say.HOME_TITLE, 20f, C.TEXT, bold = true).apply { gravity = Gravity.CENTER; typeface = HEAD }, lpm())
     content.addView(tv(Personality.Say.HOME_SUB, 14f, C.SUBTEXT).apply { gravity = Gravity.CENTER }, lpm(4, 20))
-    if (C.glam) content.addView(kindnessBanner(), lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(4), 0, dp(22)) })
+    if (C.glam) {
+        content.addView(kindnessBanner(), lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(4), 0, dp(10)) })
+        content.addView(DriveBy(this).apply { onHonk = { achieve("keep_driving") } }, lin(-1, dp(64)).apply { setMargins(0, 0, 0, dp(16)) })
+    }
     if (C.ritual) {
         val go = pill(Personality.Say.ALTAR, C.GEM, iconRes = R.drawable.ic_flame)
         go.asButton(Personality.Say.ALTAR)
@@ -378,6 +381,10 @@ private fun MainActivity.notesList() {
     if (C.pop) {
         // The yellow submarine sails past under the last note
         content.addView(Submarine(this).apply { onWave = { achieve("submarine") } }, lin(-1, dp(72)).apply { setMargins(0, dp(16), 0, 0) })
+    }
+    if (C.glam) {
+        // Keep Driving: the convertible cruises past under the last note
+        content.addView(DriveBy(this).apply { onHonk = { achieve("keep_driving") } }, lin(-1, dp(64)).apply { setMargins(0, dp(16), 0, 0) })
     }
     content.addView(space(88))
 }
