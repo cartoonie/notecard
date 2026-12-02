@@ -28,5 +28,17 @@
                 <data android:mimeType="x/n" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".CatWidget"
+            android:exported="true"
+            android:label="NoteCard cat">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cat_widget_info" />
+        </receiver>
     </application>
 </manifest>

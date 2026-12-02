@@ -48,7 +48,8 @@ internal class Arrived(val p: ByteArray?, val foreign: Boolean, val id: String?)
 /** What was sealed for the current save, so the result can be applied safely. */
 internal class Prepared(
     val gen: Int, val noteItems: List<String>, val plugins: Set<Char>,
-    val pass: String, val passChanged: Boolean, val data: ByteArray, val wasNew: Boolean
+    val pass: String, val passChanged: Boolean, val data: ByteArray, val wasNew: Boolean,
+    val pet: String
 )
 
 private class PutResult(val err: String?, val capacity: Int?)
@@ -91,6 +92,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal var baseline: List<String> = emptyList()
         set(v) { field = v; baseSet = v.toHashSet() }
     internal var dirty = false
+    /** The card cat (only kept on the card while the "Card cat" plugin is on). */
+    internal var pet: Pet? = null
+    /** The cat as it is on the card, encoded, or "" for none. */
+    internal var basePet = ""
     @Volatile internal var maxSize = 716
     internal var editing: Note? = null
     internal var draft = ""
@@ -178,6 +183,16 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     private var ssButtons: LinearLayout? = null
 
     internal fun has(c: Char) = c in plugins || c in appPlugins
+
+    /** The cat that would be written to the card right now. */
+    internal fun cardPet(): Pet? = if ('a' in plugins) pet else null
+    internal fun petEnc(): String = cardPet()?.let { Codec.encodePet(it) } ?: ""
+
+    /** Keeps the home-screen widget in step (no note text is involved). */
+    internal fun refreshWidget() {
+        WidgetData.remember(this, cardId, cardPet())
+        CatWidget.refresh(this)
+    }
     internal fun isBurn(n: Note) = n.burn && has('b')
     internal val prefs get() = getSharedPreferences("app", MODE_PRIVATE)
 
@@ -354,6 +369,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         paintWindow()
         restyleChrome()
         render()
+        CatWidget.refresh(this)
         ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
             duration = 200
             addUpdateListener { root.setBackgroundColor(it.animatedValue as Int) }
@@ -577,7 +593,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         fpMismatch = false
         pass = null; oldPass = null; passChanged = false
         notes.clear(); plugins.clear(); dirty = false; payload = p; this.foreign = foreign
-        baseline = emptyList(); basePlugins = emptySet()
+        baseline = emptyList(); basePlugins = emptySet(); pet = null; basePet = ""
         editing = null; editField = null; burnNote = null; boardNote = null; filterTag = null; query = ""
         screen = Screen.TAB; tab = Tab.NOTES
         bumpStats("reads")
@@ -611,6 +627,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val removed = left.values.sum()
         var n = maxOf(added, removed)
         if (plugins != basePlugins) n++
+        if (petEnc() != basePet) n++
         if (passChanged || oldPass == null) n++
         return n
     }
@@ -624,7 +641,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (dirty && cardState == 3 && oldPass != null && !passChanged && editing == null && changeCount() == 0) dirty = false
     }
 
-    internal fun usedBytes() = Vault.estimate(Codec.encode(notes.toList(), plugins.toSet()))
+    internal fun usedBytes() = Vault.estimate(Codec.encode(notes.toList(), plugins.toSet(), cardPet()))
 
     private fun showUnsavedSheet(p: ByteArray?, foreign: Boolean, id: String?) {
         closeSheets()
@@ -689,19 +706,21 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         worker.execute {
             var ns: MutableList<Note>? = null
             var ps: MutableSet<Char>? = null
+            var pt: Pet? = null
             try {
                 val n = mutableListOf<Note>()
                 val s = mutableSetOf<Char>()
-                Codec.decode(Vault.open(p, pw), n, s)
+                pt = Codec.decode(Vault.open(p, pw), n, s)
                 ns = n; ps = s
             } catch (e: Exception) { }
             val rn = ns
             val rp = ps
-            runOnUiThread { onOpenResult(gen, pw, rn, rp, viaFp, slot) }
+            val rt = pt
+            runOnUiThread { onOpenResult(gen, pw, rn, rp, rt, viaFp, slot) }
         }
     }
 
-    private fun onOpenResult(gen: Int, pw: String, ns: MutableList<Note>?, ps: MutableSet<Char>?, viaFp: Boolean, slot: String?) {
+    private fun onOpenResult(gen: Int, pw: String, ns: MutableList<Note>?, ps: MutableSet<Char>?, pt: Pet?, viaFp: Boolean, slot: String?) {
         if (isDestroyed || gen != cardGen) return
         unlocking = false
         val id = cardId
@@ -724,12 +743,15 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         plugins.clear(); plugins.addAll(ps)
         baseline = notes.map { Codec.encodeNote(it) }
         basePlugins = plugins.toSet()
+        pet = pt
+        basePet = petEnc()
         pass = pw; oldPass = pw; passChanged = false
         cardState = 3; dirty = false
         root.buzz(HapticFeedbackConstants.CONFIRM)
         hideKeyboard()
         applyRepeats()
         render()
+        refreshWidget()
         if (offer) offerFingerprint(update)
     }
 
@@ -954,6 +976,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         val snapNotes = notes.map { Note(it.text, it.pinned, it.burn, it.repeat, it.reset) }
         val snapPlugs = plugins.toSet()
+        val snapPet = cardPet()?.let { Pet(it.name, it.born, it.fedHour) }
+        val snapPetEnc = snapPet?.let { Codec.encodePet(it) } ?: ""
         val pwChanged = passChanged
         val wasNew = oldPass == null
         val cap = maxSize
@@ -963,12 +987,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         mode = 3
         pendingWrite = null
         setSaveState(PREPARING)
-        setBytes(Vault.estimate(Codec.encode(snapNotes, snapPlugs)), cap)
+        setBytes(Vault.estimate(Codec.encode(snapNotes, snapPlugs, snapPet)), cap)
         worker.execute {
             var data: ByteArray? = null
             var size = 0
             try {
-                data = Vault.seal(Codec.encode(snapNotes, snapPlugs), p)
+                data = Vault.seal(Codec.encode(snapNotes, snapPlugs, snapPet), p)
                 size = NdefMessage(NdefRecord.createMime(Vault.MIME, data)).toByteArray().size
             } catch (e: Exception) { }
             val d = data
@@ -988,7 +1012,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     root.buzz(HapticFeedbackConstants.REJECT)
                     return@runOnUiThread
                 }
-                prepared = Prepared(gen, snapNotes.map { Codec.encodeNote(it) }, snapPlugs, p, pwChanged, d, wasNew)
+                prepared = Prepared(gen, snapNotes.map { Codec.encodeNote(it) }, snapPlugs, p, pwChanged, d, wasNew, snapPetEnc)
                 pendingWrite = d
                 mode = 1
                 setSaveState(WAITING)
@@ -1013,7 +1037,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         oldPass = pr.pass
         baseline = pr.noteItems
         basePlugins = pr.plugins
-        val same = notes.map { Codec.encodeNote(it) } == pr.noteItems && plugins == pr.plugins && pass == pr.pass
+        basePet = pr.pet
+        val same = notes.map { Codec.encodeNote(it) } == pr.noteItems && plugins == pr.plugins && pass == pr.pass && petEnc() == pr.pet
         if (same) {
             dirty = false
             notes.forEach { it.isNew = false }
@@ -1035,7 +1060,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         saveAchievements(data.size)
         root.buzz(HapticFeedbackConstants.CONFIRM)
         if (gen == saveGen && saveSheet != null) setSaveState(SUCCESS, pwChanged = pr.passChanged)
+        WidgetData.saved(this)
         render()
+        refreshWidget()
         // A brand-new card has its own password: offer fingerprint for it if it's in use elsewhere.
         if (pr.wasNew && !pr.passChanged && id != null && PassVault.hasAny(this) && !PassVault.hasOwn(this, id)) {
             main.postDelayed({ if (!isDestroyed && sheets.isEmpty()) offerFingerprint() }, 1400)
@@ -1074,7 +1101,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         achieve("wiped")
         payload = null; pass = null; oldPass = null; passChanged = false; foreign = false
         notes.clear(); plugins.clear(); dirty = false; cardState = 1
-        baseline = emptyList(); basePlugins = emptySet()
+        baseline = emptyList(); basePlugins = emptySet(); pet = null; basePet = ""
         editing = null; editField = null; burnNote = null; boardNote = null
         screen = Screen.TAB; tab = Tab.NOTES
         root.buzz(HapticFeedbackConstants.CONFIRM)
@@ -1156,6 +1183,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         achieve("backup")
         setSaveState(SUCCESS)
         render()
+        refreshWidget()
     }
 
     /** Back or Cancel on the save sheet. */

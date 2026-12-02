@@ -149,6 +149,25 @@ object Personality {
 
         // the cat
         const val PET_HINT = "The cat. Touch and hold to pet."
+
+        // the card cat (optional plugin)
+        const val PET_ADOPT_TITLE = "Adopt the card cat"
+        const val PET_ADOPT_SUB = "A small cat that lives on this card. Feed it now and then. It never dies; it just sulks."
+        const val PET_NAME_HINT = "Its name"
+        const val PET_DEFAULT_NAME = "Mochi"
+        const val PET_ADOPTED = "Meet %s. Save to card so it can move in."
+        const val PET_FED = "%s ate. Save to card so it remembers."
+        const val PET_ASLEEP = "Asleep"
+        /** By hunger: full, content, peckish, hungry, sulking. */
+        val PET_MOODS = listOf("Full and purring", "Content", "Watching you\u2026", "Grumpy. Feed me.", "Sulking")
+
+        // the home-screen widget
+        const val WIDGET_AWAKE = "Keeping watch"
+        const val WIDGET_SLEEPY = "Sleepy"
+        const val WIDGET_HAPPY = "Happy you saved"
+        const val WIDGET_BORED = "Bored. Visit sometime?"
+        const val WIDGET_BACKUP_OLD = "%s: last backup %d days ago"
+        const val WIDGET_NO_BACKUP = "%s: no backup yet"
         const val ACHIEVEMENT = "Achievement unlocked · %s"
 
         const val FOOTER = "NoteCard 4.2 · notes live only on your card"
@@ -174,6 +193,8 @@ object Personality {
         Ach("perfect", "Teacher's pet", "Get every flashcard right in one run."),
         Ach("themes", "All the eyes", "Try every theme."),
         Ach("who", "Who goes there?", "Type a wrong password three times in a row."),
-        Ach("devotee", "Devotee", "Save while the Worship theme is on.")
+        Ach("devotee", "Devotee", "Save while the Worship theme is on."),
+        Ach("adopt", "A cat of your own", "Adopt the card cat."),
+        Ach("well_fed", "Well fed", "Feed the card cat 10 times.")
     )
 }

@@ -43,3 +43,5 @@ Run through this on a real phone before tagging a release.
 19. Touch and hold the cat's eyes. Expect: happy eyes and a purr. Tap: a blink.
 20. Worship theme: serif titles, the sigil logo, flickering red eyes, gold borders and ritual wording. Other themes are unchanged.
 21. Achievements: unlock a few (first tap, first save, pet the cat) and check Settings → Achievements.
+22. Widget: add "NoteCard cat" to the home screen. Expect: themed card with the cat, streak/saves/achievements, and a tap opens the app. Change theme or save: the widget updates. It never shows note text.
+23. Card cat: turn on the Card cat plugin, adopt and save. Expect: about 20 bytes more used, the cat on the Notes tab and the widget, and "Feed" marks a change to save. Turn the plugin off and save: the cat is gone and the bytes come back.

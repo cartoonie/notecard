@@ -54,7 +54,9 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 
 **Look and feel**
 - A black cat whose glowing eyes blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
-- 18 achievements to unlock, from "Hello, cat" to "Nine lives"
+- 20 achievements to unlock, from "Hello, cat" to "Nine lives"
+- A home-screen widget: the cat in your theme, your streak and stats, and a gentle nudge when a backup is getting old
+- An optional card cat that lives on the card (about 20 bytes): feed it now and then, and it shows up on the widget
 - Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
 - Six cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship), applied live. Worship has its own ritual style: serif type, a sigil, candle-flame eyes and its own words.
 - Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
@@ -67,6 +69,7 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 | **Tags** – nested tags and filter chips | **Callouts** – `> [!tip]` coloured boxes |
 | **Pinned notes** | **Flashcards** – `Question :: Answer` quizzes |
 | **Templates** – shopping, shift log, class notes | **Kanban board** – `## Columns` of checkboxes |
+| **Card cat** – a pet that lives on the card | |
 | | **Password generator** |
 | | **Repeating checklists** – untick daily or weekly |
 | | **Burn after reading** – removed once opened |
@@ -171,6 +174,7 @@ app/src/main/java/dev/ethan/notecard/
   Editor.kt         note editor, list continuation, Insert sheet
   Ui.kt             shared components: Sheet, Snack, Field, Btn, Pill, CatEyes
   Cards.kt          card names, backups and achievements (stored on the phone)
+  Widget.kt         the home-screen cat widget
   Theme.kt          cat-eye colours and design tokens
   Model.kt          notes, tags, links, previews, card item format    (pure Kotlin)
   Features.kt       flashcards, kanban, passwords, list helpers       (pure Kotlin)

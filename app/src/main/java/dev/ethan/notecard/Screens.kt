@@ -31,7 +31,8 @@ internal val CARD_PLUGINS = listOf(
     Plugin('l', "Links", "Connect notes with [[double brackets]] and see backlinks.", R.drawable.ic_link),
     Plugin('t', "Tags", "Use #tags (nested like #work/shifts) and filter by them.", R.drawable.ic_hash),
     Plugin('p', "Pinned notes", "Keep important notes at the top of your list.", R.drawable.ic_pin),
-    Plugin('m', "Templates", "Start new notes from a shopping list, shift log, or class notes.", R.drawable.ic_notes)
+    Plugin('m', "Templates", "Start new notes from a shopping list, shift log, or class notes.", R.drawable.ic_notes),
+    Plugin('a', "Card cat", "A little cat that lives on the card (about 20 bytes). Feed it now and then; it never dies, it just sulks. Turning this off lets it go when you save.", R.drawable.ic_cat)
 )
 
 // Saved IN THE APP (use no card space)
@@ -220,7 +221,7 @@ private fun MainActivity.newCardForm() {
             achieve("named")
         }
         pass = pw.value; oldPass = null; passChanged = false
-        notes.clear(); plugins.clear()
+        notes.clear(); plugins.clear(); pet = null; basePet = ""
         baseline = emptyList(); basePlugins = emptySet()
         dirty = true; cardState = 3
         hideKeyboard()
@@ -293,6 +294,7 @@ private fun MainActivity.lockedCard() {
 private fun MainActivity.notesList() {
     cardRow()
     meter()
+    petCard()
     val allTags = notes.filter { !isBurn(it) }.flatMap { it.tags }.distinct().sorted()
     if (has('t') && allTags.isNotEmpty()) {
         val chips = mutableListOf<View>()
@@ -338,7 +340,7 @@ private fun MainActivity.notesList() {
 }
 
 private fun MainActivity.meter() {
-    val items = Codec.encode(notes.toList(), plugins.toSet())
+    val items = Codec.encode(notes.toList(), plugins.toSet(), cardPet())
     val used = Vault.estimate(items)
     val sz = Vault.sizes(items)
     val frac = used.toFloat() / maxSize
@@ -1170,4 +1172,61 @@ private fun MainActivity.addItemSheet(n: Note, ci: Int, colName: String, done: (
     s.add(add)
     s.focus(f.edit)
     s.show()
+}
+
+// ==================================================================== card cat
+
+internal fun nowHour(): Int = (System.currentTimeMillis() / 3_600_000L).toInt()
+
+private fun ago(hours: Int): String = when {
+    hours < 1 -> "just now"
+    hours < 48 -> "${hours}h ago"
+    else -> "${hours / 24} days ago"
+}
+
+/** The card cat on the Notes tab: adopt it, or see how it's doing and feed it. */
+private fun MainActivity.petCard() {
+    if ('a' !in plugins) return
+    val p = pet
+    val c = card(pad = 14)
+    if (p == null) {
+        val head = row()
+        head.addView(icon(R.drawable.ic_cat, 22, C.AMBER), lin(dp(22), dp(22)).apply { setMargins(0, 0, dp(10), 0) })
+        head.addView(tv(Personality.Say.PET_ADOPT_TITLE, 17f, C.TEXT, bold = true).apply { typeface = HEAD }, lin(0, -2, 1f))
+        c.addView(head)
+        c.addView(caption(Personality.Say.PET_ADOPT_SUB), lpm(4, 12))
+        val f = Field(this, Personality.Say.PET_NAME_HINT, R.drawable.ic_paw)
+        c.addView(f, lpm(0, 10))
+        fun adopt() {
+            val name = f.value.trim().ifEmpty { Personality.Say.PET_DEFAULT_NAME }.take(16)
+            pet = Pet(name, LocalDate.now().toEpochDay().toInt(), nowHour())
+            dirty = true
+            hideKeyboard()
+            achieve("adopt")
+            render()
+            refreshWidget()
+            snack(Personality.Say.PET_ADOPTED.format(name))
+        }
+        f.onDone = { adopt() }
+        c.addView(Btn(this, "Adopt", Btn.PRIMARY, R.drawable.ic_paw).tap { adopt() })
+    } else {
+        val (mood, words) = petMood(p, nowHour(), java.time.LocalTime.now().hour)
+        val r = row()
+        r.addView(petEyes(mood), lin(dp(96), dp(48)).apply { setMargins(0, 0, dp(12), 0) })
+        val col = col()
+        col.addView(tv(p.name, 17f, C.TEXT, bold = true).apply { typeface = HEAD; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        val age = p.ageDays(LocalDate.now().toEpochDay().toInt())
+        col.addView(caption("$words \u00b7 fed ${ago(p.hoursSinceFed(nowHour()))} \u00b7 ${if (age == 1) "1 day" else "$age days"} old"))
+        r.addView(col, lin(0, -2, 1f))
+        r.addView(Btn(this, "Feed", Btn.QUIET, height = T.TOUCH).tap {
+            p.fedHour = nowHour()
+            dirty = true
+            if (Achievements.bump(this, "feeds") >= 10) achieve("well_fed")
+            render()
+            refreshWidget()
+            snack(Personality.Say.PET_FED.format(p.name))
+        }, lin(-2, -2).apply { setMargins(dp(8), 0, 0, 0) })
+        c.addView(r)
+    }
+    content.addView(c, lpm(0, 14))
 }

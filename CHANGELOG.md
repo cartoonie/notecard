@@ -17,7 +17,9 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 - **Named cards:** give each card a name (when setting it up, above your notes, or in Settings). Names live on the phone only.
 - **Per-card fingerprint unlock:** each card keeps its own saved password, so a new card no longer clashes with your old one. The single password from 4.1 moves to the card it opens.
 - **Pet the cat:** touch and hold its eyes for happy eyes and a purr. A quick tap makes it blink.
-- **Achievements:** 18 of them, from "Hello, cat" to "Night owl" and "Nine lives". See them in Settings → Look.
+- **Home-screen widget:** the cat in your theme, your streak, saves and achievements, and a quiet backup nudge when a card's backup is a week behind. Its face changes through the day (sleepy at night, happy after a save, bored if you've been away). Tap it to open NoteCard. Long-press your home screen → Widgets → NoteCard cat.
+- **Card cat (optional card plugin, off by default):** adopt a cat that lives on the card in about 20 bytes. Feed it now and then; it never dies, it just gets grumpy and then sulks. Its mood shows on the Notes tab and on the widget. Turning the plugin off lets it go at the next save.
+- **Achievements:** 20 of them, from "Hello, cat" to "Night owl" and "Nine lives". See them in Settings → Look.
 - `Personality.kt`: one file with the colours, corners, fonts, cat settings and the app's words, editable on GitHub.
 - `docs/CODE_TOUR.md`: a plain-English guide to the code.
 

@@ -93,6 +93,24 @@ class Note(
 }
 
 /**
+ * The card cat (optional "Card cat" plugin). It lives on the card: name, the day it was adopted and
+ * the hour it last ate. It never dies; it just gets grumpy and then sulks if you forget it.
+ */
+class Pet(var name: String, var born: Int, var fedHour: Int) {
+    /** 0 full, 1 content, 2 peckish, 3 hungry, 4 sulking. */
+    fun hunger(nowHour: Int): Int = when ((nowHour - fedHour).coerceAtLeast(0)) {
+        in 0..5 -> 0
+        in 6..17 -> 1
+        in 18..35 -> 2
+        in 36..71 -> 3
+        else -> 4
+    }
+
+    fun hoursSinceFed(nowHour: Int) = (nowHour - fedHour).coerceAtLeast(0)
+    fun ageDays(today: Int) = (today - born).coerceAtLeast(0)
+}
+
+/**
  * What goes on the card: an optional config item (which card plugins are on) followed by the notes.
  * Each note may start with invisible flag characters: pinned, burn, and repeat+day.
  */
@@ -101,6 +119,21 @@ object Codec {
     private const val CFG = '\u0003'
     private const val BURN = '\u0004'
     private const val REP = '\u0005'
+    private const val PET = '\u0006'
+    private const val FS = '\u001f'
+
+    fun encodePet(p: Pet): String {
+        val name = p.name.filter { it >= ' ' }.take(16)
+        return PET + name + FS + p.born.toString(36) + FS + p.fedHour.toString(36)
+    }
+
+    private fun decodePet(s: String): Pet? {
+        val parts = s.drop(1).split(FS)
+        if (parts.size < 3) return null
+        val born = parts[1].toIntOrNull(36) ?: return null
+        val fed = parts[2].toIntOrNull(36) ?: return null
+        return Pet(parts[0], born, fed)
+    }
 
     fun encodeNote(n: Note): String {
         val sb = StringBuilder()
@@ -110,19 +143,24 @@ object Codec {
         return sb.toString() + n.text
     }
 
-    fun encode(notes: List<Note>, plugins: Set<Char>): List<String> {
+    fun encode(notes: List<Note>, plugins: Set<Char>, pet: Pet? = null): List<String> {
         val out = mutableListOf<String>()
         if (plugins.isNotEmpty()) out.add(CFG + plugins.sorted().joinToString(""))
+        if (pet != null) out.add(encodePet(pet))
         notes.forEach { out.add(encodeNote(it)) }
         return out
     }
 
-    fun decode(items: List<String>, notes: MutableList<Note>, plugins: MutableSet<Char>) {
+    /** Fills [notes] and [plugins]; returns the card cat, if the card has one. */
+    fun decode(items: List<String>, notes: MutableList<Note>, plugins: MutableSet<Char>): Pet? {
         notes.clear()
         plugins.clear()
+        var pet: Pet? = null
         items.forEach { s ->
             if (s.startsWith(CFG)) {
                 s.drop(1).forEach { plugins.add(it) }
+            } else if (s.startsWith(PET)) {
+                pet = decodePet(s)
             } else {
                 var i = 0
                 var pinned = false
@@ -144,5 +182,6 @@ object Codec {
                 notes.add(Note(s.substring(minOf(i, s.length)), pinned, burn, rep, reset))
             }
         }
+        return pet
     }
 }
