@@ -58,11 +58,12 @@ Black cat meets a terminal: near-black surfaces, sharp edges, monospace type, a 
 - A home-screen widget: the cat in your theme, your streak and stats, and a gentle nudge when a backup is getting old
 - An optional card cat that lives on the card (about 20 bytes): feed it now and then, and it shows up on the widget
 - Terminal-style type and sharp edges, with a calm tone: no alarms for unsaved changes, just "Not on the card yet"
-- Ten cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship, Merseybeat, Paper, Christmas, Watermelon Sugar), applied live:
+- Ten cat-eye themes (Amber, Green, Blue, Copper, Yellow and black, Worship, Merseybeat, Paper, Christmas, Disco, Occasionally), applied live:
   - **Worship**: a ritual style with serif type, a sigil, candle-flame eyes, and an altar where you light four candles, get a song to listen to tonight and tick off the albums.
   - **Merseybeat**: a light 60s pop theme with a mop-top cat, a spinnable record, Penny Lane signs, strawberry pins and song titles everywhere.
   - **Christmas**: snow, twinkling lights, a cat in a Santa hat and a countdown in sleeps.
-  - **Watermelon Sugar**: a light 70s glam pop theme with script titles, a disco ball, a cat in a pink feather boa, ticket-stub card names, cherry pins, a watermelon storage bar and song titles everywhere.
+  - **Disco, Occasionally**: a light disco-pop theme with script titles, a turning disco ball, silver glitter, a cat with one pink eye and one blue in a pink feather boa, saves sealed with a lipstick kiss, ticket-stub card names, cherry pins, a watermelon storage bar and song titles everywhere.
+- The app icon follows the theme (Settings → Look → App icon matches theme).
   - **Paper**: an e-ink screen, with grain, soft serif ink, dithered eyes and an e-reader page-turn flash.
 - Bottom sheets, quick motion, haptics, 48dp touch targets and TalkBack labels throughout
 

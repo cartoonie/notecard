@@ -34,7 +34,7 @@ object C {
     var paper = false
     /** The current theme is the Christmas one. */
     var festive = false
-    /** The current theme is Watermelon Sugar (glam). */
+    /** The current theme is Disco, Occasionally (glam). */
     var glam = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false

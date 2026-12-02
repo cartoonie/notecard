@@ -57,7 +57,7 @@ class Ach(
     private val festive: String? = null,
     private val glam: String? = null
 ) {
-    /** The title to show: Merseybeat, Worship, Christmas and Watermelon Sugar swap in their own when there is one. */
+    /** The title to show: Merseybeat, Worship, Christmas and Disco, Occasionally swap in their own when there is one. */
     val shown: String get() = when {
         C.pop && pop != null -> pop
         C.ritual && ritual != null -> ritual

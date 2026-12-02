@@ -51,7 +51,12 @@ class ThemeTest {
         assertEquals(C.POP, byName["Merseybeat"]?.style)
         assertEquals(C.PAPER, byName["Paper"]?.style)
         assertEquals(C.FESTIVE, byName["Christmas"]?.style)
-        assertEquals(C.GLAM, byName["Watermelon Sugar"]?.style)
+        assertEquals(C.GLAM, byName["Disco, Occasionally"]?.style)
+    }
+
+    @Test fun everyThemeHasAnAppIcon() {
+        // LauncherIcon.KEYS lines up with the themes; the manifest has an .Icon<Key> alias for each.
+        assertEquals(Personality.THEMES.size, LauncherIcon.KEYS.size)
     }
 
     @Test fun altarHasTheFourAlbums() {

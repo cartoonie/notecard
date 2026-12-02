@@ -139,16 +139,26 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ------------------------------------------------------------------ views
     internal lateinit var root: LinearLayout
     internal lateinit var stage: FrameLayout
-    private var snow: Snowfall? = null
+    private var snow: View? = null
 
-    /** Christmas: snow falling behind the notes. Added or removed to match the theme and setting. */
+    /**
+     * What drifts behind the notes: snow for Christmas, glitter for Disco, Occasionally. Added or
+     * removed to match the theme and its setting.
+     */
     internal fun updateSnow() {
-        val want = C.festive && prefs.getBoolean("snow", Personality.SNOW)
-        if (want && snow == null) {
-            snow = Snowfall(this).also { stage.addView(it, 0, FrameLayout.LayoutParams(-1, -1)) }
-        } else if (!want && snow != null) {
-            snow?.let { stage.removeView(it) }
-            snow = null
+        val want: String? = when {
+            C.festive && prefs.getBoolean("snow", Personality.SNOW) -> "snow"
+            C.glam && prefs.getBoolean("glitter", Personality.GLITTER) -> "glitter"
+            else -> null
+        }
+        if (want == snow?.tag) return
+        snow?.let { stage.removeView(it) }
+        snow = null
+        if (want != null) {
+            val v: View = if (want == "snow") Snowfall(this) else Glitter(this)
+            v.tag = want
+            stage.addView(v, 0, FrameLayout.LayoutParams(-1, -1))
+            snow = v
         }
     }
     internal lateinit var sv: ScrollView
@@ -316,6 +326,13 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     override fun onPause() {
         super.onPause()
         try { nfc?.disableReaderMode(this) } catch (e: Exception) { }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Swap the home-screen icon to match the theme now that you've left the app.
+        val p = prefs
+        LauncherIcon.apply(this, p.getInt("theme", 0), p.getBoolean("match_icon", true))
     }
 
     override fun onDestroy() {
@@ -976,7 +993,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (C.festive) achieve("merry")
         if (C.glam) {
             achieve("kindness")
-            if (Achievements.bump(this, "glam_saves") >= 6) achieve("sunflower")
+            val n = Achievements.bump(this, "glam_saves")
+            if (n >= 6) achieve("sunflower")
+            if (n >= 25) achieve("kiss")
         }
         if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
         val d = java.time.LocalDate.now()
@@ -1554,7 +1573,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 C.ritual -> { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
                 C.pop -> { setImageResource(R.drawable.ic_vinyl); setColorFilter(C.TEXT) }
                 C.festive -> setImageResource(R.drawable.ic_ornament)
-                C.glam -> setImageResource(R.drawable.ic_melon)
+                C.glam -> setImageResource(R.drawable.ic_discocat)
                 C.paper -> {
                     // Ink on paper: the usual mark in greyscale
                     setImageResource(R.drawable.ic_ear_mark)

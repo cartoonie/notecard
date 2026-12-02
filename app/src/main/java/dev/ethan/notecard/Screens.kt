@@ -125,7 +125,10 @@ private fun MainActivity.noCard() {
         } else if (C.glam) {
             // A disco ball turning above the cat. Tap it and the lights go up.
             val ball = DiscoBall(this)
-            ball.onSpin = { achieve("lights_up") }
+            ball.onSpin = {
+                achieve("lights_up")
+                if (Achievements.bump(this, "disco_spins") >= 10) achieve("dance_no_more")
+            }
             hero.addView(ball, FrameLayout.LayoutParams(dp(220), dp(210), Gravity.CENTER))
         }
         hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(if (C.pop || C.festive || C.glam) 120 else 110), if (C.glam) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else Gravity.CENTER))
@@ -788,6 +791,10 @@ internal fun MainActivity.settingsTab() {
         chevronItem(R.drawable.ic_paw, "Cat-eye theme", value = v) { themeSheet() }
         val got = Achievements.unlockedCount(ctx)
         chevronItem(R.drawable.ic_trophy, "Achievements", value = ctx.caption("$got / ${Personality.ACHIEVEMENTS.size}")) { achievementsSheet() }
+        switchItem(R.drawable.ic_apps, "App icon matches theme", prefs.getBoolean("match_icon", true)) { _, on ->
+            prefs.edit().putBoolean("match_icon", on).apply()
+            snack(if (on) "The icon changes when you leave the app." else "Back to the classic icon when you leave the app.")
+        }
         if (C.paper) {
             switchItem(R.drawable.ic_eye, "Page-turn flash", prefs.getBoolean("paper_flash", Personality.PAPER_FLASH)) { _, on ->
                 prefs.edit().putBoolean("paper_flash", on).apply()
@@ -797,6 +804,12 @@ internal fun MainActivity.settingsTab() {
         if (C.festive) {
             switchItem(R.drawable.ic_sparkle, "Snow", prefs.getBoolean("snow", Personality.SNOW)) { _, on ->
                 prefs.edit().putBoolean("snow", on).apply()
+                updateSnow()
+            }
+        }
+        if (C.glam) {
+            switchItem(R.drawable.ic_sparkle, "Glitter", prefs.getBoolean("glitter", Personality.GLITTER)) { _, on ->
+                prefs.edit().putBoolean("glitter", on).apply()
                 updateSnow()
             }
         }
@@ -836,7 +849,7 @@ private fun MainActivity.cardRow() {
     r.addView(icon(R.drawable.ic_nfc, 16, C.TEXT_MUTED), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(8), 0) })
     val nm = Cards.name(this, id)
     if (C.glam) {
-        // Watermelon Sugar: the card's name on a concert ticket
+        // Disco, Occasionally: the card's name on a concert ticket
         r.addView(ticketStub(nm ?: Personality.Say.UNNAMED_CARD).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, lin(-2, -2).apply { setMargins(0, dp(4), 0, dp(4)) })

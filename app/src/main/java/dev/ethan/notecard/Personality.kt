@@ -59,7 +59,8 @@ object Personality {
     //            borders, ritual words and the altar; C.POP for 60s type, a record logo, a
     //            mop-top cat and 60s pop words; C.PAPER for an e-ink screen (see the paper
     //            settings below); C.FESTIVE for Christmas: snow, lights and a Santa hat;
-    //            C.GLAM for 70s glam pop: script titles, a disco ball and a cat in a feather boa
+    //            C.GLAM for disco glam pop: script titles, a disco ball, glitter, kiss marks and
+    //            a cat with odd eyes in a feather boa
     //  green/red/blue  optional; light themes need darker ones so text stays readable
     val THEMES = listOf(
         //       name                bg         mantle     crust      surface    surface2   text       sub        muted      textMuted  accent     eye
@@ -79,8 +80,8 @@ object Personality {
         // Festive style: a pine-green night, snow-white text, berry red, fairy-light gold eyes
         C.Theme("Christmas",        "#0f1c16", "#0a140f", "#060c09", "#162820", "#20382c", "#f5f0e6", "#c9c0ad", "#6c8074", "#a0ab9c", "#f47c84", "#f3c552",
             style = C.FESTIVE, green = "#86d897", red = "#ff9b8f", blue = "#9cc3ff"),
-        // Glam style: cream and blush, plum ink, watermelon pink, rind-green eyes
-        C.Theme("Watermelon Sugar", "#fdf3ee", "#f6e4dc", "#fffaf7", "#fff8f4", "#f4e0d8", "#2a1a20", "#5a4049", "#b08f99", "#6e535c", "#b4234e", "#2f7a55",
+        // Glam style: pearl and silver, midnight ink, hot pink, odd eyes (pink and blue, see ODD_EYE)
+        C.Theme("Disco, Occasionally", "#f6f3f8", "#ebe6f0", "#ffffff", "#fcfbfe", "#e9e3ef", "#1f1a2b", "#4b4360", "#9d94b0", "#5f5672", "#c2185b", "#d6336c",
             style = C.GLAM, green = "#2f6b3a", red = "#a8231f", blue = "#2c5a8c")
     )
 
@@ -97,6 +98,13 @@ object Personality {
     /** A faint ghost of the last screen that fades away after a page turn. */
     const val PAPER_GHOST = true
 
+    // ------------------------------------------------------------------ Disco, Occasionally theme
+    /** The cat's second eye in Disco, Occasionally (the first is the theme's eye colour). */
+    const val ODD_EYE = "#2f6fd6"
+
+    /** Silver glitter that twinkles behind the app in Disco, Occasionally (also a switch in Settings). */
+    const val GLITTER = true
+
     // ------------------------------------------------------------------ Christmas theme
     /** Snow falling behind the app (can also be turned off in Settings). */
     const val SNOW = true
@@ -110,7 +118,7 @@ object Personality {
     // ------------------------------------------------------------------ words
     // Each line is what the app says. Lines written with r(...) can have extra wording for
     // Worship (ritual =), Merseybeat (pop =), Paper (paper =), Christmas (festive =) and
-    // Watermelon Sugar (glam =).
+    // Disco, Occasionally (glam =).
     // Any left out use the first, normal one.
     object Say {
         private fun r(normal: String, ritual: String = normal, pop: String = normal, paper: String = normal, festive: String = normal, glam: String = normal) = when {
@@ -122,12 +130,12 @@ object Personality {
             else -> normal
         }
 
-        /** Watermelon Sugar's greeting follows the day. */
+        /** Disco, Occasionally's greeting follows the day, and the night out. */
         private val glamHello: String get() = when (hour) {
             in 5..10 -> "Daylight. The cat's up and golden."
-            in 11..16 -> "Sunflower hours. The cat's basking."
+            in 11..16 -> "Ready, steady, go. The cat's all ears."
             in 17..21 -> "Late night talking? The cat's all ears."
-            else -> "Falling asleep? The cat isn't."
+            else -> "Disco, occasionally. The cat's still out."
         }
 
         private val hour get() = java.time.LocalTime.now().hour
@@ -178,7 +186,7 @@ object Personality {
         const val SETUP_NOTE = "There's no password reset, so pick something you'll remember."
         const val WEAK_TIP = "Tip: 3–4 random words are much harder to guess."
         val CARD_READY get() = r("Card's ready. Write something, then tap Save.", "The card is bound. Write, then offer it to the card.",
-            "Card's ready. Write something, then press it with Save.", festive = "Card's ready. Write something, then tap Wrap.", glam = "Card's ready. Write something golden, then tap Save ♡.")
+            "Card's ready. Write something, then press it with Save.", festive = "Card's ready. Write something, then tap Wrap.", glam = "Card's ready. Write something, then tap Save ♡.")
         val LOCKED_TITLE get() = r("This card is locked", "This card is sealed", "Under lock and key", festive = "No peeking till you unlock it", glam = "Behind the velvet rope")
         val WRONG_PASSWORD get() = r("Hmm, that's not this card's password.", "The seal does not yield.",
             "Help! That's not this card's password.", festive = "Naughty list. That's not this card's password.", glam = "Sign of the times: that's not this card's password.")
@@ -195,13 +203,13 @@ object Personality {
         val UNSAVED_MANY get() = r("%d changes not on the card yet", "%d changes await the card", "%d changes not pressed yet", festive = "%d changes not wrapped yet")
         val EDITOR_ON_CARD get() = r("On card", "Kept", "On the record", festive = "Wrapped", glam = "On the card ♡")
         val EDITOR_DRAFT get() = r("Not saved yet", "Awaiting", "Not pressed yet", festive = "Not wrapped yet")
-        val SAVE_PREPARING get() = r("Getting ready…", "Preparing the offering…", "Tuning up…", festive = "Finding the tape…", glam = "Warming up the disco ball…")
+        val SAVE_PREPARING get() = r("Getting ready…", "Preparing the offering…", "Tuning up…", festive = "Finding the tape…", glam = "Ready, steady, go…")
         const val SAVE_PREPARING_SUB = "Encrypting your notes."
-        val SAVE_WAITING get() = r("Hold your card to the phone", "Present your card", "Pop your card on the phone", glam = "Hold your card close")
+        val SAVE_WAITING get() = r("Hold your card to the phone", "Present your card", "Pop your card on the phone", glam = "The waiting game: hold your card close")
         val SAVE_WAITING_SUB get() = r("Keep it still until it buzzes.", "Hold it still. The cat is listening.", "Hold still while it spins up.")
-        val SAVE_WRITING get() = r("Writing… keep it still", "The token is being laid down…", "Recording at Studio Two… keep it still", festive = "Wrapping… keep it still", glam = "Saving… keep it still, sunflower")
-        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Saved. Golden.")
-        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Your notes are tucked in, safe and sound.")
+        val SAVE_WRITING get() = r("Writing… keep it still", "The token is being laid down…", "Recording at Studio Two… keep it still", festive = "Wrapping… keep it still", glam = "Saving… keep it still, superstar")
+        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.")
+        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.")
         const val SAVE_FAILED = "Couldn't save"
         const val TOO_BIG = "That's more than this card holds (%d bytes). Trim a note or turn off a card plugin."
         const val OTHER_CARD = "This card has different notes or another password. Unlock it first, or wipe it."
@@ -229,7 +237,7 @@ object Personality {
 
         // notes
         val EMPTY_TITLE get() = r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet")
-        val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.", "Tap + to lay down the first track.", "Tap + to write the first line.", "Tap + to wrap up the first one.", glam = "Tap + and start something golden.")
+        val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.", "Tap + to lay down the first track.", "Tap + to write the first line.", "Tap + to wrap up the first one.", glam = "Kiss all the time. Write, occasionally. Tap + to start.")
         val BURNED get() = r("Poof. That note's gone. Save to clear it from the card.", "It has burned. Save to finish the rite.",
             "Gone, like yesterday. Save to clear it from the card.", festive = "Up the chimney. Save to clear it from the card.", glam = "Gone, like daydreaming. Save to clear it from the card.")
         const val DELETED = "Note deleted."
@@ -244,9 +252,9 @@ object Personality {
             "Carry that weight: %d%% full · about %d words left", festive = "Stuffed like a stocking: %d%% full · about %d words left", glam = "Nearly a full house: %d%% full · about %d words left")
 
         // search
-        val SEARCH_HINT get() = r("Search titles, text and #tags", "Seek among the notes", "Search here, there and everywhere", glam = "Search your fine lines")
+        val SEARCH_HINT get() = r("Search titles, text and #tags", "Seek among the notes", "Search here, there and everywhere", glam = "Are you looking yet?")
         val SEARCH_START get() = r("Search every note on this card", "Seek, and the card will answer", "Look here, there and everywhere on this card", glam = "Find any note on this card")
-        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” here. Just watermelon sugar.")
+        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.")
 
         // settings
         val HELP get() = r("Help", "Guidance", "Help!")
@@ -269,7 +277,7 @@ object Personality {
         // the home-screen widget
         val WIDGET_AWAKE get() = r("Keeping watch", "Listening", "On the record", "Reading quietly", "Waiting up for Santa", glam = "Golden")
         val WIDGET_SLEEPY get() = r("Sleepy", "Communing with Sleep", "Golden slumbers", "Dozing on the page", "Dreaming of a white Christmas", glam = "Falling asleep")
-        val WIDGET_HAPPY get() = r("Happy you saved", "The offering pleased it", "Pressed. Smashing!", festive = "Happy you saved. Merry!", glam = "Saved. Golden.")
+        val WIDGET_HAPPY get() = r("Happy you saved", "The offering pleased it", "Pressed. Smashing!", festive = "Happy you saved. Merry!", glam = "Sealed with a kiss.")
         val WIDGET_BORED get() = r("Bored. Visit sometime?", "It awaits your return", "Lonely hearts club. Visit sometime?", festive = "Bored. Come visit the tree?", glam = "Are you listening yet? Visit sometime.")
         const val WIDGET_BACKUP_OLD = "%s: last backup %d days ago"
         const val WIDGET_NO_BACKUP = "%s: no backup yet"
@@ -294,7 +302,7 @@ object Personality {
         // Christmas
         const val LIGHTS_DESC = "A string of Christmas lights. Tap to twinkle."
 
-        // Watermelon Sugar
+        // Disco, Occasionally
         const val KINDNESS = "treat people with kindness"
         const val DISCO_DESC = "A disco ball. Tap to spin it."
         const val TICKET = "ADMIT ONE"
@@ -308,7 +316,7 @@ object Personality {
     val ACHIEVEMENTS = listOf(
         Ach("hello", "Hello, cat", "Tap your first card.", pop = "From Me to You", ritual = "The Summoning", festive = "Jingle Bells", glam = "Sign of the Times"),
         Ach("first_save", "Into the card", "Save to a card for the first time.", pop = "Love Me Do", ritual = "The Offering", festive = "The first gift", glam = "Golden"),
-        Ach("saves_10", "Regular", "Save 10 times.", pop = "Paperback Writer", ritual = "Higher", festive = "Ten lords a-leaping", glam = "Music for a Sushi Restaurant"),
+        Ach("saves_10", "Regular", "Save 10 times.", pop = "Paperback Writer", ritual = "Higher", festive = "Ten lords a-leaping", glam = "Ready, Steady, Go!"),
         Ach("saves_100", "Devoted", "Save 100 times.", pop = "The Long and Winding Road", ritual = "Ascensionism", festive = "Santa's workshop", glam = "Love On Tour"),
         Ach("night_owl", "Night owl", "Save between midnight and 5 a.m.", pop = "Blackbird", ritual = "The Night Does Not Belong to God", festive = "Silent night", glam = "Late Night Talking"),
         Ach("early_bird", "Early bird", "Save between 5 and 7 a.m.", pop = "Here Comes the Sun", ritual = "Emergence", festive = "Christmas morning", glam = "Daylight"),
@@ -316,13 +324,13 @@ object Personality {
         Ach("pet_1", "Gentle hands", "Pet the cat (touch and hold its eyes).", pop = "I Want to Hold Your Hand", ritual = "Sugar", festive = "Warm paws", glam = "Adore You"),
         Ach("pet_25", "Cat person", "Pet the cat 25 times.", pop = "All You Need Is Love", ritual = "Caramel", festive = "Lap cat by the fire", glam = "Love of My Life"),
         Ach("named", "It has a name", "Give a card a name.", pop = "Something", ritual = "Past Self", festive = "A name tag on the gift", glam = "Matilda"),
-        Ach("backup", "Nine lives", "Back up a card to another card.", pop = "Two of Us", ritual = "Granite", festive = "One for the stocking", glam = "Two Ghosts"),
+        Ach("backup", "Nine lives", "Back up a card to another card.", pop = "Two of Us", ritual = "Granite", festive = "One for the stocking", glam = "Coming Up Roses"),
         Ach("wiped", "Clean slate", "Wipe a card.", pop = "Hello, Goodbye", ritual = "This Place Will Become Your Tomb", festive = "Fresh snow", glam = "As It Was"),
         Ach("full", "Every byte counts", "Save a card that's at least 90% full.", pop = "Carry That Weight", ritual = "Vore", festive = "Stuffed like a stocking", glam = "Fine Line"),
         Ach("burned", "Up in smoke", "Read a burn-after-reading note.", pop = "Yesterday", ritual = "Dark Signs", festive = "Up the chimney", glam = "Falling"),
-        Ach("perfect", "Teacher's pet", "Get every flashcard right in one run.", pop = "Getting Better", ritual = "Euclid", festive = "The nice list", glam = "Only Angel"),
+        Ach("perfect", "Teacher's pet", "Get every flashcard right in one run.", pop = "Getting Better", ritual = "Euclid", festive = "The nice list", glam = "Paint By Numbers"),
         Ach("themes", "All the eyes", "Try every theme.", pop = "Magical Mystery Tour", ritual = "Take Me Back to Eden", festive = "Deck the halls", glam = "Canyon Moon"),
-        Ach("who", "Who goes there?", "Type a wrong password three times in a row.", pop = "Help!", ritual = "Are You Really Okay?", festive = "The naughty list", glam = "Keep Driving"),
+        Ach("who", "Who goes there?", "Type a wrong password three times in a row.", pop = "Help!", ritual = "Are You Really Okay?", festive = "The naughty list", glam = "Are You Listening Yet?"),
         Ach("devotee", "Devotee", "Save while the Worship theme is on."),
         Ach("pressed", "Smashing!", "Save while the Merseybeat theme is on."),
         Ach("ink", "Ink on paper", "Save while the Paper theme is on."),
@@ -343,12 +351,14 @@ object Personality {
         // Christmas's own
         Ach("all_bright", "All is bright", "Tap the string of lights in the Christmas theme."),
         Ach("eve", "Christmas Eve", "Save on Christmas Eve."),
-        // Watermelon Sugar's own
-        Ach("kindness", "Treat People With Kindness", "Save while the Watermelon Sugar theme is on."),
-        Ach("aperture", "Aperture", "Open a new era: switch to Watermelon Sugar."),
-        Ach("lights_up", "Lights Up", "Spin the disco ball on the Watermelon Sugar home screen."),
-        Ach("cherry", "Cherry", "Pin a note while Watermelon Sugar is on."),
-        Ach("sunflower", "Sunflower, Vol. 6", "Save six times while Watermelon Sugar is on."),
-        Ach("kiwi", "Kiwi", "Name a card after a fruit from the songs.")
+        // Disco, Occasionally's own
+        Ach("kindness", "Treat People With Kindness", "Save while the Disco, Occasionally theme is on."),
+        Ach("aperture", "Aperture", "Open a new era: switch to Disco, Occasionally."),
+        Ach("lights_up", "Lights Up", "Spin the disco ball on the Disco, Occasionally home screen."),
+        Ach("cherry", "Cherry", "Pin a note while Disco, Occasionally is on."),
+        Ach("sunflower", "Sunflower, Vol. 6", "Save six times while Disco, Occasionally is on."),
+        Ach("kiwi", "Kiwi", "Name a card after a fruit from the songs."),
+        Ach("kiss", "Kiss All the Time", "Save 25 times while Disco, Occasionally is on."),
+        Ach("dance_no_more", "Dance No More", "Spin the disco ball 10 times.")
     )
 }

@@ -66,7 +66,7 @@ val MONO_BOLD: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
 /** Titles, labels, tags and buttons: monospace when Personality.MONO is on. */
 val SERIF_BOLD: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
 val SERIF_ITALIC: Typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
-/** Android's script face (Dancing Script on most phones), for Watermelon Sugar's titles. */
+/** Android's script face (Dancing Script on most phones), for Disco, Occasionally's titles. */
 val SCRIPT_BOLD: Typeface = Typeface.create("cursive", Typeface.BOLD)
 val POP_BOLD: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
@@ -744,8 +744,45 @@ class Mark(ctx: Context, private val ok: Boolean) : View(ctx) {
 
     override fun onDetachedFromWindow() { anim?.cancel(); super.onDetachedFromWindow() }
 
+    /** Disco, Occasionally seals a save with a lipstick kiss instead of a tick. */
+    private fun drawKiss(canvas: Canvas, s: Float) {
+        val k = s * 0.8f
+        val ox = s / 2f; val oy = s / 2f
+        fun x(v: Float) = ox + v * k
+        fun y(v: Float) = oy + v * k
+        canvas.save()
+        val sc = 0.6f + 0.4f * t
+        canvas.scale(sc, sc, ox, oy)
+        p.style = Paint.Style.FILL
+        p.color = C.alpha(C.GEM, t)
+        path.reset()
+        path.moveTo(x(-.5f), y(0f))
+        path.cubicTo(x(-.38f), y(-.10f), x(-.28f), y(-.24f), x(-.14f), y(-.22f))
+        path.cubicTo(x(-.07f), y(-.21f), x(-.03f), y(-.13f), x(0f), y(-.12f))
+        path.cubicTo(x(.03f), y(-.13f), x(.07f), y(-.21f), x(.14f), y(-.22f))
+        path.cubicTo(x(.28f), y(-.24f), x(.38f), y(-.10f), x(.5f), y(0f))
+        path.cubicTo(x(.25f), y(-.02f), x(-.25f), y(-.02f), x(-.5f), y(0f))
+        path.close()
+        path.moveTo(x(-.5f), y(0f))
+        path.cubicTo(x(-.25f), y(.05f), x(.25f), y(.05f), x(.5f), y(0f))
+        path.cubicTo(x(.38f), y(.2f), x(.18f), y(.30f), x(0f), y(.30f))
+        path.cubicTo(x(-.18f), y(.30f), x(-.38f), y(.2f), x(-.5f), y(0f))
+        path.close()
+        canvas.drawPath(path, p)
+        // the creases of a lip print
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = s * 0.018f
+        p.color = C.alpha(C.BG, t)
+        for (v in floatArrayOf(-.3f, -.18f, -.06f, .06f, .18f, .3f)) {
+            canvas.drawLine(x(v), y(-.12f), x(v * 1.05f), y(-.04f), p)
+            canvas.drawLine(x(v), y(.06f), x(v * 1.05f), y(.2f), p)
+        }
+        canvas.restore()
+    }
+
     override fun onDraw(canvas: Canvas) {
         val s = minOf(width, height).toFloat()
+        if (ok && C.glam) { drawKiss(canvas, s); return }
         val c = if (ok) C.GREEN else C.RED
         p.strokeWidth = s * 0.07f
         p.style = Paint.Style.FILL
@@ -994,6 +1031,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             val ry = minOf(ew * 0.95f, cy, height - cy) / 1.15f
             glowRx[i] = rx
             glowRy[i] = ry
+            val color = eyeColor(i)
             glows[i] = RadialGradient(cx, cy, rx,
                 intArrayOf(C.alpha(color, 0.30f), C.alpha(color, 0.12f), C.alpha(color, 0f)),
                 floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
@@ -1099,6 +1137,10 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         strandPaint.strokeWidth = 0.8f * resources.displayMetrics.density
     }
 
+    /** Disco, Occasionally gives the cat odd eyes: pink on the left, blue on the right. */
+    private fun eyeColor(i: Int): Int =
+        if (C.glam && i == 1 && color == C.AMBER) Color.parseColor(Personality.ODD_EYE) else color
+
     private val hat = Path()
     private val hatPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val furPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -1129,7 +1171,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         canvas.drawCircle(width * 0.93f, cy - eh * 0.67f, eh * 0.2f, furPaint)
     }
 
-    // Watermelon Sugar: a pink feather boa draped under the eyes. Feathers are short strokes
+    // Disco, Occasionally: a pink feather boa draped under the eyes. Feathers are short strokes
     // fanning out of a soft core, placed by a fixed random seed so the boa never changes shape.
     private val boaCore = Paint(Paint.ANTI_ALIAS_FLAG)
     private val boaPaints = Array(4) { Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND } }
@@ -1222,7 +1264,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             canvas.drawCircle(cx, cy, glowRx[i], glow)
             canvas.restore()
             if (mood == HAPPY) {
-                smile.color = color
+                smile.color = eyeColor(i)
                 smile.strokeWidth = eh * 0.2f
                 lens.reset()
                 lens.moveTo(cx - ew * 0.38f, cy + eh * 0.18f)
@@ -1690,7 +1732,7 @@ class Snowfall(ctx: Context) : View(ctx) {
     }
 }
 
-// =================================================================== Watermelon Sugar bits
+// =================================================================== Disco, Occasionally bits
 
 /**
  * A disco ball turning on its string, catching light: tiles glint as they come round and flecks
@@ -1898,4 +1940,72 @@ fun Context.kindnessBanner(): View {
     }
     c.addView(ribbon, lin(-2, -2).apply { setMargins(0, dp(4), 0, 0) })
     return c
+}
+
+/** Silver, pink and blue glitter twinkling in place behind the app. Touches go straight through. */
+class Glitter(ctx: Context) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var xs = FloatArray(0)
+    private var ys = FloatArray(0)
+    private var sizes = FloatArray(0)
+    private var phases = FloatArray(0)
+    private var kinds = IntArray(0)
+    private val cols = intArrayOf(Color.parseColor("#8f86a0"), Color.parseColor("#b9b2c4"), C.GEM, Color.parseColor(Personality.ODD_EYE))
+    private var anim: TimeAnimator? = null
+    private var t = 0f
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        val n = 70
+        val r = java.util.Random(2026)
+        val d = resources.displayMetrics.density
+        xs = FloatArray(n) { r.nextFloat() * w }
+        ys = FloatArray(n) { r.nextFloat() * h }
+        sizes = FloatArray(n) { (1.2f + r.nextFloat() * 2.6f) * d }
+        phases = FloatArray(n) { r.nextFloat() * 6.28f }
+        kinds = IntArray(n) { val k = r.nextInt(10); if (k < 5) 0 else if (k < 8) 1 else if (k < 9) 2 else 3 }
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                var acc = 0L
+                setTimeListener { _, _, dt ->
+                    // Glitter only needs to shimmer: 15 frames a second
+                    acc += dt
+                    if (acc < 66L) return@setTimeListener
+                    t += minOf(acc, 200L) / 1000f
+                    acc = 0L
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    override fun onDraw(canvas: Canvas) {
+        for (i in xs.indices) {
+            val tw = 0.5f + 0.5f * Math.sin((t * 1.8f + phases[i]).toDouble()).toFloat()
+            if (tw < 0.15f) continue
+            val sz = sizes[i] * (0.6f + 0.4f * tw)
+            p.color = C.alpha(cols[kinds[i]], 0.55f * tw)
+            val x = xs[i]; val y = ys[i]
+            if (sizes[i] > 2.6f * resources.displayMetrics.density) {
+                // the bigger flecks are little four-point stars
+                canvas.drawRect(x - sz, y - sz * 0.18f, x + sz, y + sz * 0.18f, p)
+                canvas.drawRect(x - sz * 0.18f, y - sz, x + sz * 0.18f, y + sz, p)
+            } else {
+                canvas.drawCircle(x, y, sz * 0.45f, p)
+            }
+        }
+    }
 }
