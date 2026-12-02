@@ -283,6 +283,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         root.addView(bar, LinearLayout.LayoutParams(-1, -2))
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
+        paintWindow()   // again, now the window is fully set up
         EInk.dress(root)
         updateSnow()
         buildUnsavedBar()
@@ -386,7 +387,14 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         // Dark status and navigation icons on light themes, light icons on dark ones.
         val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
             android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        window.insetsController?.setSystemBarsAppearance(if (C.light) mask else 0, mask)
+        // The window's decor has to exist before its insets controller does: on Android 17
+        // (seen on a Galaxy S25+) asking first, in onCreate, crashed. Touching decorView creates it.
+        try {
+            window.decorView
+            window.insetsController?.setSystemBarsAppearance(if (C.light) mask else 0, mask)
+        } catch (e: Exception) {
+            // Wrong icon shade at worst; never worth a crash.
+        }
     }
 
     internal fun secureOn() = prefs.getBoolean("secure", true)

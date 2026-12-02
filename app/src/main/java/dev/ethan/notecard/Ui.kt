@@ -579,7 +579,7 @@ class Sheet(private val act: Activity, secure: Boolean) :
             if (secure) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             // Dark navigation-bar icons under the panel on light themes.
             val lightNav = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            w.insetsController?.setSystemBarsAppearance(if (C.light) lightNav else 0, lightNav)
+            try { w.decorView; w.insetsController?.setSystemBarsAppearance(if (C.light) lightNav else 0, lightNav) } catch (e: Exception) { }
         }
         val base = panel.paddingBottom
         panel.setOnApplyWindowInsetsListener { v, ins ->
