@@ -17,7 +17,10 @@ class LiveEdit(ctx: Context) : EditText(ctx) {
     private var dy = 0f
     private var dt = 0L
 
-    init { privateInput() }
+    init {
+        privateInput()
+        if (C.paper) typeface = android.graphics.Typeface.SERIF
+    }
 
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
         super.onSelectionChanged(selStart, selEnd)

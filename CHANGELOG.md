@@ -2,6 +2,62 @@
 
 All notable changes to NoteCard. Versions match `versionName` in `app/build.gradle.kts`.
 
+## [4.2] - 2026-12-01
+
+### Fixed
+- New APKs now install over the old app instead of failing. Builds used to be signed with a new random key each time; every build is now signed with NoteCard's own key (`app/notecard.keystore`) and gets a higher version code automatically, so settings, achievements and fingerprint unlock carry over.
+- Fingerprint no longer pops up on a card where you chose "Not now".
+- Wiping a card updates the home-screen widget.
+- Holding a finger on the cat no longer blocks scrolling until petting starts.
+- The Settings footer shows the installed version.
+- Panels with a text box (naming a card, links, change password, kanban "+ Add") now sit above the keyboard instead of behind it, and a tapped text box scrolls into view with the button under it.
+
+### Changed
+- A terminal-style look: sharper corners, monospace titles, labels, tags and buttons, `~/` before screen titles and a slowly blinking cursor.
+- A calmer app: no pulsing dot, softer colours for changes that aren't saved yet ("Not on the card yet"), the "no password reset" note only at setup, and relaxed wording throughout.
+- Weak passwords show amber, not red. Red is kept for real danger (wiping, deleting, errors).
+
+### Added
+- The cat: glowing eyes in your theme's eye colour that blink, watch for your card, squint at a wrong password and smile when a save works. They appear on the home screen, the lock screen, the save panel, the empty notes list and the tutorial.
+- A little cat voice in messages ("Saved. Purr.").
+- A sixth theme, **Worship**, in a new ritual style: serif type, an original cat-eye sigil as the logo (slowly turning behind the cat on the home screen), candle-flame eyes that flicker, gold borders, and its own wording ("Your offering has been received.", "Sundown. The ritual hour approaches.").
+  - **The altar** (tap the sigil, the altar button on the home screen, or Settings → Look): hold to light four candles, one each for Vessel, II, III and IV. Once they're lit you get tonight's offering, a song to listen to, picked from the ones you haven't heard yet. You can also tick off all four studio albums song by song and read a little of the lore. The candles burn down overnight.
+  - Achievements take song titles in Worship (The Summoning, The Offering, Chokehold, Vore, Euclid, Are You Really Okay?…), plus four from the altar: The Ritual, Sundowning, Even in Arcadia and No encores.
+  - Only song and album titles and facts are used. There are no lyrics, logos or artwork.
+- A seventh theme, **Merseybeat**, and the first light one: 60s cream paper, ink-black text, mod teal and tangerine cat eyes, condensed 60s type, a cat-eared record as the logo, and its own wording ("Pressed. Smashing!"). Status-bar and navigation icons turn dark on light themes, and themes can set their own success and danger colours so text stays readable.
+  - The cat wears a mop-top.
+  - The home screen: the record turns behind the cat (tap it to give it a spin) and a **Penny Lane** street sign hangs below. Your card's name shows on a street sign too.
+  - Near full, the card meter says "Carry that weight".
+  - A yellow submarine sails past under the Penny Lane sign and under your notes, bobbing and trailing bubbles. Tap it and it pings back (that's the Yellow Submarine achievement).
+  - Pinned notes become strawberries, under a "Forever" heading.
+  - Song titles throughout: "Here comes the sun" in the morning, "Help!" for a wrong password, "Recording at Studio Two" while saving, "Hello, goodbye" after a wipe, "Two of us now" after a backup, a yellow submarine when search finds nothing, "Golden slumbers" on the widget at night, and a Help! section in Settings with the magical mystery tour.
+  - Achievements take song titles in Merseybeat (Love Me Do, Paperback Writer, Eight Days a Week, Blackbird…), plus five you can only find there: Strawberry Fields Forever, Penny Lane, Abbey Road (10 saves in Merseybeat), Revolver and Yellow Submarine.
+- An eighth theme, **Paper**: a light theme that looks like an e-ink reader. Grey paper and soft black ink with only a hint of colour, serif type everywhere (notes included), paper grain and a slight blur, dithered cat eyes that redraw a few times a second, no ripples or slides, and an e-reader page turn (a quick dark-light flash and a faint ghost of the last screen that fades away). The flash can be turned off in Settings → Look. Grain, blur, flash and ghost are all adjustable in `Personality.kt`.
+- A ninth theme, **Christmas**: a pine-green night with snow drifting behind the app, a string of twinkling lights under the title (tap them), a cat in a Santa hat, a cat-eared bauble as the logo, and a countdown in sleeps on the home screen. Save becomes **Wrap**, a wrong password puts you on the naughty list, and achievements get festive names (Silent night, Seven swans a-swimming, The naughty list…), plus three of its own: Merry and bright, All is bright and Christmas Eve. Snow can be turned off in Settings → Look.
+- A tenth theme, **Disco, Occasionally**: a light disco-pop theme in pearl and silver with hot pink, after the 2026 album's glitter-ball era, with nods to the earlier ones.
+  - The cat has odd eyes, one pink and one blue, and wears a pink feather boa. Script titles and a cat-eared disco ball as the logo.
+  - Silver, pink and blue glitter twinkles behind the tabs (Settings → Look → Glitter).
+  - The home screen has a disco ball turning above the cat, catching the light; tap it to spin it up. Underneath: "treat people with kindness" over a rainbow ribbon.
+  - **Keep Driving:** a little pink convertible cruises along the bottom of the home screen and under your notes, the odd-eyed cat at the wheel, its boa streaming behind and music notes drifting up. Tap it and it honks back with hearts (the Keep Driving achievement).
+  - Saves are sealed with a lipstick kiss instead of a tick ("Sealed with a kiss." / "Kiss all the time. Save, occasionally.").
+  - Card names are printed on concert ticket stubs, pinned notes become cherries under "Adore You", the storage bar is a slice of watermelon, and an empty search turns up just watermelon sugar.
+  - Song titles throughout, old and new: "Daylight", "Ready, steady, go", "Late night talking?", "The waiting game", "Sign of the times", "As it was", "Together, together", "Are you listening yet?".
+  - Achievements take song titles (Sign of the Times, Golden, Matilda, Fine Line, Paint By Numbers, Coming Up Roses, Are You Listening Yet?…), plus eight of its own, including Aperture, Lights Up, Dance No More and Kiss All the Time.
+  - Only song and album titles: no names, lyrics, likenesses or artwork.
+- **The app icon matches the theme**, like the widget: each theme has its own icon (the black cat in that theme's colours, the sigil, the record, the bauble, the disco-ball cat). It changes when you leave the app. Turn it off in Settings → Look. After this update the icon may drop off your home screen once; add it back from the app drawer.
+- **Automatic releases.** Every change merged into `main` is built, tested and published on the Releases page with its APK and notes on what changed, so Obtainium (or you) can always grab the newest version. See "Updates" in the README.
+- **More room on every card.** Notes now use **Purr**, NoteCard's own compression built for short notes, plus a slimmer encryption header (29 bytes instead of 45). Typical notes take about 40–50% less space than before, which on a 1K card means roughly half as much text again. Purr arrives already knowing how English and notes look (primed with public-domain books and note-shaped text in the card's own format), so it doesn't waste a short card learning. Every save is unpacked and checked before writing, and plain deflate is used if it's ever smaller. Old cards open as before and move to the new format on their next save.
+- Fixes: filter chips (All, #tags) had lost their side padding, and the glow around the cat's eyes got cut off into a box at the edges; it now fades out in an oval that fits. Snow never falls behind the editor, theme-switch achievements show in the new theme's words, and a wipe can't leave the unlock button stuck.
+- **Backup cards:** Settings → This card → Back up to another card clones the card (same encrypted bytes, same password) onto a blank card. It only ever overwrites blank cards or earlier backups of the same card. Settings shows when the last backup was made and whether a newer save isn't on it yet.
+- **Named cards:** give each card a name (when setting it up, above your notes, or in Settings). Names live on the phone only.
+- **Per-card fingerprint unlock:** each card keeps its own saved password, so a new card no longer clashes with your old one. The single password from 4.1 moves to the card it opens.
+- **Pet the cat:** touch and hold its eyes for happy eyes and a purr. A quick tap makes it blink.
+- **Home-screen widget:** the cat in your theme, your streak, saves and achievements, and a quiet backup nudge when a card's backup is a week behind. Its face changes through the day (sleepy at night, happy after a save, bored if you've been away). Tap it to open NoteCard. Long-press your home screen → Widgets → NoteCard cat.
+- **Card cat (optional card plugin, off by default):** adopt a cat that lives on the card in about 20 bytes. Feed it now and then; it never dies, it just gets grumpy and then sulks. Its mood shows on the Notes tab and on the widget. Turning the plugin off lets it go at the next save.
+- **Achievements:** 20 of them, from "Hello, cat" to "Night owl" and "Nine lives". See them in Settings → Look.
+- `Personality.kt`: one file with the colours, corners, fonts, cat settings and the app's words, editable on GitHub.
+- `docs/CODE_TOUR.md`: a plain-English guide to the code.
+
 ## [4.1] - 2026-12-01
 
 ### Fixed

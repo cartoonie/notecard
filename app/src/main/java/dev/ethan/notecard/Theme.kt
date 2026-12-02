@@ -7,16 +7,40 @@ object C {
     class Theme(
         val name: String, val bg: String, val mantle: String, val crust: String,
         val surface: String, val surface2: String, val text: String, val sub: String,
-        val muted: String, val textMuted: String, val accent: String, val eye: String
+        val muted: String, val textMuted: String, val accent: String, val eye: String,
+        val style: Int = NORMAL,
+        // Optional status colours (success, danger, info). Light themes need darker ones.
+        val green: String? = null, val red: String? = null, val blue: String? = null
     )
 
-    val THEMES = listOf(
-        Theme("Amber eyes", "#100c1c", "#0b0813", "#07050c", "#1a1430", "#251d42", "#ece8f8", "#a79fc4", "#6f6790", "#8e86ad", "#a78bfa", "#f5b942"),
-        Theme("Green eyes", "#0b1411", "#070e0b", "#040806", "#11201a", "#1a3027", "#e6f4ec", "#9cbfae", "#5f8571", "#779c89", "#86efac", "#34d399"),
-        Theme("Blue eyes", "#0b1020", "#070b17", "#04060d", "#111a33", "#1b294d", "#e6eefc", "#9fb2d6", "#62759c", "#8094b9", "#7dd3fc", "#60a5fa"),
-        Theme("Copper eyes", "#17100b", "#100a07", "#090604", "#241811", "#36251a", "#f6ece4", "#c8ad98", "#8a6f5a", "#a78c77", "#fdba74", "#fb923c"),
-        Theme("Yellow and black", "#0a0a0a", "#050505", "#000000", "#171717", "#262626", "#f5f5f5", "#b3b3b3", "#737373", "#8e8e8e", "#facc15", "#fde047")
-    )
+    /** Theme styles. RITUAL: serif type, a sigil logo, candle-flame eyes, gold borders and its own words.
+     *  POP: condensed 60s type, a cat-eared record as the logo, a spinning record and its own words.
+     *  PAPER: an e-ink screen. Serif type, grain, a slight blur, dithered eyes, page-turn flashes.
+     *  FESTIVE: Christmas. Snow, a string of lights, a cat in a Santa hat and a bauble logo.
+     *  GLAM: 70s glam pop. Script titles, a disco ball, a cat in a feather boa, a watermelon logo. */
+    const val NORMAL = 0
+    const val RITUAL = 1
+    const val POP = 2
+    const val PAPER = 3
+    const val FESTIVE = 4
+    const val GLAM = 5
+
+    var style = NORMAL
+    /** The current theme uses the ritual style. */
+    var ritual = false
+    /** The current theme uses the 60s pop style. */
+    var pop = false
+    /** The current theme pretends to be an e-ink screen. */
+    var paper = false
+    /** The current theme is the Christmas one. */
+    var festive = false
+    /** The current theme is Disco, Occasionally (glam). */
+    var glam = false
+    /** The current theme has a light background (dark status-bar icons). */
+    var light = false
+
+    /** The themes themselves live in Personality.kt. */
+    val THEMES: List<Theme> get() = Personality.THEMES
 
     var BG = 0; var MANTLE = 0; var CRUST = 0; var SURFACE = 0; var SURFACE2 = 0
     var TEXT = 0; var SUBTEXT = 0; var GEM = 0; var AMBER = 0
@@ -27,9 +51,9 @@ object C {
     /** Faded text (hints, descriptions, captions). At least 4.5:1 on BG in every theme. */
     var TEXT_MUTED = 0
 
-    val GREEN = Color.parseColor("#8bd5a0")
-    val RED = Color.parseColor("#f27d9a")
-    val BLUE = Color.parseColor("#89b4fa")
+    var GREEN = Color.parseColor("#8bd5a0")
+    var RED = Color.parseColor("#f27d9a")
+    var BLUE = Color.parseColor("#89b4fa")
 
     init { apply(0) }
 
@@ -40,16 +64,26 @@ object C {
         TEXT = Color.parseColor(t.text); SUBTEXT = Color.parseColor(t.sub); MUTED = Color.parseColor(t.muted)
         TEXT_MUTED = Color.parseColor(t.textMuted)
         GEM = Color.parseColor(t.accent); AMBER = Color.parseColor(t.eye)
+        style = t.style
+        ritual = t.style == RITUAL
+        pop = t.style == POP
+        paper = t.style == PAPER
+        festive = t.style == FESTIVE
+        glam = t.style == GLAM
+        light = Color.luminance(BG) > 0.5f
+        GREEN = Color.parseColor(t.green ?: "#8bd5a0")
+        RED = Color.parseColor(t.red ?: "#f27d9a")
+        BLUE = Color.parseColor(t.blue ?: "#89b4fa")
     }
 
     /** Same colour with a new alpha (0..1). */
     fun alpha(c: Int, a: Float): Int = (c and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
     /** Hairline border: 1dp SURFACE2 at 60% alpha. */
-    val HAIRLINE: Int get() = alpha(SURFACE2, 0.6f)
+    val HAIRLINE: Int get() = if (ritual) alpha(GEM, 0.28f) else alpha(SURFACE2, 0.6f)
 
     /** Pressed state: TEXT at 12% alpha. */
-    val RIPPLE: Int get() = alpha(TEXT, 0.12f)
+    val RIPPLE: Int get() = alpha(TEXT, if (paper) 0.16f else 0.12f)
 }
 
 /** Design tokens (dp / sp / ms). */
@@ -63,11 +97,14 @@ object T {
     const val S8 = 32
 
     const val SIDE = 20          // screen side padding
-    const val R_CARD = 20
-    const val R_BTN = 16
-    const val R_FIELD = 14
-    const val R_PILL = 999
-    const val R_SHEET = 28
+    // Corners come from Personality.kt
+    const val R_CARD = Personality.CORNER_CARD
+    const val R_BTN = Personality.CORNER_BUTTON
+    const val R_FIELD = Personality.CORNER_SMALL
+    const val R_SMALL = Personality.CORNER_SMALL
+    const val R_PILL = Personality.CORNER_SMALL
+    const val R_SHEET = Personality.CORNER_SHEET
+    const val R_ROUND = 999      // true circles and dots (FAB, + button)
 
     const val BTN_H = 52
     const val FIELD_H = 52

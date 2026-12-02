@@ -1,0 +1,365 @@
+package dev.ethan.notecard
+
+/*
+ * ============================================================================
+ *  NoteCard's personality
+ * ============================================================================
+ *
+ *  Everything that gives NoteCard its look and voice lives in this one file:
+ *  corners, fonts, the cat, the colour themes, and the words it says.
+ *
+ *  How to change something:
+ *    1. Open this file on GitHub and tap the pencil (Edit).
+ *    2. Change a value. Keep the quotes "" around text and the commas between items.
+ *    3. Commit. GitHub builds a new APK by itself (Actions tab).
+ *
+ *  Text tips:
+ *    - "%d" or "%s" in a message is filled in by the app (a number or a name). Keep it.
+ *    - In the code below, \u00b7 is a middle dot and \u2026 is an ellipsis. You can also type them directly.
+ *
+ *  If a build fails after an edit, the usual cause is a missing quote or comma.
+ * ============================================================================
+ */
+object Personality {
+
+    // ------------------------------------------------------------------ shape
+    // Corner roundness in dp. Small numbers = sharp and terminal-like.
+    // Big numbers (16-28) = soft and bubbly.
+    const val CORNER_CARD = 6      // note cards, panels, settings groups
+    const val CORNER_BUTTON = 6    // buttons
+    const val CORNER_SMALL = 4     // text fields, chips, tags, tiles
+    const val CORNER_SHEET = 12    // top corners of the panels that slide up
+
+    // ------------------------------------------------------------------ type
+    /** Titles, section labels, tags and buttons in a monospace (terminal) font. */
+    val MONO = true
+
+    /** Shown before every screen title, like a shell path. Use "" for none. */
+    val TITLE_PREFIX = "~/"
+
+    /** A slow-blinking block cursor after the screen title. */
+    val TITLE_CURSOR = true
+
+    // ------------------------------------------------------------------ the cat
+    /** Glowing cat eyes on the home screen, lock screen, save panel and tutorial. */
+    val CAT_EYES = true
+
+    /** The eyes blink now and then. */
+    val CAT_BLINKS = true
+
+    // ------------------------------------------------------------------ colours
+    // Cat-eye themes, picked in Settings. Colours are #RRGGBB hex.
+    //  bg        main background          mantle   tab bar and bottom bars
+    //  crust     deepest (text fields)    surface  cards and panels
+    //  surface2  chips, tiles, tracks     text     main text
+    //  sub       secondary text           muted    decoration only (icons, markup)
+    //  textMuted faded text (keep it readable)
+    //  accent    the "gem" colour          eye      the cat-eye colour
+    //  style     C.NORMAL; C.RITUAL for serif type, a sigil logo, candle-flame eyes, gold
+    //            borders, ritual words and the altar; C.POP for 60s type, a record logo, a
+    //            mop-top cat and 60s pop words; C.PAPER for an e-ink screen (see the paper
+    //            settings below); C.FESTIVE for Christmas: snow, lights and a Santa hat;
+    //            C.GLAM for disco glam pop: script titles, a disco ball, glitter, kiss marks and
+    //            a cat with odd eyes in a feather boa
+    //  green/red/blue  optional; light themes need darker ones so text stays readable
+    val THEMES = listOf(
+        //       name                bg         mantle     crust      surface    surface2   text       sub        muted      textMuted  accent     eye
+        C.Theme("Amber eyes",       "#100c1c", "#0b0813", "#07050c", "#1a1430", "#251d42", "#ece8f8", "#a79fc4", "#6f6790", "#8e86ad", "#a78bfa", "#f5b942"),
+        C.Theme("Green eyes",       "#0b1411", "#070e0b", "#040806", "#11201a", "#1a3027", "#e6f4ec", "#9cbfae", "#5f8571", "#779c89", "#86efac", "#34d399"),
+        C.Theme("Blue eyes",        "#0b1020", "#070b17", "#04060d", "#111a33", "#1b294d", "#e6eefc", "#9fb2d6", "#62759c", "#8094b9", "#7dd3fc", "#60a5fa"),
+        C.Theme("Copper eyes",      "#17100b", "#100a07", "#090604", "#241811", "#36251a", "#f6ece4", "#c8ad98", "#8a6f5a", "#a78c77", "#fdba74", "#fb923c"),
+        C.Theme("Yellow and black", "#0a0a0a", "#050505", "#000000", "#171717", "#262626", "#f5f5f5", "#b3b3b3", "#737373", "#8e8e8e", "#facc15", "#fde047"),
+        // Ritual style: warm black, bone-white text, antique gold, candle-red eyes
+        C.Theme("Worship",          "#0d0a09", "#080605", "#040302", "#17110e", "#251a14", "#efe6d8", "#b9a68c", "#6e5c4a", "#988670", "#d4a64a", "#d63a3a", style = C.RITUAL),
+        // Pop style: 60s cream paper, ink, mod teal, tangerine eyes
+        C.Theme("Merseybeat",       "#f4ead5", "#eadcc0", "#fffaf0", "#fbf4e4", "#ede2c8", "#1d1a16", "#4e463c", "#9a8a6e", "#5f5342", "#175a62", "#974006",
+            style = C.POP, green = "#25662a", red = "#b3261e", blue = "#1e5aa8"),
+        // Paper style: an e-ink screen. Grey paper, soft black ink, a hint of colour like colour e-ink
+        C.Theme("Paper",            "#e6e4dc", "#dcd9d0", "#f0eee8", "#ecebe4", "#d3d0c6", "#1c1c1b", "#3d3c39", "#8a8781", "#585651", "#2a2a28", "#4a4a47",
+            style = C.PAPER, green = "#2f5634", red = "#8a2a22", blue = "#2c4868"),
+        // Festive style: a pine-green night, snow-white text, berry red, fairy-light gold eyes
+        C.Theme("Christmas",        "#0f1c16", "#0a140f", "#060c09", "#162820", "#20382c", "#f5f0e6", "#c9c0ad", "#6c8074", "#a0ab9c", "#f47c84", "#f3c552",
+            style = C.FESTIVE, green = "#86d897", red = "#ff9b8f", blue = "#9cc3ff"),
+        // Glam style: pearl and silver, midnight ink, hot pink, odd eyes (pink and blue, see ODD_EYE)
+        C.Theme("Disco, Occasionally", "#f6f3f8", "#ebe6f0", "#ffffff", "#fcfbfe", "#e9e3ef", "#1f1a2b", "#4b4360", "#9d94b0", "#5f5672", "#c2185b", "#d6336c",
+            style = C.GLAM, green = "#2f6b3a", red = "#a8231f", blue = "#2c5a8c")
+    )
+
+    // ------------------------------------------------------------------ paper (e-ink) theme
+    /** How soft the Paper theme's ink looks, in dp. 0 = sharp; 0.3 to 0.6 is a slight fuzz. Android 12 and up. */
+    const val PAPER_FUZZ = 0.35f
+
+    /** Paper grain, 0 to 40. 0 = smooth. */
+    const val PAPER_GRAIN = 16
+
+    /** A quick dark-then-light flash when you change screens, like an e-reader turning a page. */
+    const val PAPER_FLASH = true
+
+    /** A faint ghost of the last screen that fades away after a page turn. */
+    const val PAPER_GHOST = true
+
+    // ------------------------------------------------------------------ Disco, Occasionally theme
+    /** The cat's second eye in Disco, Occasionally (the first is the theme's eye colour). */
+    const val ODD_EYE = "#2f6fd6"
+
+    /** Silver glitter that twinkles behind the app in Disco, Occasionally (also a switch in Settings). */
+    const val GLITTER = true
+
+    // ------------------------------------------------------------------ Christmas theme
+    /** Snow falling behind the app (can also be turned off in Settings). */
+    const val SNOW = true
+
+    /** How many snowflakes are on screen at once. */
+    const val SNOWFLAKES = 46
+
+    /** The colours of the string of lights under the title, in order. */
+    val LIGHTS = listOf("#ff5a5f", "#ffd166", "#5ad48a", "#6cb6ff", "#ff9ff3")
+
+    // ------------------------------------------------------------------ words
+    // Each line is what the app says. Lines written with r(...) can have extra wording for
+    // Worship (ritual =), Merseybeat (pop =), Paper (paper =), Christmas (festive =) and
+    // Disco, Occasionally (glam =).
+    // Any left out use the first, normal one.
+    object Say {
+        private fun r(normal: String, ritual: String = normal, pop: String = normal, paper: String = normal, festive: String = normal, glam: String = normal) = when {
+            C.ritual -> ritual
+            C.pop -> pop
+            C.paper -> paper
+            C.festive -> festive
+            C.glam -> glam
+            else -> normal
+        }
+
+        /** Disco, Occasionally's greeting follows the day, and the night out. */
+        private val glamHello: String get() = when (hour) {
+            in 5..10 -> "Daylight. The cat's up and golden."
+            in 11..16 -> "Ready, steady, go. The cat's all ears."
+            in 17..21 -> "Late night talking? The cat's all ears."
+            else -> "Disco, occasionally. The cat's still out."
+        }
+
+        private val hour get() = java.time.LocalTime.now().hour
+
+        /** Merseybeat's greeting changes through the day. */
+        private val popHello: String get() = when (hour) {
+            in 5..10 -> "Here comes the sun. The cat's all ears."
+            in 11..16 -> "Good day, sunshine. The cat's all ears."
+            in 17..21 -> "After a hard day's night? The cat's all ears."
+            else -> "Blackbird hours. The cat's still up."
+        }
+
+        /** Worship's greeting: the ritual hours are after sundown. */
+        private val ritualHello: String get() = when (hour) {
+            in 6..16 -> "The cat is listening."
+            in 17..21 -> "Sundown. The ritual hour approaches."
+            else -> "The night does not belong to you alone."
+        }
+
+        /** Christmas counts the sleeps. */
+        private val festiveHello: String get() {
+            val today = java.time.LocalDate.now()
+            var xmas = java.time.LocalDate.of(today.year, 12, 25)
+            if (today.isAfter(xmas)) xmas = xmas.plusYears(1)
+            val days = java.time.temporal.ChronoUnit.DAYS.between(today, xmas)
+            return when {
+                days == 0L -> "Merry Christmas! The cat got you a sock."
+                today.monthValue == 12 && today.dayOfMonth > 25 -> "Happy holidays. The cat's still full."
+                days == 1L -> "Christmas Eve! One more sleep."
+                else -> "The cat's waiting up. $days sleeps till Christmas."
+            }
+        }
+
+        // home and cards
+        val HOME_TITLE get() = r("Hold a card to your phone", "Present your card", "Pop your card on the phone", festive = "Hold a card to the phone", glam = "Hold your card close")
+        val HOME_SUB get() = r("The cat's watching for it.", ritualHello, popHello, "The cat's reading over your shoulder.", festiveHello, glamHello)
+        const val SAME_CARD_OPEN = "Same card. It's already open."
+        const val SAME_CARD_LOCKED = "Same card. Unlock it below."
+        const val CARD_DURING_TOUR = "Card spotted. It opens after the tour."
+        const val READ_FAILED = "Couldn't read that one. Hold the card still and try again."
+        const val NFC_OFF = "NFC is off. Turn it on to use your cards."
+        const val NO_NFC = "This phone has no NFC, so it can't read cards."
+        const val UNNAMED_CARD = "Unnamed card"
+
+        // setting up and unlocking
+        val SETUP_TITLE get() = r("Set up this card", "Bind this card", "Ticket to ride: set up this card", festive = "Wrap up a new card", glam = "A new card, a new era")
+        const val SETUP_SUB = "Your notes are encrypted with this password before they touch the card."
+        const val SETUP_NOTE = "There's no password reset, so pick something you'll remember."
+        const val WEAK_TIP = "Tip: 3–4 random words are much harder to guess."
+        val CARD_READY get() = r("Card's ready. Write something, then tap Save.", "The card is bound. Write, then offer it to the card.",
+            "Card's ready. Write something, then press it with Save.", festive = "Card's ready. Write something, then tap Wrap.", glam = "Card's ready. Write something, then tap Save ♡.")
+        val LOCKED_TITLE get() = r("This card is locked", "This card is sealed", "Under lock and key", festive = "No peeking till you unlock it", glam = "Behind the velvet rope")
+        val WRONG_PASSWORD get() = r("Hmm, that's not this card's password.", "The seal does not yield.",
+            "Help! That's not this card's password.", festive = "Naughty list. That's not this card's password.", glam = "Sign of the times: that's not this card's password.")
+        const val FP_OTHER_CARD = "Your fingerprint has another card's password saved. Type this card's password once."
+        const val FP_OFFER_TITLE = "Use fingerprint for this card too?"
+        const val FP_OFFER_SUB = "Each card keeps its own saved password, so this won't change your other cards."
+        const val FP_UPDATE_TITLE = "Update fingerprint for this card?"
+        const val FP_UPDATE_SUB = "The saved password didn't open this card. Save the one you just typed instead?"
+
+        // saving
+        val SAVE_BUTTON get() = r("Save", "Offer", "Press", festive = "Wrap", glam = "Save ♡")
+        val UNSAVED_SOME get() = r("Not on the card yet", "Not yet offered to the card", "Not pressed yet", festive = "Not wrapped yet")
+        val UNSAVED_ONE get() = r("1 change not on the card yet", "1 change awaits the card", "1 change not pressed yet", festive = "1 change not wrapped yet")
+        val UNSAVED_MANY get() = r("%d changes not on the card yet", "%d changes await the card", "%d changes not pressed yet", festive = "%d changes not wrapped yet")
+        val EDITOR_ON_CARD get() = r("On card", "Kept", "On the record", festive = "Wrapped", glam = "On the card ♡")
+        val EDITOR_DRAFT get() = r("Not saved yet", "Awaiting", "Not pressed yet", festive = "Not wrapped yet")
+        val SAVE_PREPARING get() = r("Getting ready…", "Preparing the offering…", "Tuning up…", festive = "Finding the tape…", glam = "Ready, steady, go…")
+        const val SAVE_PREPARING_SUB = "Encrypting your notes."
+        val SAVE_WAITING get() = r("Hold your card to the phone", "Present your card", "Pop your card on the phone", glam = "The waiting game: hold your card close")
+        val SAVE_WAITING_SUB get() = r("Keep it still until it buzzes.", "Hold it still. The cat is listening.", "Hold still while it spins up.")
+        val SAVE_WRITING get() = r("Writing… keep it still", "The token is being laid down…", "Recording at Studio Two… keep it still", festive = "Wrapping… keep it still", glam = "Saving… keep it still, superstar")
+        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.")
+        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.")
+        const val SAVE_FAILED = "Couldn't save"
+        const val TOO_BIG = "That's more than this card holds (%d bytes). Trim a note or turn off a card plugin."
+        const val OTHER_CARD = "This card has different notes or another password. Unlock it first, or wipe it."
+        const val SWITCHED_CARD_TITLE = "Some changes aren't on a card yet"
+
+        // backups
+        const val BACKUP_TITLE = "Back up to another card"
+        const val BACKUP_ROW = "Back up to another card"
+        const val BACKUP_SAVE_FIRST = "Save first, so the backup has your latest notes."
+        val BACKUP_WAITING get() = r("Hold the backup card to the phone", "Present the second card", "Get back: hold the backup card to the phone")
+        const val BACKUP_WAITING_SUB = "Use a blank card, or an older backup of this one."
+        val BACKED_UP get() = r("Backed up. Nine lives.", "The notes now rest on two cards.", "Backed up. Two of us now.", "Backed up. A second copy.", "Backed up. One for the stocking.", glam = "Backed up. Together, together.")
+        const val BACKED_UP_SUB = "It opens with the same password. Keep it somewhere safe."
+        const val BACKUP_SAME_CARD = "That's the same card. Use a different one for the backup."
+        const val BACKUP_OTHER = "That card has other notes on it. Wipe it first if you want it as a backup."
+        const val BACKUP_NEVER = "Never"
+        const val BACKUP_STALE = "Your latest save isn't on the backup yet."
+
+        // wiping
+        const val WIPE_TITLE = "Wipe a card?"
+        const val WIPE_SUB = "Erases everything on the card you tap next. This can't be undone."
+        val WIPE_WAITING get() = r("Hold the card to wipe it", "Present the card to be cleansed")
+        val WIPED get() = r("Card wiped. Clean slate.", "This place became its tomb. The card is cleansed.", "Hello, goodbye. Card wiped.", "Card wiped. A clean page.", "Card wiped. Clean as fresh snow.", glam = "Card wiped. As it was.")
+        const val WIPED_SUB = "Set it up again with a new password whenever you like."
+
+        // notes
+        val EMPTY_TITLE get() = r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet")
+        val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.", "Tap + to lay down the first track.", "Tap + to write the first line.", "Tap + to wrap up the first one.", glam = "Kiss all the time. Write, occasionally. Tap + to start.")
+        val BURNED get() = r("Poof. That note's gone. Save to clear it from the card.", "It has burned. Save to finish the rite.",
+            "Gone, like yesterday. Save to clear it from the card.", festive = "Up the chimney. Save to clear it from the card.", glam = "Gone, like daydreaming. Save to clear it from the card.")
+        const val DELETED = "Note deleted."
+        const val REPEATS_RESET = "Fresh start: your repeating checklists reset. Save to keep it."
+        const val COPIED = "Copied. It clears itself in a minute."
+        const val PASSWORD_SET = "New password ready. Save to put it on the card."
+        val PINNED get() = r("Pinned", "Anointed", "Forever", "Bookmarked", "On top of the tree", glam = "Adore You")
+        /** The capacity line under the meter: percent, then words left. */
+        val ROOM get() = r("%d%% full · about %d words left")
+        /** The same, once the card is 80% full or more. */
+        val ROOM_TIGHT get() = r("%d%% full · about %d words left", "Nearly devoured: %d%% full · about %d words left",
+            "Carry that weight: %d%% full · about %d words left", festive = "Stuffed like a stocking: %d%% full · about %d words left", glam = "Nearly a full house: %d%% full · about %d words left")
+
+        // search
+        val SEARCH_HINT get() = r("Search titles, text and #tags", "Seek among the notes", "Search here, there and everywhere", glam = "Are you looking yet?")
+        val SEARCH_START get() = r("Search every note on this card", "Seek, and the card will answer", "Look here, there and everywhere on this card", glam = "Find any note on this card")
+        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.")
+
+        // settings
+        val HELP get() = r("Help", "Guidance", "Help!")
+        val REPLAY_TOUR get() = r("Replay tutorial", pop = "Replay the magical mystery tour", glam = "Back on tour: replay the tutorial")
+
+        // the cat
+        val PET_HINT get() = r("The cat. Touch and hold to pet.", pop = "The cat. Touch and hold. It wants to hold your hand.", glam = "The cat. Touch and hold. It adores you.")
+
+        // the card cat (optional plugin)
+        const val PET_ADOPT_TITLE = "Adopt the card cat"
+        const val PET_ADOPT_SUB = "A small cat that lives on this card. Feed it now and then. It never dies; it just sulks."
+        const val PET_NAME_HINT = "Its name"
+        const val PET_DEFAULT_NAME = "Mochi"
+        const val PET_ADOPTED = "Meet %s. Save to card so it can move in."
+        const val PET_FED = "%s ate. Save to card so it remembers."
+        const val PET_ASLEEP = "Asleep"
+        /** By hunger: full, content, peckish, hungry, sulking. */
+        val PET_MOODS = listOf("Full and purring", "Content", "Watching you…", "Grumpy. Feed me.", "Sulking")
+
+        // the home-screen widget
+        val WIDGET_AWAKE get() = r("Keeping watch", "Listening", "On the record", "Reading quietly", "Waiting up for Santa", glam = "Golden")
+        val WIDGET_SLEEPY get() = r("Sleepy", "Communing with Sleep", "Golden slumbers", "Dozing on the page", "Dreaming of a white Christmas", glam = "Falling asleep")
+        val WIDGET_HAPPY get() = r("Happy you saved", "The offering pleased it", "Pressed. Smashing!", festive = "Happy you saved. Merry!", glam = "Sealed with a kiss.")
+        val WIDGET_BORED get() = r("Bored. Visit sometime?", "It awaits your return", "Lonely hearts club. Visit sometime?", festive = "Bored. Come visit the tree?", glam = "Are you listening yet? Visit sometime.")
+        const val WIDGET_BACKUP_OLD = "%s: last backup %d days ago"
+        const val WIDGET_NO_BACKUP = "%s: no backup yet"
+        val ACHIEVEMENT get() = r("Achievement unlocked · %s", "A token is earned · %s", festive = "Unwrapped · %s", glam = "Unlocked ♡ %s")
+
+        // Merseybeat's street sign on the home screen (a white sign with a red district code)
+        const val STREET = "PENNY LANE"
+        const val STREET_DISTRICT = "L18"
+
+        // Worship's altar
+        const val ALTAR = "The altar"
+        const val ALTAR_SUB = "Light the four candles to begin the ritual."
+        const val ALTAR_LIT = "The ritual has begun. Tonight's offering:"
+        const val ALTAR_DRAW = "Draw another token"
+        const val ALTAR_HEARD = "I've heard it"
+        const val ALTAR_UNHEARD = "Heard. Tap to undo"
+        const val ALTAR_HOLD = "Hold to light"
+        const val ALTAR_PROGRESS = "%d of %d songs heard"
+        const val ALTAR_LORE = "The lore"
+        const val ALTAR_ALBUMS = "The albums"
+
+        // Christmas
+        const val LIGHTS_DESC = "A string of Christmas lights. Tap to twinkle."
+
+        // Disco, Occasionally
+        const val KINDNESS = "treat people with kindness"
+        const val DISCO_DESC = "A disco ball. Tap to spin it."
+        const val TICKET = "ADMIT ONE"
+
+        const val FOOTER = "NoteCard %s · notes live only on your card"
+    }
+
+    // ------------------------------------------------------------------ achievements
+    // key (don't change), title, how to get it, then optional titles for Merseybeat (pop),
+    // Worship (ritual) and Christmas (festive). Those show instead of the title in that theme.
+    val ACHIEVEMENTS = listOf(
+        Ach("hello", "Hello, cat", "Tap your first card.", pop = "From Me to You", ritual = "The Summoning", festive = "Jingle Bells", glam = "Sign of the Times"),
+        Ach("first_save", "Into the card", "Save to a card for the first time.", pop = "Love Me Do", ritual = "The Offering", festive = "The first gift", glam = "Golden"),
+        Ach("saves_10", "Regular", "Save 10 times.", pop = "Paperback Writer", ritual = "Higher", festive = "Ten lords a-leaping", glam = "Ready, Steady, Go!"),
+        Ach("saves_100", "Devoted", "Save 100 times.", pop = "The Long and Winding Road", ritual = "Ascensionism", festive = "Santa's workshop", glam = "Love On Tour"),
+        Ach("night_owl", "Night owl", "Save between midnight and 5 a.m.", pop = "Blackbird", ritual = "The Night Does Not Belong to God", festive = "Silent night", glam = "Late Night Talking"),
+        Ach("early_bird", "Early bird", "Save between 5 and 7 a.m.", pop = "Here Comes the Sun", ritual = "Emergence", festive = "Christmas morning", glam = "Daylight"),
+        Ach("streak_7", "Creature of habit", "Use NoteCard 7 days in a row.", pop = "Eight Days a Week", ritual = "Chokehold", festive = "Seven swans a-swimming", glam = "Satellite"),
+        Ach("pet_1", "Gentle hands", "Pet the cat (touch and hold its eyes).", pop = "I Want to Hold Your Hand", ritual = "Sugar", festive = "Warm paws", glam = "Adore You"),
+        Ach("pet_25", "Cat person", "Pet the cat 25 times.", pop = "All You Need Is Love", ritual = "Caramel", festive = "Lap cat by the fire", glam = "Love of My Life"),
+        Ach("named", "It has a name", "Give a card a name.", pop = "Something", ritual = "Past Self", festive = "A name tag on the gift", glam = "Matilda"),
+        Ach("backup", "Nine lives", "Back up a card to another card.", pop = "Two of Us", ritual = "Granite", festive = "One for the stocking", glam = "Coming Up Roses"),
+        Ach("wiped", "Clean slate", "Wipe a card.", pop = "Hello, Goodbye", ritual = "This Place Will Become Your Tomb", festive = "Fresh snow", glam = "As It Was"),
+        Ach("full", "Every byte counts", "Save a card that's at least 90% full.", pop = "Carry That Weight", ritual = "Vore", festive = "Stuffed like a stocking", glam = "Fine Line"),
+        Ach("burned", "Up in smoke", "Read a burn-after-reading note.", pop = "Yesterday", ritual = "Dark Signs", festive = "Up the chimney", glam = "Falling"),
+        Ach("perfect", "Teacher's pet", "Get every flashcard right in one run.", pop = "Getting Better", ritual = "Euclid", festive = "The nice list", glam = "Paint By Numbers"),
+        Ach("themes", "All the eyes", "Try every theme.", pop = "Magical Mystery Tour", ritual = "Take Me Back to Eden", festive = "Deck the halls", glam = "Canyon Moon"),
+        Ach("who", "Who goes there?", "Type a wrong password three times in a row.", pop = "Help!", ritual = "Are You Really Okay?", festive = "The naughty list", glam = "Are You Listening Yet?"),
+        Ach("devotee", "Devotee", "Save while the Worship theme is on."),
+        Ach("pressed", "Smashing!", "Save while the Merseybeat theme is on."),
+        Ach("ink", "Ink on paper", "Save while the Paper theme is on."),
+        Ach("merry", "Merry and bright", "Save while the Christmas theme is on."),
+        Ach("adopt", "A cat of your own", "Adopt the card cat.", ritual = "Provider", festive = "A kitten for Christmas", glam = "Sweet Creature"),
+        Ach("well_fed", "Well fed", "Feed the card cat 10 times.", pop = "Savoy Truffle", ritual = "The Love You Want", festive = "Christmas dinner", glam = "Watermelon Sugar"),
+        // Merseybeat's own (they can only be found in that theme)
+        Ach("strawberry", "Strawberry Fields Forever", "Pin a note while Merseybeat is on."),
+        Ach("penny_lane", "Penny Lane", "Name a card after a certain street in Liverpool."),
+        Ach("abbey_road", "Abbey Road", "Record 10 sessions: save 10 times while Merseybeat is on."),
+        Ach("revolver", "Revolver", "Give the Merseybeat record a spin."),
+        Ach("submarine", "Yellow Submarine", "Wave at the yellow submarine (tap it as it sails by)."),
+        // Worship's own (the altar)
+        Ach("ritual", "The Ritual", "Light all four candles at the altar."),
+        Ach("sundowning", "Sundowning", "Hear every song on one album."),
+        Ach("congregation", "Even in Arcadia", "Hear every song on all four albums."),
+        Ach("no_encore", "No encores", "Leave the altar once the ritual has begun."),
+        // Christmas's own
+        Ach("all_bright", "All is bright", "Tap the string of lights in the Christmas theme."),
+        Ach("eve", "Christmas Eve", "Save on Christmas Eve."),
+        // Disco, Occasionally's own
+        Ach("kindness", "Treat People With Kindness", "Save while the Disco, Occasionally theme is on."),
+        Ach("aperture", "Aperture", "Open a new era: switch to Disco, Occasionally."),
+        Ach("lights_up", "Lights Up", "Spin the disco ball on the Disco, Occasionally home screen."),
+        Ach("cherry", "Cherry", "Pin a note while Disco, Occasionally is on."),
+        Ach("sunflower", "Sunflower, Vol. 6", "Save six times while Disco, Occasionally is on."),
+        Ach("kiwi", "Kiwi", "Name a card after a fruit from the songs."),
+        Ach("kiss", "Kiss All the Time", "Save 25 times while Disco, Occasionally is on."),
+        Ach("dance_no_more", "Dance No More", "Spin the disco ball 10 times."),
+        Ach("keep_driving", "Keep Driving", "Wave at the pink convertible as it drives by (tap it).")
+    )
+}

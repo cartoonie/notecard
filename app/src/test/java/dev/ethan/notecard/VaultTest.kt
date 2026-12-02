@@ -19,16 +19,57 @@ class VaultTest {
     private val items = listOf("\u0003lt", "Shopping\n- [ ] milk\n- [x] eggs", "\u0002Pinned note #work")
 
     @Test
-    fun v3RoundTrip() {
+    fun v4RoundTrip() {
         val sealed = Vault.seal(items, "correct horse battery")
-        assertEquals(3, sealed[0].toInt())
+        assertEquals(4, sealed[0].toInt())   // Purr wins on normal notes
         assertEquals(items, Vault.open(sealed, "correct horse battery"))
     }
 
     @Test
-    fun v3EmptyRoundTrip() {
+    fun v4EmptyRoundTrip() {
         val sealed = Vault.seal(emptyList(), "password123")
         assertEquals(emptyList<String>(), Vault.open(sealed, "password123"))
+    }
+
+    @Test
+    fun v4StoresWhatDoesntCompress() {
+        val odd = listOf("😺🎄✓é—")
+        val sealed = Vault.seal(odd, "pw")
+        assertTrue(sealed[0].toInt() in 4..6)
+        assertEquals(odd, Vault.open(sealed, "pw"))
+    }
+
+    @Test
+    fun v3CardsStillOpen() {
+        val sealed = Vault.sealV3(items, "correct horse battery")
+        assertEquals(3, sealed[0].toInt())
+        assertEquals(items, Vault.open(sealed, "correct horse battery"))
+        assertFalse(Vault.canOpen(sealed, "nope"))
+    }
+
+    @Test
+    fun v4IsSmallerThanV3() {
+        val notes = listOf("\u0003lmpt", "Todo\n- [ ] email the professor\n- [x] laundry\n#school",
+            "Journal\nToday was long. Work was slow so I read for class, then made pasta and watched a movie.")
+        val v3 = Vault.sealV3(notes, "pw").size
+        val v4 = Vault.seal(notes, "pw").size
+        assertTrue("v4 $v4 should beat v3 $v3 by a lot", v4 <= v3 * 0.75)
+    }
+
+    @Test
+    fun tamperingIsCaught() {
+        val sealed = Vault.seal(items, "pw")
+        for (i in listOf(0, 5, sealed.size / 2, sealed.size - 1)) {
+            val bad = sealed.copyOf()
+            bad[i] = (bad[i].toInt() xor 0x41).toByte()
+            assertFalse("byte $i", Vault.canOpen(bad, "pw"))
+        }
+    }
+
+    @Test
+    fun everySaveLooksDifferent() {
+        // Fresh salt each time, so a fresh key: never the same bytes twice.
+        assertFalse(Vault.seal(items, "pw").contentEquals(Vault.seal(items, "pw")))
     }
 
     @Test

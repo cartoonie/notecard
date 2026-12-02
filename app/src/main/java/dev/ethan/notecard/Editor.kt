@@ -36,6 +36,7 @@ internal fun MainActivity.editScreen() {
     if (has('k')) head.addView(iconBtn(R.drawable.ic_board, "Board view", C.SUBTEXT) { openBoard(n) })
     if (has('p')) {
         val pb = iconBtn(R.drawable.ic_pin, if (n.pinned) "Unpin" else "Pin", if (n.pinned) C.AMBER else C.SUBTEXT) { togglePin(n) }
+        pinLook(pb, n.pinned)
         edPin = pb
         head.addView(pb)
     }
@@ -43,7 +44,7 @@ internal fun MainActivity.editScreen() {
     content.addView(head, lpm(0, 4))
 
     val burn = row()
-    burn.background = shape(C.SURFACE, 16, C.HAIRLINE, 1)
+    burn.background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
     burn.clipToOutline = true
     burn.minimumHeight = dp(48)
     burn.addView(View(this).apply { setBackgroundColor(C.RED) }, lin(dp(3), -1))
@@ -102,7 +103,7 @@ internal fun MainActivity.editScreen() {
         setColorFilter(C.CRUST)
         val p = dp(9)
         setPadding(p, p, p, p)
-        background = ripple(oval(C.GEM), T.R_PILL)
+        background = ripple(shape(C.GEM, T.R_BTN), T.R_BTN)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         isClickable = false
         isDuplicateParentStateEnabled = true
@@ -110,7 +111,7 @@ internal fun MainActivity.editScreen() {
     r.addView(plusHit, lin(dp(T.TOUCH), dp(T.TOUCH)))
     val dot = View(this)
     r.addView(dot, lin(dp(8), dp(8)).apply { setMargins(dp(10), 0, dp(8), 0) })
-    val st = tv("", 13f, C.SUBTEXT, medium = true)
+    val st = tv("", 13f, C.SUBTEXT).apply { typeface = TAG_FONT }
     r.addView(st, lin(0, -2, 1f))
     edDot = dot
     edState = st
@@ -222,21 +223,21 @@ internal fun MainActivity.updateWords() {
     wv.text = "$w words · ${Features.readMinutes(w)} min"
 }
 
-/** GREEN "On card" when the note matches the card, AMBER "Unsaved" otherwise. */
+/** GREEN "On card" when the note matches the card, a quiet dot otherwise. Words live in Personality.kt. */
 internal fun MainActivity.updateEditorState() {
     val n = editing ?: return
     val dot = edDot ?: return
     val st = edState ?: return
     val on = burnNote !== n && onCard(n, draft)
-    dot.background = oval(if (on) C.GREEN else C.AMBER)
-    st.text = if (on) "On card" else "Unsaved"
+    dot.background = oval(if (on) C.GREEN else C.MUTED)
+    st.text = if (on) Personality.Say.EDITOR_ON_CARD else Personality.Say.EDITOR_DRAFT
 }
 
 /** Updates only the editor's chrome (icons, banners, chips), never the text field. */
 internal fun MainActivity.refreshEditorChrome() {
     val n = editing ?: return
     edPin?.let {
-        it.setColorFilter(if (n.pinned) C.AMBER else C.SUBTEXT)
+        pinLook(it, n.pinned)
         it.contentDescription = if (n.pinned) "Unpin" else "Pin"
     }
     edBurn?.visibility = if (burnNote === n) View.VISIBLE else View.GONE
@@ -275,8 +276,17 @@ internal fun MainActivity.fillLinks() {
     }
 }
 
+/** The pin button: a strawberry when pinned in Merseybeat (Strawberry Fields, forever). */
+private fun pinLook(v: ImageView, pinned: Boolean) {
+    if (C.pop && pinned) { v.setImageResource(R.drawable.ic_strawberry); v.clearColorFilter() }
+    else if (C.glam && pinned) { v.setImageResource(R.drawable.ic_cherry); v.clearColorFilter() }
+    else { v.setImageResource(R.drawable.ic_pin); v.setColorFilter(if (pinned) C.AMBER else C.SUBTEXT) }
+}
+
 private fun MainActivity.togglePin(n: Note) {
     n.pinned = !n.pinned
+    if (n.pinned && C.pop) achieve("strawberry")
+    if (n.pinned && C.glam) achieve("cherry")
     dirty = true
     refreshEditorChrome()
     snack(if (n.pinned) "Pinned" else "Unpinned")
@@ -347,7 +357,8 @@ internal fun MainActivity.leaveEdit() {
     if (b != null) {
         notes.remove(b)
         dirty = true
-        snack("Note burned. Save to card to finish.")
+        snack(Personality.Say.BURNED)
+        achieve("burned")
     }
 }
 
@@ -368,7 +379,7 @@ private fun MainActivity.grid(s: Sheet, tiles: List<Tile>) {
         chunk.forEach { t ->
             val c = col().apply {
                 gravity = Gravity.CENTER
-                background = ripple(shape(C.SURFACE2, 16), 16)
+                background = ripple(shape(C.SURFACE2, T.R_SMALL), T.R_SMALL)
                 asButton(t.label)
                 onTap { t.f() }
             }
@@ -421,7 +432,7 @@ internal fun MainActivity.insertSheet(ef: LiveEdit, n: Note) {
         if (has('r')) {
             val r = row()
             r.minimumHeight = dp(56)
-            r.background = ripple(null, 12)
+            r.background = ripple(null, T.R_SMALL)
             r.addView(icon(R.drawable.ic_repeat, 22, C.GEM), lin(dp(22), dp(22)).apply { setMargins(dp(4), 0, dp(16), 0) })
             r.addView(tv("Repeat checklist…", T.BODY_SP, C.TEXT), lin(0, -2, 1f))
             r.addView(caption(when (n.repeat) { 'd' -> "Daily"; 'w' -> "Weekly"; else -> "Off" }))
@@ -433,7 +444,7 @@ internal fun MainActivity.insertSheet(ef: LiveEdit, n: Note) {
         if (has('b')) {
             val r = row()
             r.minimumHeight = dp(56)
-            r.background = ripple(null, 12)
+            r.background = ripple(null, T.R_SMALL)
             r.addView(icon(R.drawable.ic_flame, 22, C.RED), lin(dp(22), dp(22)).apply { setMargins(dp(4), 0, dp(16), 0) })
             r.addView(tv("Burn after reading", T.BODY_SP, C.TEXT), lin(0, -2, 1f))
             val sw = themedSwitch(n.burn)
@@ -460,7 +471,7 @@ private fun MainActivity.linkSheet(ef: LiveEdit, selS: Int, selE: Int) {
     var cb: CheckBox? = null
     if (!prefs.getBoolean("warn_off", false)) {
         val w = col()
-        w.background = shape(C.SURFACE2, 16)
+        w.background = shape(C.SURFACE2, T.R_SMALL)
         w.setPadding(dp(14), dp(12), dp(14), dp(4))
         val r = row().apply { gravity = Gravity.TOP }
         r.addView(icon(R.drawable.ic_info, 18, C.GEM), lin(dp(18), dp(18)).apply { setMargins(0, dp(1), dp(10), 0) })
@@ -513,7 +524,7 @@ private fun MainActivity.calloutSheet(ef: LiveEdit, selS: Int, selE: Int) {
     s.add(tv("Callout", 20f, C.TEXT, bold = true), 0, 12)
     listOf("Note" to C.BLUE, "Tip" to C.GREEN, "Warning" to C.AMBER, "Danger" to C.RED).forEach { (name, color) ->
         val r = row()
-        r.background = ripple(shape(C.alpha(color, 0.10f), 14), 14)
+        r.background = ripple(shape(C.alpha(color, 0.10f), T.R_SMALL), T.R_SMALL)
         r.clipToOutline = true
         r.minimumHeight = dp(60)
         r.addView(View(this).apply { setBackgroundColor(color) }, lin(dp(4), -1))
@@ -538,7 +549,7 @@ private fun MainActivity.repeatSheet(n: Note) {
     s.add(tv("Ticked boxes untick themselves on a schedule.", 14f, C.SUBTEXT), 4, 16)
     val seg = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
-        background = shape(C.SURFACE2, 14)
+        background = shape(C.SURFACE2, T.R_SMALL)
         setPadding(dp(4), dp(4), dp(4), dp(4))
     }
     listOf(' ' to "Off", 'd' to "Daily", 'w' to "Weekly").forEach { (k, name) ->
@@ -546,7 +557,7 @@ private fun MainActivity.repeatSheet(n: Note) {
         val t = tv(name, 15f, if (on) C.CRUST else C.TEXT, bold = on).apply {
             gravity = Gravity.CENTER
             minHeight = dp(T.TOUCH)
-            background = if (on) shape(C.GEM, 11) else ripple(null, 11)
+            background = if (on) shape(C.GEM, T.R_SMALL) else ripple(null, T.R_SMALL)
             asButton(if (on) "$name, selected" else name)
             onTap {
                 n.repeat = k
@@ -610,7 +621,7 @@ private fun MainActivity.passwordSheet(ef: LiveEdit?, selS: Int, selE: Int) {
     br.addView(Btn(this, "New", Btn.QUIET, R.drawable.ic_refresh).tap { regen() }, lin(0, -2, 1f).apply { setMargins(0, 0, dp(4), 0) })
     br.addView(Btn(this, "Copy", Btn.QUIET, R.drawable.ic_copy).tap {
         copySecret(pw)
-        snack("Copied. It clears from the clipboard in 60 seconds.")
+        snack(Personality.Say.COPIED)
     }, lin(0, -2, 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
     if (ef != null) {
         br.addView(Btn(this, "Insert", Btn.PRIMARY, R.drawable.ic_enter).tap {

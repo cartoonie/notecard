@@ -36,6 +36,37 @@ class ModelTest {
     }
 
     @Test
+    fun petRoundTripAndHunger() {
+        val pet = Pet("Mochi", 20700, 496_900)
+        val items = Codec.encode(listOf(Note("A")), setOf('a'), pet)
+        val notes = mutableListOf<Note>()
+        val plugins = mutableSetOf<Char>()
+        val back = Codec.decode(items, notes, plugins)
+        assertEquals("Mochi", back?.name)
+        assertEquals(20700, back?.born)
+        assertEquals(496_900, back?.fedHour)
+        assertEquals(listOf("A"), notes.map { it.text })
+        assertEquals(setOf('a'), plugins)
+        // no pet item: decode returns null and the notes are unchanged
+        assertEquals(null, Codec.decode(Codec.encode(listOf(Note("A")), setOf('a')), notes, plugins))
+        // hunger stages by hours since the last meal
+        assertEquals(0, pet.hunger(496_900 + 2))
+        assertEquals(1, pet.hunger(496_900 + 10))
+        assertEquals(2, pet.hunger(496_900 + 24))
+        assertEquals(3, pet.hunger(496_900 + 48))
+        assertEquals(4, pet.hunger(496_900 + 100))
+        assertEquals(0, pet.hunger(496_900 - 5))
+    }
+
+    @Test
+    fun petCostsFewBytes() {
+        val notes = listOf(Note("Shopping\n- [ ] milk\n- [ ] eggs"), Note("Ideas #club"))
+        val without = Vault.estimate(Codec.encode(notes, setOf('a', 't')))
+        val with = Vault.estimate(Codec.encode(notes, setOf('a', 't'), Pet("Mochi", 20700, 496_900)))
+        assertTrue("pet costs ${with - without} bytes", with - without in 1..24)
+    }
+
+    @Test
     fun codecThroughVault() {
         val notes = listOf(Note("A", pinned = true), Note("B", repeat = 'w', reset = 20000))
         val sealed = Vault.seal(Codec.encode(notes, setOf('p')), "password123")

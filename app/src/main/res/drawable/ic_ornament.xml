@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original cat-eared Christmas bauble -->
+  <path android:fillColor="#00000000" android:strokeColor="#F3C552" android:strokeWidth="1.4" android:pathData="M14.2 5.2Q16 1.6 17.8 5.2"/>
+  <path android:fillColor="#F3C552" android:pathData="M13 5.2H19V8.4H13Z"/>
+  <path android:fillColor="#D7283C" android:pathData="M8.2 12.4Q8.0 8.2 9.2 7.6Q10.4 8.0 12.6 9.6Z M23.8 12.4Q24.0 8.2 22.8 7.6Q21.6 8.0 19.4 9.6Z"/>
+  <path android:fillColor="#D7283C" android:pathData="M16 8.2a11.2 11.2 0 1 1 -0.01 0Z"/>
+  <path android:fillColor="#F3C552" android:pathData="M10.2 18.4Q12.6 15.6 15 18.4Q12.6 19.8 10.2 18.4Z M17 18.4Q19.4 15.6 21.8 18.4Q19.4 19.8 17 18.4Z"/>
+  <path android:fillColor="#1A0F0F" android:pathData="M12.2 16.9h0.8v2.6h-0.8Z M19.0 16.9h0.8v2.6h-0.8Z"/>
+  <path android:fillColor="#FFFFFF" android:fillAlpha="0.55" android:pathData="M10.8 13.6a2.2 1.4 -35 1 1 0.01 0Z"/>
+  <path android:fillColor="#F4EFE4" android:pathData="M6.3 23.6h19.4v1.6h-19.4Z"/>
+  <path android:fillColor="#F3C552" android:pathData="M8.4 24.4a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M12.4 24.4a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M16.4 24.4a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M20.4 24.4a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0"/>
+</vector>
