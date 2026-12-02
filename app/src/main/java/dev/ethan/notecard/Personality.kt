@@ -315,7 +315,7 @@ object Personality {
         Ach("penny_lane", "Penny Lane", "Name a card after a certain street in Liverpool."),
         Ach("abbey_road", "Abbey Road", "Record 10 sessions: save 10 times while Merseybeat is on."),
         Ach("revolver", "Revolver", "Give the Merseybeat record a spin."),
-        Ach("submarine", "Yellow Submarine", "Go straight from Merseybeat to Yellow and black."),
+        Ach("submarine", "Yellow Submarine", "Wave at the yellow submarine (tap it as it sails by)."),
         // Worship's own (the altar)
         Ach("ritual", "The Ritual", "Light all four candles at the altar."),
         Ach("sundowning", "Sundowning", "Hear every song on one album."),

@@ -247,9 +247,10 @@ fun Context.chip(t: String, selected: Boolean = false, onClick: () -> Unit) = Te
     setTextColor(if (selected) C.CRUST else C.GEM)
     gravity = Gravity.CENTER
     minHeight = dp(T.TOUCH)
-    setPadding(dp(14), 0, dp(14), 0)
     val v = dp(8)
     background = InsetDrawable(ripple(shape(if (selected) C.GEM else C.SURFACE2, T.R_PILL), T.R_PILL), 0, v, 0, v)
+    // After the background: an InsetDrawable brings its own padding and would wipe out ours.
+    setPadding(dp(14), v, dp(14), v)
     asButton()
     if (selected) contentDescription = "$t, selected"
     onTap { onClick() }
@@ -935,6 +936,8 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     private val cxs = FloatArray(2)
     private var cy = 0f
     private val glows = arrayOfNulls<Shader>(2)
+    private val glowRx = FloatArray(2)
+    private val glowRy = FloatArray(2)
     private val fills = arrayOfNulls<Shader>(2)
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -977,8 +980,15 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         }
         for (i in 0..1) {
             val cx = cxs[i]
-            glows[i] = RadialGradient(cx, cy, ew * 0.95f,
-                intArrayOf(C.alpha(color, 0.30f), C.alpha(color, 0f)), null, Shader.TileMode.CLAMP)
+            // The glow must fade out before it reaches the view's edge, or it gets cut off into a box.
+            // It's an oval that fits the space around each eye, with room to spare for the flicker.
+            val rx = minOf(ew * 0.95f, cx, width - cx) / 1.15f
+            val ry = minOf(ew * 0.95f, cy, height - cy) / 1.15f
+            glowRx[i] = rx
+            glowRy[i] = ry
+            glows[i] = RadialGradient(cx, cy, rx,
+                intArrayOf(C.alpha(color, 0.30f), C.alpha(color, 0.12f), C.alpha(color, 0f)),
+                floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
             fills[i] = RadialGradient(cx, cy - eh * 0.1f, ew * 0.58f,
                 intArrayOf(mix(color, Color.WHITE, 0.35f), color, mix(color, Color.BLACK, 0.35f)),
                 floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
@@ -1157,8 +1167,8 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             val cx = cxs[i]
             glow.shader = glows[i]
             canvas.save()
-            canvas.scale(f, f, cx, cy)
-            canvas.drawCircle(cx, cy, ew * 0.95f, glow)
+            canvas.scale(f, f * glowRy[i] / glowRx[i], cx, cy)
+            canvas.drawCircle(cx, cy, glowRx[i], glow)
             canvas.restore()
             if (mood == HAPPY) {
                 smile.color = color
@@ -1229,6 +1239,120 @@ class SlowSpin(ctx: Context, res: Int, color: Int, private val degPerMs: Float =
 }
 
 // =================================================================== Merseybeat bits
+
+/**
+ * The yellow submarine: it sails slowly across under a wavy waterline, bobbing and trailing
+ * bubbles, then comes round again. Tap it and it answers with a sonar ping.
+ */
+class Submarine(ctx: Context) : View(ctx) {
+    var onWave: (() -> Unit)? = null
+    private val sub = ctx.getDrawable(R.drawable.ic_submarine)
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wave = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val path = Path()
+    private var anim: TimeAnimator? = null
+    private var t = 0f
+    private var ping = -1f
+
+    init {
+        isClickable = true
+        contentDescription = "A yellow submarine. Tap to wave."
+        accessibilityDelegate = ButtonRole
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        ping = 0f
+        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        onWave?.invoke()
+        return true
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP) {
+            // Only a tap on the submarine itself counts
+            val (x, y) = subPos()
+            val d = resources.displayMetrics.density
+            if (e.x in x - 8 * d..x + 56 * d && e.y in y - 8 * d..y + 40 * d) performClick()
+        }
+        return true
+    }
+
+    /** One crossing takes 18 seconds, then a 4-second pause off screen. */
+    private fun subPos(): Pair<Float, Float> {
+        val d = resources.displayMetrics.density
+        val sw = 48 * d
+        val cycle = 22f
+        val f = ((t % cycle) / 18f).coerceAtMost(1.2f)
+        val x = -sw + (width + sw * 2) * f
+        val y = height * 0.30f + Math.sin(t * 1.6).toFloat() * 2.5f * d
+        return x to y
+    }
+
+    private fun sync() {
+        if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
+            if (anim == null) anim = TimeAnimator().apply {
+                var acc = 0L
+                setTimeListener { _, _, dt ->
+                    acc += dt
+                    if (acc < 33L) return@setTimeListener
+                    t += minOf(acc, 100L) / 1000f
+                    if (ping >= 0f) { ping += acc / 1000f; if (ping > 1.4f) ping = -1f }
+                    acc = 0L
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            anim?.cancel(); anim = null
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onDetachedFromWindow() { anim?.cancel(); anim = null; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val w = width.toFloat(); val h = height.toFloat()
+        // the sea: a few wavy lines in the theme's blue
+        wave.strokeWidth = 1.5f * d
+        for (k in 0..2) {
+            val y0 = h * 0.22f + k * h * 0.28f
+            wave.color = C.alpha(C.BLUE, 0.28f - k * 0.06f)
+            path.reset()
+            var x = -((t * (12 + k * 6) * d) % (24 * d))
+            path.moveTo(x, y0)
+            while (x < w) {
+                path.quadTo(x + 6 * d, y0 - 3 * d, x + 12 * d, y0)
+                path.quadTo(x + 18 * d, y0 + 3 * d, x + 24 * d, y0)
+                x += 24 * d
+            }
+            canvas.drawPath(path, wave)
+        }
+        val (sx, sy) = subPos()
+        // bubbles rising from behind the propeller
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.2f * d
+        for (b in 0..3) {
+            val age = ((t * 0.9f + b * 0.27f) % 1f)
+            p.color = C.alpha(C.BLUE, 0.5f * (1f - age))
+            canvas.drawCircle(sx - 4 * d - age * 6 * d, sy + 20 * d - age * 22 * d, (1.5f + age * 2f) * d, p)
+        }
+        p.style = Paint.Style.FILL
+        // sonar ping
+        if (ping >= 0f) {
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 2 * d
+            p.color = C.alpha(C.GEM, (1f - ping / 1.4f) * 0.8f)
+            canvas.drawCircle(sx + 24 * d, sy + 16 * d, (10 + ping * 40) * d, p)
+            p.style = Paint.Style.FILL
+        }
+        sub?.setBounds(sx.toInt(), sy.toInt(), (sx + 48 * d).toInt(), (sy + 32 * d).toInt())
+        sub?.draw(canvas)
+    }
+}
 
 /** A British street sign: white plate, thin black border, black capitals and a red district code. */
 fun Context.streetSign(name: String, district: String): View {

@@ -129,6 +129,7 @@ private fun MainActivity.noCard() {
             // The sign on the wall
             content.addView(streetSign(Personality.Say.STREET, Personality.Say.STREET_DISTRICT),
                 lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, 0, 0, dp(18)) })
+            content.addView(Submarine(this).apply { onWave = { achieve("submarine") } }, lin(-1, dp(72)).apply { setMargins(0, 0, 0, dp(12)) })
         }
     } else {
         content.addView(icon(R.drawable.ic_nfc, 64, C.GEM), lin(dp(64), dp(64)).apply {
@@ -364,6 +365,10 @@ private fun MainActivity.notesList() {
         t.asButton()
         t.onTap { tab = MainActivity.Tab.SETTINGS; render() }
         content.addView(t, lpm(8, 0))
+    }
+    if (C.pop) {
+        // The yellow submarine sails past under the last note
+        content.addView(Submarine(this).apply { onWave = { achieve("submarine") } }, lin(-1, dp(72)).apply { setMargins(0, dp(16), 0, 0) })
     }
     content.addView(space(88))
 }
