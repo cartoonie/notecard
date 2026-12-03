@@ -1163,7 +1163,12 @@ private fun MainActivity.themeSheet() {
     val s = newSheet()
     s.add(tv("Cat-eye theme", 20f, C.TEXT, bold = true), 0, 8)
     val cur = prefs.getInt("theme", 0).coerceIn(0, C.THEMES.lastIndex)
-    C.THEMES.forEachIndexed { i, t ->
+    val byName = C.THEMES.withIndex().associate { it.value.name to it.index }
+    val grouped = Personality.THEME_GROUPS.map { (g, names) -> g to names.mapNotNull { byName[it] } }
+    val leftover = C.THEMES.indices.filter { i -> grouped.none { i in it.second } }
+    (grouped + (if (leftover.isEmpty()) emptyList() else listOf("More" to leftover))).forEach { (group, idx) ->
+    s.add(label(group), 16, 4)
+    idx.forEach { i -> val t = C.THEMES[i]
         val r = row()
         r.minimumHeight = dp(64)
         r.background = ripple(null, T.R_SMALL)
@@ -1174,11 +1179,16 @@ private fun MainActivity.themeSheet() {
         dots.addView(View(this).apply { background = oval(Color.parseColor(t.eye)) }, lin(dp(10), dp(10)))
         tile.addView(dots, FrameLayout.LayoutParams(-1, -1))
         r.addView(tile, lin(dp(40), dp(40)).apply { setMargins(0, 0, dp(14), 0) })
-        r.addView(tv(t.name, T.BODY_SP, C.TEXT), lin(0, -2, 1f))
+        val words = col()
+        words.addView(tv(t.name, T.BODY_SP, C.TEXT))
+        val desc = Personality.THEME_DESC[t.name]
+        if (desc != null) words.addView(caption(desc))
+        r.addView(words, lin(0, -2, 1f).apply { setMargins(0, dp(6), dp(8), dp(6)) })
         if (i == cur) r.addView(icon(R.drawable.ic_check, 22, C.GEM), lin(dp(22), dp(22)))
-        r.asButton(if (i == cur) "${t.name}, selected" else t.name)
+        r.asButton((if (i == cur) "${t.name}, selected" else t.name) + (desc?.let { ". $it" } ?: ""))
         r.onTap { s.dismiss(); if (i != cur) applyTheme(i) }
         s.add(r)
+    }
     }
     s.show()
 }

@@ -38,7 +38,7 @@ object C {
      *  DROP: a loud merch shop: stickers, today's shirt, a countdown and a design lab.
      *  POLY: the first 3D era: a spinning low-poly cat, a foggy checkerboard, a cartridge to blow on.
      *  META: a theme about having too many themes.
-     *  GEODE to RAINY, BEACH: themes that describe themselves in Looks.kt (see Looks.cur). BEACH's own pieces are in Beach.kt, ASMR's in Asmr.kt. */
+     *  GEODE to RAINY, BEACH: themes that describe themselves in Looks.kt (see Looks.cur). BEACH's own pieces are in Beach.kt, ASMR's in Asmr.kt, DOOR's in Door.kt, BRICKS's in Bricks.kt, BLOCKS's in Blocks.kt. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -73,6 +73,9 @@ object C {
     const val RAINY = 31
     const val BEACH = 32
     const val ASMR = 33
+    const val DOOR = 34
+    const val BRICKS = 35
+    const val BLOCKS = 36
 
     var style = NORMAL
     /** The current theme uses the ritual style. */

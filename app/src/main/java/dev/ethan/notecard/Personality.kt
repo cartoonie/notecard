@@ -168,7 +168,72 @@ object Personality {
             style = C.BEACH, green = "#2b7530", red = "#b3261e", blue = "#155e8a"),
         // ASMR Mom: soft pinks and lavender, a parody of whispery ASMR videos (Asmr.kt)
         C.Theme("ASMR Mom",         "#f7eef4", "#ecdfe9", "#fffafd", "#fffbfd", "#efe0ea", "#2e2430", "#574a5a", "#c3b0c0", "#6b5c6d", "#9b3d78", "#e0a030",
-            style = C.ASMR, green = "#2b7342", red = "#ab2846", blue = "#3a5aa0")
+            style = C.ASMR, green = "#2b7342", red = "#ab2846", blue = "#3a5aa0"),
+        // Little Door: an old house at night with a small door in the wallpaper (Door.kt)
+        C.Theme("Little Door",      "#1b1a33", "#15142b", "#100f24", "#25234a", "#302d5a", "#eee8ff", "#c6bfe6", "#5e5785", "#a8a0d6", "#f4a259", "#ffc94d",
+            style = C.DOOR, green = "#7fd8a0", red = "#ff8a9a", blue = "#9ab8ff"),
+        // Bricks: snap-together toy bricks on a light grey plate (Bricks.kt)
+        C.Theme("Bricks",           "#eef0f2", "#e3e6ea", "#ffffff", "#ffffff", "#e3e6ea", "#1d2228", "#3c434c", "#aab2bc", "#56606b", "#c0102c", "#ffcd00",
+            style = C.BRICKS, green = "#1f7436", red = "#b3121f", blue = "#0d5aa7"),
+        // Blocks: a blocky voxel survival world (Blocks.kt)
+        C.Theme("Blocks",           "#1c1f1a", "#161914", "#10120e", "#262b23", "#31382d", "#eef2e6", "#c9d1bd", "#5a6452", "#a6b098", "#6cc04a", "#ffd84a",
+            style = C.BLOCKS, green = "#7bd36a", red = "#ff7a6a", blue = "#7ab8ff")
+    )
+
+    /** One line about each theme, shown under its name in the picker. */
+    val THEME_DESC = mapOf(
+        "Amber eyes" to "The original: near-black, sharp edges, amber eyes.",
+        "Green eyes" to "The original look, with green eyes.",
+        "Blue eyes" to "The original look, with blue eyes.",
+        "Copper eyes" to "The original look, with copper eyes.",
+        "Yellow and black" to "The original look in hazard yellow.",
+        "Worship" to "Candlelit ritual: serif type, a sigil, and an altar screen.",
+        "Merseybeat" to "Light 60s pop: cream paper, a spinning record, a submarine.",
+        "Paper" to "An e-ink screen: grey paper, ink and page-turn flashes.",
+        "Christmas" to "Snow, twinkling lights and a cat in a Santa hat.",
+        "Disco, Occasionally" to "Light 70s disco: a mirror ball, glitter and a feather boa.",
+        "Shine On" to "70s space rock: stars, a moon, a flying pig, a secret dark side.",
+        "Furtiger Aero" to "Mid-2000s gloss: sky, bubbles, glass panels and an aquarium.",
+        "Backrooms" to "Endless yellow office rooms, buzzing lights and a maze.",
+        "Ludicrous Speed" to "A space-movie parody: warp stars and a camper van in orbit.",
+        "Riced" to "A riced Linux desktop: tiling borders, a status bar, a shell.",
+        "Old School" to "An old fantasy MMO: stone panels, XP drops and skills.",
+        "Deep Dig" to "Space miners in a glowing cave, with flares and a mining run.",
+        "Dual Screen" to "A two-screen handheld: pixel art up top, a doodle pad below.",
+        "Vintage" to "Sepia and film grain, a typewriter and a telegraph key.",
+        "Sunday Funnies" to "The Sunday comics: inked panels and a daily strip.",
+        "Kawaii" to "Pastel cherry blossoms, a mascot and a daily fortune.",
+        "Other Side" to "A dark storybook with a creepier version hiding behind it.",
+        "Test Chamber" to "A white testing lab with portals and a passive-aggressive AI.",
+        "Limited Drop" to "A loud streetwear shop: stickers, today's shirt, a design lab.",
+        "64-Bit" to "Early 3D: a low-poly cat, foggy checkerboards, a cartridge.",
+        "Yet Another Theme" to "A theme about this app having far too many themes.",
+        "Geode" to "Dark amethyst, and crystals to grow and ring.",
+        "Coffee Shop" to "Latte colours and a barista shift to work.",
+        "Vaporwave" to "Pink-and-teal 90s mall nostalgia, and a mixtape that plays.",
+        "Garage Rock" to "Amps, a tour van and a jam session. 90s alt-rock nods.",
+        "Toolpath" to "Blueprints and CNC, with a G-code sandbox.",
+        "Campfire" to "Night woods, a canoe, and marshmallows to toast.",
+        "Deep Sea" to "Glowing creatures and a dive to the deepest trench.",
+        "Arcade" to "Neon cabinets, high scores and Snake.",
+        "Cottage Garden" to "Watercolour greens and a garden that grows in real time.",
+        "Rainy Day" to "Rain on the window, tea, and a foggy pane to draw on.",
+        "Long Beach" to "90s ska-punk beach: a dalmatian, and a dub sound system.",
+        "ASMR Mom" to "A parody of whispery ASMR videos, starring a doting mom.",
+        "Little Door" to "A spooky storybook house with a small door in the wallpaper.",
+        "Bricks" to "Snap-together toy bricks: a cat that builds itself, and a plate to build on.",
+        "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds."
+    )
+
+    /** How the picker groups the themes. Every theme is in exactly one group. */
+    val THEME_GROUPS = listOf(
+        "Classic" to listOf("Amber eyes", "Green eyes", "Blue eyes", "Copper eyes", "Yellow and black"),
+        "Music" to listOf("Worship", "Merseybeat", "Disco, Occasionally", "Shine On", "Garage Rock", "Vaporwave", "Long Beach"),
+        "Games and toys" to listOf("Old School", "Deep Dig", "Dual Screen", "64-Bit", "Test Chamber", "Arcade", "Bricks", "Blocks"),
+        "Screens and tech" to listOf("Paper", "Furtiger Aero", "Riced", "Toolpath"),
+        "Places and moods" to listOf("Christmas", "Vintage", "Geode", "Coffee Shop", "Campfire", "Deep Sea", "Cottage Garden", "Rainy Day"),
+        "Stories and strange" to listOf("Backrooms", "Ludicrous Speed", "Sunday Funnies", "Other Side", "Little Door"),
+        "Just silly" to listOf("Kawaii", "Limited Drop", "Yet Another Theme", "ASMR Mom")
     )
 
     // ------------------------------------------------------------------ paper (e-ink) theme
@@ -562,6 +627,9 @@ object Personality {
         const val PLANT_DESC = "A potted plant that grows as you save. Tap to water it."
         const val WINDOW_DESC = "A rainy window with the cat on the sill. Tap for thunder."
         const val MIC_DESC = "An ASMR set: a ring light and a microphone whose fluffy windscreen is the cat. Tap for tingles."
+        const val DOOR_DESC = "An old house at night, with a little door in the wallpaper and the cat beside it. Tap to open the door."
+        const val BRICK_DESC = "A cat built from toy bricks on a baseplate. Tap to knock it over; it builds itself again."
+        const val VOXEL_DESC = "A blocky world with a pixel cat, a tree and a day that turns to night. Tap to mine a block."
         const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
 
         // Other Side
@@ -928,6 +996,32 @@ object Personality {
         Ach("all_triggers", "Every Trigger", "Play all eight triggers in one sitting (ASMR Mom)."),
         Ach("ten_hour", "10 Hour Version", "Play a hundred triggers (ASMR Mom)."),
         Ach("subscribed", "Subscribed (With the Bell)", "Subscribe to mom's channel (ASMR Mom)."),
-        Ach("fell_asleep", "Fell Asleep at 2:14", "Leave the tingle board quiet long enough to doze off (ASMR Mom).")
+        Ach("fell_asleep", "Fell Asleep at 2:14", "Leave the tingle board quiet long enough to doze off (ASMR Mom)."),
+        // Little Door
+        Ach("door_save", "Behind the Door", "Save while the Little Door theme is on."),
+        Ach("other_side", "Through the Wall", "Open the little door (Little Door)."),
+        Ach("door_strip", "Lamplight", "Make the dragonfly glow (Little Door)."),
+        Ach("keys_found", "The Way Back", "Find all three keys on the other side (Little Door)."),
+        Ach("quick_hands", "Quick Hands", "Find all three keys in under twenty seconds (Little Door)."),
+        Ach("thimble", "Not a Key", "Pick up something shiny that isn't a key (Little Door)."),
+        // Bricks
+        Ach("bricks_save", "Click", "Save while the Bricks theme is on."),
+        Ach("rebuilt", "Rebuilt", "Knock over the brick cat (Bricks)."),
+        Ach("brick_strip", "Some Assembly Required", "Make the brick car fall apart (Bricks)."),
+        Ach("first_brick", "Snap", "Place a brick on the building plate (Bricks)."),
+        Ach("tower", "Tall Tower", "Build twelve bricks high (Bricks)."),
+        Ach("rainbow", "Every Colour", "Use six colours in one build (Bricks)."),
+        Ach("brick_100", "Big Build", "Place a hundred bricks (Bricks)."),
+        // Blocks
+        Ach("blocks_save", "Stacked", "Save while the Blocks theme is on."),
+        Ach("block_hero", "Pixel Miner", "Mine a block on the home screen (Blocks)."),
+        Ach("block_strip", "Bat Drop", "Make the pixel bat drop a gem (Blocks)."),
+        Ach("first_block", "Breaking Ground", "Mine a block in the mine (Blocks)."),
+        Ach("torch_lit", "Let There Be Light", "Craft a torch (Blocks)."),
+        Ach("stone_age", "Stone Age", "Craft a stone pick (Blocks)."),
+        Ach("iron_age", "Iron Age", "Craft an iron pick (Blocks)."),
+        Ach("diamonds", "Diamonds!", "Find a diamond (Blocks)."),
+        Ach("diamond_pick", "Overkill", "Craft a diamond pick (Blocks)."),
+        Ach("rock_bottom", "Rock Bottom", "Dig down to bedrock (Blocks).")
     )
 }

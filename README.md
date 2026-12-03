@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Thirty-eight themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Forty-one themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **200 achievements**, with themed names in several themes.
+- **223 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -131,6 +131,9 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Rainy Day** | Rain on the glass (as hard as you like), the odd flash of lightning, a steaming mug and the cat on the windowsill, a paper boat in a puddle, and a **foggy window** to draw on while it rains, with the sound of rain and thunder. |
 | **Long Beach** | A nod to 90s Long Beach ska-punk and dub: sand and a sunset sea behind the app, two-tone checkered panels, a sunset beach with a pier and a dalmatian that plays fetch (tap to throw the ball), the cat kickflipping along the boardwalk, song-title nods throughout, and a **sound system**: an original one-drop riddim on four channels, with echo, siren and drop pads to hold. |
 | **ASMR Mom** | A parody of whispery ASMR videos, starring a doting mom: soft pinks and drifting bokeh, stitched panels, everything in lowercase whispers ("saved… good job, sweetie…", "you never call…"), pins that go on the fridge, a ring-light set where the cat is the fluffy microphone, a cloud that says shhh, and a **tingle board**: eight triggers made in code (tapping, crinkles, brushing, shhh, page turns, rain stick, wood blocks, water drops), captions, a Subscribe button and a comment section. |
+| **Little Door** | A spooky-sweet storybook: an old house at night, a small door in the wallpaper that opens onto a glowing tunnel, the cat slipping through, a dragonfly that lights up, and **the other side**: a dark room to search by flashlight for three keys (and some shiny things that aren't keys), while the house tells you how much nicer it is here. |
+| **Bricks** | Snap-together toy bricks: studded panels, a cat that builds itself brick by brick (tap to knock it over), a brick car that falls apart, and a **building plate** to drop and stack bricks on. |
+| **Blocks** | A blocky voxel world: a pixel cat, a day that turns to night, a pixel bat, and **the mine**: dig down through dirt, stone and ore, craft torches and better picks, and find diamonds before bedrock. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -267,6 +270,7 @@ app/src/main/java/dev/ethan/notecard/
   Looks2.kt to Looks5.kt   their drawings, drifting scenes, panels, the little synthesiser, and their screens
   Beach.kt          the Long Beach theme: the beach, the dalmatian, the skating cat and the sound system
   Asmr.kt           the ASMR Mom theme: the mic-cat, the whispers and the tingle board
+  Door.kt, Bricks.kt, Blocks.kt   Little Door, Bricks and Blocks
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme
@@ -292,7 +296,7 @@ Two things must never change once released: `Purr.java` and its primer (cards co
 ## Credits and notices
 
 - **Purr's primer** includes public-domain texts from Project Gutenberg (Jane Austen, Lewis Carroll, G. K. Chesterton, Sara Cone Bryant, Thornton W. Burgess and Maria Edgeworth) and an original note-shaped primer.
-- **Themed styles** (Worship, Merseybeat, Disco, Occasionally, Shine On, Ludicrous Speed, Old School, Deep Dig, Dual Screen, Garage Rock, Long Beach) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
+- **Themed styles** (Worship, Merseybeat, Disco, Occasionally, Shine On, Ludicrous Speed, Old School, Deep Dig, Dual Screen, Garage Rock, Long Beach, Little Door, Bricks, Blocks) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
 - **MIFARE** and **NTAG** are trademarks of NXP B.V.
 
 ## License
