@@ -34,11 +34,15 @@ private fun col(hex: String) = Color.parseColor(hex)
 
 /** A panel: a fill, and a border that can be a gradient, dashed, glowing or cut at the corners. */
 class Frame(private val d: Float, private val fill: Int, private val border: IntArray, private val strokeDp: Float,
-            private val radiusDp: Float, private val chamfer: Boolean, private val dashed: Boolean, private val glow: Boolean) : Drawable() {
+            private val radiusDp: Float, private val chamfer: Boolean, private val dashed: Boolean, private val glow: Boolean,
+            private val checker: Boolean = false) : Drawable() {
     private val fillP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
     private val lineP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = strokeDp * d
         if (dashed) pathEffect = DashPathEffect(floatArrayOf(6 * d, 4 * d), 0f) }
     private val glowP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = strokeDp * d * 4 }
+    /** A second colour in squares over the border, for a two-tone checkered edge. */
+    private val checkP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = strokeDp * d
+        pathEffect = DashPathEffect(floatArrayOf(strokeDp * d * 1.6f, strokeDp * d * 1.6f), 0f) }
     private val path = Path()
     private val rect = RectF()
 
@@ -56,14 +60,17 @@ class Frame(private val d: Float, private val fill: Int, private val border: Int
         lineP.color = border[0]
         glowP.shader = if (border.size > 1) LinearGradient(rect.left, rect.top, rect.right, rect.bottom, border.map { C.alpha(it, 0.18f) }.toIntArray(), null, Shader.TileMode.CLAMP) else null
         glowP.color = C.alpha(border[0], 0.18f)
+        checkP.color = border.getOrElse(1) { border[0] }
     }
 
     override fun draw(canvas: Canvas) {
         if (glow) canvas.drawPath(path, glowP)
         canvas.drawPath(path, fillP)
+        if (checker) { lineP.shader = null; lineP.color = border[0] }
         canvas.drawPath(path, lineP)
+        if (checker) canvas.drawPath(path, checkP)
     }
-    override fun setAlpha(alpha: Int) { fillP.alpha = alpha; lineP.alpha = alpha }
+    override fun setAlpha(alpha: Int) { fillP.alpha = alpha; lineP.alpha = alpha; checkP.alpha = alpha }
     override fun setColorFilter(cf: ColorFilter?) { fillP.colorFilter = cf; lineP.colorFilter = cf }
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT

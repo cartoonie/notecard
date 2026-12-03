@@ -162,7 +162,10 @@ object Personality {
         C.Theme("Cottage Garden",   "#f2f5e9", "#e6ecd8", "#ffffff", "#fbfcf6", "#dfe8cc", "#22301c", "#43553a", "#a3b391", "#4d6044", "#3d7a35", "#6b8f2a",
             style = C.GARDEN, green = "#2f6b2a", red = "#a8231f", blue = "#2c5a8c"),
         C.Theme("Rainy Day",        "#1b2330", "#151c27", "#10161f", "#232d3d", "#2e3a4d", "#e8eef7", "#b3c0d4", "#4e5d75", "#9aa9c2", "#8fb8ff", "#ffcf7a",
-            style = C.RAINY, green = "#8be3a0", red = "#ff9a9a", blue = "#9cc3ff")
+            style = C.RAINY, green = "#8be3a0", red = "#ff9a9a", blue = "#9cc3ff"),
+        // Long Beach: sand, sea and a sunset, with ska checkers (Beach.kt)
+        C.Theme("Long Beach",       "#f8efdc", "#efe2c6", "#fffbf2", "#fffaf0", "#f0e1c0", "#1f2a33", "#3f4d58", "#b9a888", "#5a636d", "#b0400e", "#f2a900",
+            style = C.BEACH, green = "#2b7530", red = "#b3261e", blue = "#155e8a")
     )
 
     // ------------------------------------------------------------------ paper (e-ink) theme
@@ -555,6 +558,7 @@ object Personality {
         const val SNAKE_SUB = "Swipe to turn, tap to pause. Golden fish are worth three, but not for long. Best: %d"
         const val PLANT_DESC = "A potted plant that grows as you save. Tap to water it."
         const val WINDOW_DESC = "A rainy window with the cat on the sill. Tap for thunder."
+        const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
 
         // Other Side
         const val PILL_DESC = "A bottle of pills. Take one to see the other side for a while."
@@ -901,6 +905,16 @@ object Personality {
         Ach("giant_pumpkin", "Giant Pumpkin", "Grow and pick a pumpkin (Cottage Garden)."),
         Ach("fog_doodle", "Finger Painting", "Draw on the foggy window (Rainy Day)."),
         Ach("storm_chaser", "Storm Chaser", "Wait out a thunderclap by the window (Rainy Day)."),
-        Ach("rain_listener", "Rain Sounds", "Sit by the window for three minutes (Rainy Day).")
+        Ach("rain_listener", "Rain Sounds", "Sit by the window for three minutes (Rainy Day)."),
+        // Long Beach
+        Ach("beach_save", "Sun's Out", "Save while the Long Beach theme is on."),
+        Ach("fetch", "Fetch", "Throw the ball for the dalmatian (Long Beach)."),
+        Ach("good_dog", "Good Dog", "Play fetch ten times (Long Beach)."),
+        Ach("beach_strip", "Kickflip", "Make the cat kickflip on the boardwalk (Long Beach)."),
+        Ach("sound_system", "Sound System", "Drop the needle on the sound system (Long Beach)."),
+        Ach("echo_chamber", "Echo Chamber", "Throw the skank into the echo (Long Beach)."),
+        Ach("dub_siren", "Dub Siren", "Wail the siren (Long Beach)."),
+        Ach("the_drop", "The Drop", "Strip the riddim back to drums and bass (Long Beach)."),
+        Ach("dub_marathon", "All-Night Session", "Keep the sound system playing for two minutes (Long Beach).")
     )
 }

@@ -36,4 +36,5 @@
     <color name="ic_bg_arcade">#07060f</color>
     <color name="ic_bg_garden">#f2f5e9</color>
     <color name="ic_bg_rainy">#1b2330</color>
+    <color name="ic_bg_beach">#ffc27a</color>
 </resources>
