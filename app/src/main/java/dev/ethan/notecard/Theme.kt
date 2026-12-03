@@ -23,7 +23,9 @@ object C {
      *  AERO: mid-2000s glossy optimism. A sky gradient with clouds, light ribbons and rising
      *  bubbles, glass panels, glossy capsule buttons, an orb cat with a reflection, an aquarium.
      *  LIMINAL: the Backrooms. Mono-yellow wallpaper, flickering fluorescent lights, an endless
-     *  hallway, a fluorescent-tube meter, and a maze to noclip into. */
+     *  hallway, a fluorescent-tube meter, and a maze to noclip into.
+     *  PLAID: Ludicrous Speed, a space-parody tribute. Warp stars, a speedometer, a flying camper
+     *  van, an air gauge, and a cockpit behind a very obvious combination. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -33,6 +35,7 @@ object C {
     const val COSMIC = 6
     const val AERO = 7
     const val LIMINAL = 8
+    const val PLAID = 9
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -51,6 +54,8 @@ object C {
     var aero = false
     /** The current theme is Backrooms (liminal). */
     var liminal = false
+    /** The current theme is Ludicrous Speed (plaid). */
+    var plaid = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -88,6 +93,7 @@ object C {
         cosmic = t.style == COSMIC
         aero = t.style == AERO
         liminal = t.style == LIMINAL
+        plaid = t.style == PLAID
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")

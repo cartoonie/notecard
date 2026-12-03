@@ -168,6 +168,18 @@ class CatWidget : AppWidgetProvider() {
                     cv.drawCircle(rr.nextFloat() * w, rr.nextFloat() * h, (1f + rr.nextFloat() * 1.6f) * d, sp)
                 }
             }
+            if (C.plaid) {
+                // stars streaking past
+                val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeWidth = d }
+                val rr = java.util.Random(id.toLong() + 1987)
+                repeat(22) {
+                    val a = rr.nextFloat() * 6.2832f; val r1 = 0.2f + rr.nextFloat() * 0.6f
+                    val cx = w / 2f; val cy = h / 2f; val reach = maxOf(w, h) * 0.6f
+                    sp.color = C.alpha(C.TEXT, 0.15f + rr.nextFloat() * 0.35f)
+                    cv.drawLine(cx + Math.cos(a.toDouble()).toFloat() * reach * r1 * 0.85f, cy + Math.sin(a.toDouble()).toFloat() * reach * r1 * 0.85f,
+                        cx + Math.cos(a.toDouble()).toFloat() * reach * r1, cy + Math.sin(a.toDouble()).toFloat() * reach * r1, sp)
+                }
+            }
             if (C.liminal) {
                 // mono-yellow wallpaper
                 val sp = Paint(Paint.ANTI_ALIAS_FLAG)

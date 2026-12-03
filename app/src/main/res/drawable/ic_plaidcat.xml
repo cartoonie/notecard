@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original mark: a plaid cat (things go plaid past ridiculous speed) -->
+  <path android:fillColor="#FFC4232B" android:pathData="M5 13L6 3L13 8Q16 7 19 8L26 3L27 13Q29 17 28 21Q26 29 16 29Q6 29 4 21Q3 17 5 13Z"/>
+  <group>
+    <clip-path android:pathData="M5 13L6 3L13 8Q16 7 19 8L26 3L27 13Q29 17 28 21Q26 29 16 29Q6 29 4 21Q3 17 5 13Z"/>
+  <path android:fillColor="#B31D2A5C" android:pathData="M4 0H9V32H4Z M0 4H32V9H0Z"/>
+  <path android:fillColor="#B31F6B3A" android:pathData="M12 0H15V32H12Z M0 12H32V15H0Z"/>
+  <path android:fillColor="#CCF4C542" android:pathData="M17 0H18V32H17Z M0 17H32V18H0Z"/>
+  <path android:fillColor="#B31D2A5C" android:pathData="M21 0H25V32H21Z M0 21H32V25H0Z"/>
+  <path android:fillColor="#B3FFFFFF" android:pathData="M27 0H27.8V32H27Z M0 27H32V27.8H0Z"/>
+  </group>
+  <path android:fillColor="#00000000" android:pathData="M5 13L6 3L13 8Q16 7 19 8L26 3L27 13Q29 17 28 21Q26 29 16 29Q6 29 4 21Q3 17 5 13Z" android:strokeColor="#FF2A0F12" android:strokeWidth="1"/>
+  <path android:fillColor="#FF14100E" android:pathData="M8.1 18.5a3.4 2.6 0 1 0 6.8 0a3.4 2.6 0 1 0 -6.8 0Z M17.1 18.5a3.4 2.6 0 1 0 6.8 0a3.4 2.6 0 1 0 -6.8 0Z"/>
+  <path android:fillColor="#FFFFC93C" android:pathData="M9.2 18.5a2.3 1.7 0 1 0 4.6 0a2.3 1.7 0 1 0 -4.6 0Z M18.2 18.5a2.3 1.7 0 1 0 4.6 0a2.3 1.7 0 1 0 -4.6 0Z"/>
+  <path android:fillColor="#FF14100E" android:pathData="M11.15 17H11.85V20H11.15Z M20.15 17H20.85V20H20.15Z"/>
+</vector>

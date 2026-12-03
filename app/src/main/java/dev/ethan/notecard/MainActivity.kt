@@ -56,7 +56,7 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP, COCKPIT }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
@@ -146,6 +146,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
      * Shine On. Added or
      * removed to match the theme and its setting.
      */
+    /** Ludicrous Speed's star field, if it's up. */
+    internal fun warp(): WarpField? = snow as? WarpField
+
     internal fun updateSnow() {
         val want: String? = when {
             C.festive && prefs.getBoolean("snow", Personality.SNOW) -> "snow"
@@ -153,13 +156,14 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             C.cosmic && prefs.getBoolean("stars", Personality.STARS) -> "stars"
             C.aero -> "aero"
             C.liminal -> "wallpaper"
+            C.plaid -> "warp"
             else -> null
         }
         if (want == snow?.tag) return
         snow?.let { stage.removeView(it) }
         snow = null
         if (want != null) {
-            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); "wallpaper" -> Wallpaper(this); else -> Glitter(this) }
+            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); "wallpaper" -> Wallpaper(this); "warp" -> WarpField(this).apply { speed = Plaid.speed }; else -> Glitter(this) }
             v.tag = want
             stage.addView(v, 0, FrameLayout.LayoutParams(-1, -1))
             snow = v
@@ -381,6 +385,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.DARK -> leaveDarkSide()
             screen == Screen.AQUA -> leaveAquarium()
             screen == Screen.NOCLIP -> leaveNoclip()
+            screen == Screen.COCKPIT -> leaveCockpit()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -1021,6 +1026,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (C.cosmic) achieve("crazy_diamond")
         if (C.aero) achieve("glass_act")
         if (C.liminal) achieve("damp_carpet")
+        if (C.plaid) achieve("smoke")
         if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
         val d = java.time.LocalDate.now()
         if (d.monthValue == 12 && d.dayOfMonth == 24) achieve("eve")
@@ -1466,6 +1472,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.DARK -> darkSideScreen()
             Screen.AQUA -> aquariumScreen()
             Screen.NOCLIP -> noclipScreen()
+            Screen.COCKPIT -> cockpitScreen()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()
@@ -1475,10 +1482,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         bar.visibility = if (bar.childCount == 0) View.GONE else View.VISIBLE
         // Snow only drifts behind the main tabs, never behind the editor where you're typing
-        snow?.visibility = if (C.aero || C.liminal || screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
+        snow?.visibility = if (C.aero || C.liminal || C.plaid || screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
         // Aero's sky stays behind every screen, but holds still behind the editor (or when motion is off)
         (snow as? AeroBackdrop)?.calm = screen == Screen.EDIT || !prefs.getBoolean("aero_motion", Personality.AERO_MOTION)
         // Backrooms: the wallpaper's always there; its lights don't flicker while you type
+        (snow as? WarpField)?.calm = screen == Screen.EDIT || !prefs.getBoolean("warp", true)
         (snow as? Wallpaper)?.calm = screen == Screen.EDIT || !prefs.getBoolean("flicker", Personality.FLICKER)
         if (screen == Screen.TAB) { tabs.visibility = View.VISIBLE; tabBar() } else tabs.visibility = View.GONE
         updateUnsavedBar()
@@ -1609,6 +1617,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 C.cosmic -> setImageResource(R.drawable.ic_mooncat)
                 C.aero -> setImageResource(R.drawable.ic_aerocat)
                 C.liminal -> setImageResource(R.drawable.ic_backcat)
+                C.plaid -> setImageResource(R.drawable.ic_plaidcat)
                 C.paper -> {
                     // Ink on paper: the usual mark in greyscale
                     setImageResource(R.drawable.ic_ear_mark)

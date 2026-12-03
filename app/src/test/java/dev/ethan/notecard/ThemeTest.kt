@@ -55,6 +55,8 @@ class ThemeTest {
         assertEquals(C.COSMIC, byName["Shine On"]?.style)
         assertEquals(C.AERO, byName["Furtiger Aero"]?.style)
         assertEquals(C.LIMINAL, byName["Backrooms"]?.style)
+        assertEquals(C.PLAID, byName["Ludicrous Speed"]?.style)
+        assertEquals(4, Plaid.SPEEDS.size)
         assertEquals(7, Personality.AERO_SKY.size)
     }
 
