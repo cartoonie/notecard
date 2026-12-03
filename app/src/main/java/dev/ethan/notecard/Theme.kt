@@ -127,6 +127,9 @@ object C {
     var RED = Color.parseColor("#f27d9a")
     var BLUE = Color.parseColor("#89b4fa")
 
+    /** The current theme's name. */
+    var NAME = ""
+
     init { apply(0) }
 
     fun apply(i: Int) {
@@ -137,6 +140,7 @@ object C {
         TEXT_MUTED = Color.parseColor(t.textMuted)
         GEM = Color.parseColor(t.accent); AMBER = Color.parseColor(t.eye)
         style = t.style
+        NAME = t.name
         ritual = t.style == RITUAL
         pop = t.style == POP
         paper = t.style == PAPER

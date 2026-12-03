@@ -55,6 +55,14 @@ object WidgetData {
 
     fun saved(c: Context) { prefs(c).edit().putLong("last_save", System.currentTimeMillis()).apply() }
 
+    /** Who left the unread note on your card, by name only (never the note). Null clears it. */
+    fun mail(c: Context, from: String?) {
+        if (from == mailFrom(c)) return
+        prefs(c).edit().apply { if (from == null) remove("mail_from") else putString("mail_from", from) }.apply()
+        CatWidget.refresh(c)
+    }
+    fun mailFrom(c: Context): String? = prefs(c).getString("mail_from", null)
+
     fun card(c: Context): String? = prefs(c).getString("card", null)
     fun lastSave(c: Context): Long = prefs(c).getLong("last_save", 0L)
 
@@ -88,7 +96,7 @@ class CatWidget : AppWidgetProvider() {
             } catch (e: Exception) { }
         }
 
-        private class Lines(val title: String, val status: String, val stats: String, val nudge: String?, val mood: Int)
+        private class Lines(val title: String, val status: String, val stats: String, val nudge: String?, val mood: Int, val mail: String?)
 
         private fun lines(c: Context): Lines {
             val today = LocalDate.now().toEpochDay()
@@ -97,7 +105,9 @@ class CatWidget : AppWidgetProvider() {
             val streak = if (stats.getLong("last", -1L) >= today - 1) stats.getInt("streak", 0) else 0
             val saves = stats.getInt("saves", 0)
             val got = Achievements.unlockedCount(c)
-            val statLine = "${streak}d streak · $saves saves · $got/${Personality.ACHIEVEMENTS.size}"
+            val friends = if (Friends.on(c)) Friends.list(c).size else -1
+            val statLine = "${streak}d streak · $saves saves · $got/${Personality.ACHIEVEMENTS.size}" +
+                (if (friends > 0) " · $friends ${if (friends == 1) "friend" else "friends"}" else "")
 
             val pet = WidgetData.pet(c)
             val title: String
@@ -134,7 +144,8 @@ class CatWidget : AppWidgetProvider() {
                     nudge = Personality.Say.WIDGET_BACKUP_OLD.format(name, ((now - backup) / day).toInt())
                 }
             }
-            return Lines(title, status, statLine, nudge, mood)
+            val mail = WidgetData.mailFrom(c)?.let { "A note from $it is waiting on your card" }
+            return Lines(title, status, statLine, nudge, mood, mail)
         }
 
         private fun draw(c: Context, m: AppWidgetManager, id: Int) {
@@ -149,16 +160,14 @@ class CatWidget : AppWidgetProvider() {
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val cv = Canvas(bmp)
 
-            // card
-            val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = C.SURFACE }
+            // The theme's own ground: its backdrop picture or colour, then the scene that drifts
+            // behind the app (frozen a few seconds in), all inside the theme's corner radius.
             val r = Personality.CORNER_CARD * d
             val box = RectF(0f, 0f, w.toFloat(), h.toFloat())
-            cv.drawRoundRect(box, r, r, bg)
-            bg.style = Paint.Style.STROKE
-            bg.strokeWidth = d
-            bg.color = C.HAIRLINE
-            box.inset(d / 2, d / 2)
-            cv.drawRoundRect(box, r, r, bg)
+            cv.save()
+            cv.clipPath(android.graphics.Path().apply { addRoundRect(box, r, r, android.graphics.Path.Direction.CW) })
+            val ground = try { rootDrawable(c) } catch (e: Exception) { null }
+            if (ground != null) { ground.setBounds(0, 0, w, h); ground.draw(cv) } else cv.drawColor(C.BG)
             if (C.festive) {
                 // a light dusting of snow
                 val sp = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -206,6 +215,19 @@ class CatWidget : AppWidgetProvider() {
                 }
             }
 
+            val key = try { backdropKey(c) } catch (e: Exception) { null }
+            if (key != null && key !in setOf("snow", "warp", "wallpaper", "aero", "stars")) try {
+                val v = makeBackdrop(c, key)
+                v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                v.layout(0, 0, w, h)
+                (v as? Ticking)?.advance(3f)
+                v.draw(cv)
+            } catch (e: Exception) { }
+            cv.restore()
+            val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = d; color = C.HAIRLINE }
+            box.inset(d / 2, d / 2)
+            cv.drawRoundRect(box, r, r, bg)
+
             // cat eyes on the left (or on top when the widget is tall and narrow)
             val wide = w >= h * 1.4f
             val pad = 14 * d
@@ -223,10 +245,20 @@ class CatWidget : AppWidgetProvider() {
             eyes.draw(cv)
             cv.restore()
 
-            // text
+            // text, on one of the theme's own panels so it reads over any scene
             val x = if (wide) pad * 0.5f + eyesW + 6 * d else pad
             val textW = w - x - pad
             var y = if (wide) pad else pad + eyesH + 6 * d
+            try {
+                val panel = c.shape(C.SURFACE, Personality.CORNER_CARD.toInt())
+                panel.setBounds((x - 8 * d).toInt(), (y - 6 * d).toInt(), (w - pad * 0.5f).toInt(), (h - pad * 0.5f).toInt())
+                panel.alpha = 235
+                panel.draw(cv)
+            } catch (e: Exception) { }
+            // the theme's logo by the title
+            val logoSize = 18 * d
+            val logo = try { c.getDrawable(logoForStyle(C.style)) } catch (e: Exception) { null }
+            var titleX = x
             fun line(t: String, size: Float, color: Int, face: Typeface, gap: Float) {
                 if (y > h - pad * 0.6f) return
                 val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size * d; this.color = color; typeface = face }
@@ -235,8 +267,22 @@ class CatWidget : AppWidgetProvider() {
                 cv.drawText(s, x, y, p)
                 y += p.descent() + gap * d
             }
-            line(l.title, 17f, C.TEXT, HEAD, 2f)
+            if (logo != null) {
+                val t = C.THEMES.firstOrNull { it.name == C.NAME }?.let { logoTint(it) }
+                if (t != null) logo.setTint(t)
+                logo.setBounds(x.toInt(), y.toInt(), (x + logoSize).toInt(), (y + logoSize).toInt())
+                logo.draw(cv)
+                titleX = x + logoSize + 6 * d
+            }
+            run {
+                val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 17 * d; color = C.TEXT; typeface = HEAD }
+                val s = TextUtils.ellipsize(l.title, p, textW - (titleX - x), TextUtils.TruncateAt.END).toString()
+                val base = y + maxOf(-p.ascent(), logoSize * 0.8f)
+                cv.drawText(s, titleX, base, p)
+                y = base + p.descent() + 2 * d
+            }
             line(l.status, 13f, C.SUBTEXT, TAG_FONT, 8f)
+            if (l.mail != null) line(l.mail, 12f, C.GEM, TAG_FONT, 4f)
             line(l.stats, 11f, C.TEXT_MUTED, TAG_FONT, 4f)
             if (l.nudge != null) line(l.nudge, 11f, C.GEM, TAG_FONT, 0f)
             if (C.paper) {
@@ -247,7 +293,7 @@ class CatWidget : AppWidgetProvider() {
 
             val rv = RemoteViews(c.packageName, R.layout.widget_cat)
             rv.setImageViewBitmap(R.id.widget_img, bmp)
-            rv.setContentDescription(R.id.widget_img, listOfNotNull(l.title, l.status, l.stats, l.nudge).joinToString(". "))
+            rv.setContentDescription(R.id.widget_img, listOfNotNull(l.title, l.status, l.mail, l.stats, l.nudge).joinToString(". "))
             val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             rv.setOnClickPendingIntent(
                 R.id.widget_img,

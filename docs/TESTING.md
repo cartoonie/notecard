@@ -96,4 +96,6 @@ Run through this on a real phone before tagging a release.
     - Older app version: the card still opens and saves normally (the friends record is dropped by the old version's save).
     - A nearly full card: saving drops the friend's note, then the profile, with a message, and never the notes.
     - Turn off and Forget everything work; nothing friends-related is written while it's off.
+60. Widget in several themes (a classic, a Looks theme such as Rainy Day or Blocks, Riced, Sunday Funnies, Furtiger Aero): the background and scene match the app, the logo sits by the title, the text sits on the theme's panel and stays readable. With friends on it counts them; unlocking a card with a waiting note adds "A note from … is waiting on your card" until it's read or cleared.
+61. Friends list: each friend shows their theme's logo (a plain cat if they hide their theme); the screen title changes with your theme.
 
