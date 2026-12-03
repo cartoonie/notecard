@@ -53,6 +53,8 @@ class ThemeTest {
         assertEquals(C.FESTIVE, byName["Christmas"]?.style)
         assertEquals(C.GLAM, byName["Disco, Occasionally"]?.style)
         assertEquals(C.COSMIC, byName["Shine On"]?.style)
+        assertEquals(C.AERO, byName["Furtiger Aero"]?.style)
+        assertEquals(7, Personality.AERO_SKY.size)
     }
 
     @Test fun everyThemeHasAnAppIcon() {

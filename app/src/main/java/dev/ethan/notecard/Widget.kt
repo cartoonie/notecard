@@ -168,6 +168,16 @@ class CatWidget : AppWidgetProvider() {
                     cv.drawCircle(rr.nextFloat() * w, rr.nextFloat() * h, (1f + rr.nextFloat() * 1.6f) * d, sp)
                 }
             }
+            if (C.aero) {
+                // a little sky under glass: the gradient, a gloss over the top and a few bubbles
+                val sp = Paint(Paint.ANTI_ALIAS_FLAG)
+                sp.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), Aero.SKY, null, android.graphics.Shader.TileMode.CLAMP)
+                cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, sp)
+                sp.shader = android.graphics.LinearGradient(0f, 0f, 0f, h * 0.45f, C.alpha(android.graphics.Color.WHITE, 0.6f), C.alpha(android.graphics.Color.WHITE, 0.05f), android.graphics.Shader.TileMode.CLAMP)
+                cv.drawRoundRect(RectF(d, d, w - d, h * 0.45f), r, r, sp)
+                val rr = java.util.Random(id.toLong() + 2007)
+                repeat(6) { Aero.bubble(cv, rr.nextFloat() * w, rr.nextFloat() * h, (4f + rr.nextFloat() * 10f) * d) }
+            }
             if (C.cosmic) {
                 // a scatter of stars, a few in the colour the cat's eyes are right now
                 val sp = Paint(Paint.ANTI_ALIAS_FLAG)

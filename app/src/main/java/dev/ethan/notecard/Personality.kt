@@ -61,7 +61,9 @@ object Personality {
     //            settings below); C.FESTIVE for Christmas: snow, lights and a Santa hat;
     //            C.GLAM for disco glam pop: script titles, a disco ball, glitter, kiss marks and
     //            a cat with odd eyes in a feather boa; C.COSMIC for 70s space rock: stars, a moon,
-    //            a flying pig, eyes that drift through every colour, and a secret screen
+    //            a flying pig, eyes that drift through every colour, and a secret screen; C.AERO for
+    //            mid-2000s glass and gloss: a sky behind everything, glass panels, glossy buttons,
+    //            bubbles, an orb cat with a reflection and an aquarium
     //  green/red/blue  optional; light themes need darker ones so text stays readable
     val THEMES = listOf(
         //       name                bg         mantle     crust      surface    surface2   text       sub        muted      textMuted  accent     eye
@@ -86,7 +88,10 @@ object Personality {
             style = C.GLAM, green = "#2f6b3a", red = "#a8231f", blue = "#2c5a8c"),
         // Cosmic style: deep space, starlight text, violet light; the eyes drift through the spectrum
         C.Theme("Shine On",         "#07070f", "#04040a", "#020206", "#10101e", "#1a1a2e", "#ecebf7", "#a9a8c6", "#55547a", "#8c8bab", "#9d8cff", "#ff6f91",
-            style = C.COSMIC, green = "#8be9a8", red = "#ff8a9a", blue = "#8fb8ff")
+            style = C.COSMIC, green = "#8be9a8", red = "#ff8a9a", blue = "#8fb8ff"),
+        // Aero style: a bright sky, frosted glass, glossy aqua; the colours here are the glass tints
+        C.Theme("Furtiger Aero",    "#e4f4fd", "#d3ecfb", "#fdfeff", "#f5fbff", "#d6ecfa", "#0a2540", "#2c5070", "#86aac4", "#335c7e", "#0a63ae", "#16b8d0",
+            style = C.AERO, green = "#17692d", red = "#b42318", blue = "#0b5cad")
     )
 
     // ------------------------------------------------------------------ paper (e-ink) theme
@@ -108,6 +113,22 @@ object Personality {
 
     /** Silver glitter that twinkles behind the app in Disco, Occasionally (also a switch in Settings). */
     const val GLITTER = true
+
+    // ------------------------------------------------------------------ Furtiger Aero theme
+    /** The sky behind everything, top to bottom: deep sky, pale sky, a white haze, then grass. */
+    val AERO_SKY = listOf("#5db7ef", "#9ad6f7", "#d3eefc", "#eef9ff", "#f1fbf1", "#c5ea9f", "#7fc957")
+
+    /** Bubbles, clouds and light ribbons drifting behind the app (also a switch in Settings). */
+    const val AERO_MOTION = true
+
+    /** How many bubbles rise behind the app at once. */
+    const val AERO_BUBBLES = 14
+
+    /** How many fish live in the aquarium. */
+    const val AQUARIUM_FISH = 7
+
+    /** The cat sees itself in the glossy floor, like everything in 2007. */
+    const val AERO_REFLECTION = true
 
     // ------------------------------------------------------------------ Shine On theme
     /** The cat's eyes drift slowly through every colour in Shine On. false = they stay the eye colour. */
@@ -141,16 +162,17 @@ object Personality {
     // ------------------------------------------------------------------ words
     // Each line is what the app says. Lines written with r(...) can have extra wording for
     // Worship (ritual =), Merseybeat (pop =), Paper (paper =), Christmas (festive =) and
-    // Disco, Occasionally (glam =) and Shine On (cosmic =).
+    // Disco, Occasionally (glam =), Shine On (cosmic =) and Furtiger Aero (aero =).
     // Any left out use the first, normal one.
     object Say {
-        private fun r(normal: String, ritual: String = normal, pop: String = normal, paper: String = normal, festive: String = normal, glam: String = normal, cosmic: String = normal) = when {
+        private fun r(normal: String, ritual: String = normal, pop: String = normal, paper: String = normal, festive: String = normal, glam: String = normal, cosmic: String = normal, aero: String = normal) = when {
             C.ritual -> ritual
             C.pop -> pop
             C.paper -> paper
             C.festive -> festive
             C.glam -> glam
             C.cosmic -> cosmic
+            C.aero -> aero
             else -> normal
         }
 
@@ -163,6 +185,14 @@ object Personality {
         }
 
         private val hour get() = java.time.LocalTime.now().hour
+
+        /** Furtiger Aero's greeting: always a nice day somewhere. */
+        private val aeroHello: String get() = when (hour) {
+            in 5..10 -> "Good morning! Clear skies and fresh notes."
+            in 11..16 -> "Bright and breezy. The cat's all ears."
+            in 17..21 -> "Golden hour. The cat's watching for your card."
+            else -> "Screensaver hours. The cat's still up."
+        }
 
         /** Shine On's greeting turns with the sky. */
         private val cosmicHello: String get() = when (hour) {
@@ -202,8 +232,8 @@ object Personality {
         }
 
         // home and cards
-        val HOME_TITLE get() = r("Hold a card to your phone", "Present your card", "Pop your card on the phone", festive = "Hold a card to the phone", glam = "Hold your card close", cosmic = "Hold a card up to the light")
-        val HOME_SUB get() = r("The cat's watching for it.", ritualHello, popHello, "The cat's reading over your shoulder.", festiveHello, glamHello, cosmic = cosmicHello)
+        val HOME_TITLE get() = r("Hold a card to your phone", "Present your card", "Pop your card on the phone", festive = "Hold a card to the phone", glam = "Hold your card close", cosmic = "Hold a card up to the light", aero = "Tap your card to begin")
+        val HOME_SUB get() = r("The cat's watching for it.", ritualHello, popHello, "The cat's reading over your shoulder.", festiveHello, glamHello, cosmic = cosmicHello, aero = aeroHello)
         const val SAME_CARD_OPEN = "Same card. It's already open."
         const val SAME_CARD_LOCKED = "Same card. Unlock it below."
         const val CARD_DURING_TOUR = "Card spotted. It opens after the tour."
@@ -213,15 +243,15 @@ object Personality {
         const val UNNAMED_CARD = "Unnamed card"
 
         // setting up and unlocking
-        val SETUP_TITLE get() = r("Set up this card", "Bind this card", "Ticket to ride: set up this card", festive = "Wrap up a new card", glam = "A new card, a new era", cosmic = "Welcome to the machine: set up this card")
+        val SETUP_TITLE get() = r("Set up this card", "Bind this card", "Ticket to ride: set up this card", festive = "Wrap up a new card", glam = "A new card, a new era", cosmic = "Welcome to the machine: set up this card", aero = "Welcome! Let's set up this card")
         const val SETUP_SUB = "Your notes are encrypted with this password before they touch the card."
         const val SETUP_NOTE = "There's no password reset, so pick something you'll remember."
         const val WEAK_TIP = "Tip: 3–4 random words are much harder to guess."
         val CARD_READY get() = r("Card's ready. Write something, then tap Save.", "The card is bound. Write, then offer it to the card.",
-            "Card's ready. Write something, then press it with Save.", festive = "Card's ready. Write something, then tap Wrap.", glam = "Card's ready. Write something, then tap Save ♡.")
-        val LOCKED_TITLE get() = r("This card is locked", "This card is sealed", "Under lock and key", festive = "No peeking till you unlock it", glam = "Behind the velvet rope", cosmic = "Behind the wall")
+            "Card's ready. Write something, then press it with Save.", festive = "Card's ready. Write something, then tap Wrap.", glam = "Card's ready. Write something, then tap Save ♡.", aero = "All set! Write something, then tap Save.")
+        val LOCKED_TITLE get() = r("This card is locked", "This card is sealed", "Under lock and key", festive = "No peeking till you unlock it", glam = "Behind the velvet rope", cosmic = "Behind the wall", aero = "Locked under glass")
         val WRONG_PASSWORD get() = r("Hmm, that's not this card's password.", "The seal does not yield.",
-            "Help! That's not this card's password.", festive = "Naughty list. That's not this card's password.", glam = "Sign of the times: that's not this card's password.", cosmic = "Hey you, that's not this card's password.")
+            "Help! That's not this card's password.", festive = "Naughty list. That's not this card's password.", glam = "Sign of the times: that's not this card's password.", cosmic = "Hey you, that's not this card's password.", aero = "Oops! That's not this card's password.")
         const val FP_OTHER_CARD = "Your fingerprint has another card's password saved. Type this card's password once."
         const val FP_OFFER_TITLE = "Use fingerprint for this card too?"
         const val FP_OFFER_SUB = "Each card keeps its own saved password, so this won't change your other cards."
@@ -235,13 +265,13 @@ object Personality {
         val UNSAVED_MANY get() = r("%d changes not on the card yet", "%d changes await the card", "%d changes not pressed yet", festive = "%d changes not wrapped yet")
         val EDITOR_ON_CARD get() = r("On card", "Kept", "On the record", festive = "Wrapped", glam = "On the card ♡")
         val EDITOR_DRAFT get() = r("Not saved yet", "Awaiting", "Not pressed yet", festive = "Not wrapped yet")
-        val SAVE_PREPARING get() = r("Getting ready…", "Preparing the offering…", "Tuning up…", festive = "Finding the tape…", glam = "Ready, steady, go…", cosmic = "Breathe…")
+        val SAVE_PREPARING get() = r("Getting ready…", "Preparing the offering…", "Tuning up…", festive = "Finding the tape…", glam = "Ready, steady, go…", cosmic = "Breathe…", aero = "Polishing…")
         const val SAVE_PREPARING_SUB = "Encrypting your notes."
         val SAVE_WAITING get() = r("Hold your card to the phone", "Present your card", "Pop your card on the phone", glam = "The waiting game: hold your card close")
         val SAVE_WAITING_SUB get() = r("Keep it still until it buzzes.", "Hold it still. The cat is listening.", "Hold still while it spins up.")
         val SAVE_WRITING get() = r("Writing… keep it still", "The token is being laid down…", "Recording at Studio Two… keep it still", festive = "Wrapping… keep it still", glam = "Saving… keep it still, superstar", cosmic = "Writing… keep it still. Time's ticking.")
-        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.")
-        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.", cosmic = "Another note in the wall.")
+        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.", aero = "Saved! Crystal clear.")
+        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.", cosmic = "Another note in the wall.", aero = "Your notes are safe and sound on the card.")
         const val SAVE_FAILED = "Couldn't save"
         const val TOO_BIG = "That's more than this card holds (%d bytes). Trim a note or turn off a card plugin."
         const val OTHER_CARD = "This card has different notes or another password. Unlock it first, or wipe it."
@@ -253,7 +283,7 @@ object Personality {
         const val BACKUP_SAVE_FIRST = "Save first, so the backup has your latest notes."
         val BACKUP_WAITING get() = r("Hold the backup card to the phone", "Present the second card", "Get back: hold the backup card to the phone")
         const val BACKUP_WAITING_SUB = "Use a blank card, or an older backup of this one."
-        val BACKED_UP get() = r("Backed up. Nine lives.", "The notes now rest on two cards.", "Backed up. Two of us now.", "Backed up. A second copy.", "Backed up. One for the stocking.", glam = "Backed up. Together, together.", cosmic = "Backed up. Us and them.")
+        val BACKED_UP get() = r("Backed up. Nine lives.", "The notes now rest on two cards.", "Backed up. Two of us now.", "Backed up. A second copy.", "Backed up. One for the stocking.", glam = "Backed up. Together, together.", cosmic = "Backed up. Us and them.", aero = "Backed up! Two cards, one sky.")
         const val BACKED_UP_SUB = "It opens with the same password. Keep it somewhere safe."
         const val BACKUP_SAME_CARD = "That's the same card. Use a different one for the backup."
         const val BACKUP_OTHER = "That card has other notes on it. Wipe it first if you want it as a backup."
@@ -264,33 +294,33 @@ object Personality {
         const val WIPE_TITLE = "Wipe a card?"
         const val WIPE_SUB = "Erases everything on the card you tap next. This can't be undone."
         val WIPE_WAITING get() = r("Hold the card to wipe it", "Present the card to be cleansed")
-        val WIPED get() = r("Card wiped. Clean slate.", "This place became its tomb. The card is cleansed.", "Hello, goodbye. Card wiped.", "Card wiped. A clean page.", "Card wiped. Clean as fresh snow.", glam = "Card wiped. As it was.", cosmic = "Card wiped. Wish you were here.")
+        val WIPED get() = r("Card wiped. Clean slate.", "This place became its tomb. The card is cleansed.", "Hello, goodbye. Card wiped.", "Card wiped. A clean page.", "Card wiped. Clean as fresh snow.", glam = "Card wiped. As it was.", cosmic = "Card wiped. Wish you were here.", aero = "Card wiped. Fresh as morning dew.")
         const val WIPED_SUB = "Set it up again with a new password whenever you like."
 
         // notes
-        val EMPTY_TITLE get() = r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet", cosmic = "Is there anybody out there?")
-        val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.", "Tap + to lay down the first track.", "Tap + to write the first line.", "Tap + to wrap up the first one.", glam = "Kiss all the time. Write, occasionally. Tap + to start.", cosmic = "Tap + to write the first one.")
+        val EMPTY_TITLE get() = r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet", cosmic = "Is there anybody out there?", aero = "A fresh start")
+        val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.", "Tap + to lay down the first track.", "Tap + to write the first line.", "Tap + to wrap up the first one.", glam = "Kiss all the time. Write, occasionally. Tap + to start.", cosmic = "Tap + to write the first one.", aero = "Tap + to write your first note.")
         val BURNED get() = r("Poof. That note's gone. Save to clear it from the card.", "It has burned. Save to finish the rite.",
-            "Gone, like yesterday. Save to clear it from the card.", festive = "Up the chimney. Save to clear it from the card.", glam = "Gone, like daydreaming. Save to clear it from the card.", cosmic = "Gone to the dark side. Save to clear it from the card.")
+            "Gone, like yesterday. Save to clear it from the card.", festive = "Up the chimney. Save to clear it from the card.", glam = "Gone, like daydreaming. Save to clear it from the card.", cosmic = "Gone to the dark side. Save to clear it from the card.", aero = "Popped like a bubble. Save to clear it from the card.")
         const val DELETED = "Note deleted."
         const val REPEATS_RESET = "Fresh start: your repeating checklists reset. Save to keep it."
         const val COPIED = "Copied. It clears itself in a minute."
         const val PASSWORD_SET = "New password ready. Save to put it on the card."
-        val PINNED get() = r("Pinned", "Anointed", "Forever", "Bookmarked", "On top of the tree", glam = "Adore You", cosmic = "Shine On")
+        val PINNED get() = r("Pinned", "Anointed", "Forever", "Bookmarked", "On top of the tree", glam = "Adore You", cosmic = "Shine On", aero = "Favourites")
         /** The capacity line under the meter: percent, then words left. */
         val ROOM get() = r("%d%% full · about %d words left")
         /** The same, once the card is 80% full or more. */
         val ROOM_TIGHT get() = r("%d%% full · about %d words left", "Nearly devoured: %d%% full · about %d words left",
-            "Carry that weight: %d%% full · about %d words left", festive = "Stuffed like a stocking: %d%% full · about %d words left", glam = "Nearly a full house: %d%% full · about %d words left", cosmic = "Another brick in the wall: %d%% full · about %d words left")
+            "Carry that weight: %d%% full · about %d words left", festive = "Stuffed like a stocking: %d%% full · about %d words left", glam = "Nearly a full house: %d%% full · about %d words left", cosmic = "Another brick in the wall: %d%% full · about %d words left", aero = "Tank's nearly full: %d%% full · about %d words left")
 
         // search
-        val SEARCH_HINT get() = r("Search titles, text and #tags", "Seek among the notes", "Search here, there and everywhere", glam = "Are you looking yet?", cosmic = "Search any note you like")
-        val SEARCH_START get() = r("Search every note on this card", "Seek, and the card will answer", "Look here, there and everywhere on this card", glam = "Find any note on this card")
-        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.", cosmic = "Is there anybody out there? No “%s”.")
+        val SEARCH_HINT get() = r("Search titles, text and #tags", "Seek among the notes", "Search here, there and everywhere", glam = "Are you looking yet?", cosmic = "Search any note you like", aero = "Search everything")
+        val SEARCH_START get() = r("Search every note on this card", "Seek, and the card will answer", "Look here, there and everywhere on this card", glam = "Find any note on this card", aero = "Find anything on this card, instantly")
+        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.", cosmic = "Is there anybody out there? No “%s”.", aero = "No “%s” here. Just bubbles.")
 
         // settings
         val HELP get() = r("Help", "Guidance", "Help!")
-        val REPLAY_TOUR get() = r("Replay tutorial", pop = "Replay the magical mystery tour", glam = "Back on tour: replay the tutorial", cosmic = "Welcome to the machine: replay the tutorial")
+        val REPLAY_TOUR get() = r("Replay tutorial", pop = "Replay the magical mystery tour", glam = "Back on tour: replay the tutorial", cosmic = "Welcome to the machine: replay the tutorial", aero = "Take the tour again")
 
         // the cat
         val PET_HINT get() = r("The cat. Touch and hold to pet.", pop = "The cat. Touch and hold. It wants to hold your hand.", glam = "The cat. Touch and hold. It adores you.")
@@ -307,13 +337,13 @@ object Personality {
         val PET_MOODS = listOf("Full and purring", "Content", "Watching you…", "Grumpy. Feed me.", "Sulking")
 
         // the home-screen widget
-        val WIDGET_AWAKE get() = r("Keeping watch", "Listening", "On the record", "Reading quietly", "Waiting up for Santa", glam = "Golden", cosmic = "Shining on")
-        val WIDGET_SLEEPY get() = r("Sleepy", "Communing with Sleep", "Golden slumbers", "Dozing on the page", "Dreaming of a white Christmas", glam = "Falling asleep", cosmic = "Comfortably numb")
-        val WIDGET_HAPPY get() = r("Happy you saved", "The offering pleased it", "Pressed. Smashing!", festive = "Happy you saved. Merry!", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.")
-        val WIDGET_BORED get() = r("Bored. Visit sometime?", "It awaits your return", "Lonely hearts club. Visit sometime?", festive = "Bored. Come visit the tree?", glam = "Are you listening yet? Visit sometime.", cosmic = "Is there anybody out there?")
+        val WIDGET_AWAKE get() = r("Keeping watch", "Listening", "On the record", "Reading quietly", "Waiting up for Santa", glam = "Golden", cosmic = "Shining on", aero = "Feeling fresh")
+        val WIDGET_SLEEPY get() = r("Sleepy", "Communing with Sleep", "Golden slumbers", "Dozing on the page", "Dreaming of a white Christmas", glam = "Falling asleep", cosmic = "Comfortably numb", aero = "Screensaver mode")
+        val WIDGET_HAPPY get() = r("Happy you saved", "The offering pleased it", "Pressed. Smashing!", festive = "Happy you saved. Merry!", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.", aero = "Saved! Crystal clear.")
+        val WIDGET_BORED get() = r("Bored. Visit sometime?", "It awaits your return", "Lonely hearts club. Visit sometime?", festive = "Bored. Come visit the tree?", glam = "Are you listening yet? Visit sometime.", cosmic = "Is there anybody out there?", aero = "Bored. The fish miss you.")
         const val WIDGET_BACKUP_OLD = "%s: last backup %d days ago"
         const val WIDGET_NO_BACKUP = "%s: no backup yet"
-        val ACHIEVEMENT get() = r("Achievement unlocked · %s", "A token is earned · %s", festive = "Unwrapped · %s", glam = "Unlocked ♡ %s", cosmic = "Shine on · %s")
+        val ACHIEVEMENT get() = r("Achievement unlocked · %s", "A token is earned · %s", festive = "Unwrapped · %s", glam = "Unlocked ♡ %s", cosmic = "Shine on · %s", aero = "Achievement unlocked! %s")
 
         // Merseybeat's street sign on the home screen (a white sign with a red district code)
         const val STREET = "PENNY LANE"
@@ -352,37 +382,50 @@ object Personality {
         const val TIME_STOP = "Stop the clock"
         const val FLOYD_LORE = "Liner notes"
 
+        // Furtiger Aero
+        const val BUBBLE_DESC = "A soap bubble around the cat. Tap to pop it."
+        const val FISH_DESC = "A fish swimming by. Tap to say hi."
+        const val AQUARIUM = "The aquarium"
+        const val AQUARIUM_SUB = "Tap the water to feed the fish. Tap a bubble to pop it."
+        const val AQUARIUM_DESC = "An aquarium with fish, plants and bubbles. Tap to drop some food."
+        const val LIGHTS_OFF = "Lights off"
+        const val LIGHTS_ON = "Lights on"
+        const val AQUARIUM_STATS = "%d flakes eaten · %d bubbles popped"
+        const val GADGETS = "Gadgets"
+        const val FORECAST = "Forecast: clear skies (probably)"
+
         const val FOOTER = "NoteCard %s · notes live only on your card"
     }
 
     // ------------------------------------------------------------------ achievements
     // key (don't change), title, how to get it, then optional titles for Merseybeat (pop),
-    // Worship (ritual), Christmas (festive), Disco, Occasionally (glam) and Shine On (cosmic).
+    // Worship (ritual), Christmas (festive), Disco, Occasionally (glam), Shine On (cosmic) and
+    // Furtiger Aero (aero).
     // Those show instead of the title in that theme.
     val ACHIEVEMENTS = listOf(
-        Ach("hello", "Hello, cat", "Tap your first card.", pop = "From Me to You", ritual = "The Summoning", festive = "Jingle Bells", glam = "Sign of the Times", cosmic = "Astronomy Domine"),
-        Ach("first_save", "Into the card", "Save to a card for the first time.", pop = "Love Me Do", ritual = "The Offering", festive = "The first gift", glam = "Golden", cosmic = "Breathe"),
-        Ach("saves_10", "Regular", "Save 10 times.", pop = "Paperback Writer", ritual = "Higher", festive = "Ten lords a-leaping", glam = "Ready, Steady, Go!", cosmic = "Money"),
-        Ach("saves_100", "Devoted", "Save 100 times.", pop = "The Long and Winding Road", ritual = "Ascensionism", festive = "Santa's workshop", glam = "Love On Tour", cosmic = "Echoes"),
-        Ach("night_owl", "Night owl", "Save between midnight and 5 a.m.", pop = "Blackbird", ritual = "The Night Does Not Belong to God", festive = "Silent night", glam = "Late Night Talking", cosmic = "Interstellar Overdrive"),
-        Ach("early_bird", "Early bird", "Save between 5 and 7 a.m.", pop = "Here Comes the Sun", ritual = "Emergence", festive = "Christmas morning", glam = "Daylight", cosmic = "Coming Back to Life"),
-        Ach("streak_7", "Creature of habit", "Use NoteCard 7 days in a row.", pop = "Eight Days a Week", ritual = "Chokehold", festive = "Seven swans a-swimming", glam = "Satellite", cosmic = "One of These Days"),
-        Ach("pet_1", "Gentle hands", "Pet the cat (touch and hold its eyes).", pop = "I Want to Hold Your Hand", ritual = "Sugar", festive = "Warm paws", glam = "Adore You", cosmic = "Comfortably Numb"),
-        Ach("pet_25", "Cat person", "Pet the cat 25 times.", pop = "All You Need Is Love", ritual = "Caramel", festive = "Lap cat by the fire", glam = "Love of My Life", cosmic = "Wish You Were Here"),
-        Ach("named", "It has a name", "Give a card a name.", pop = "Something", ritual = "Past Self", festive = "A name tag on the gift", glam = "Matilda", cosmic = "Arnold Layne"),
-        Ach("backup", "Nine lives", "Back up a card to another card.", pop = "Two of Us", ritual = "Granite", festive = "One for the stocking", glam = "Coming Up Roses", cosmic = "Us and Them"),
-        Ach("wiped", "Clean slate", "Wipe a card.", pop = "Hello, Goodbye", ritual = "This Place Will Become Your Tomb", festive = "Fresh snow", glam = "As It Was", cosmic = "Eclipse"),
-        Ach("full", "Every byte counts", "Save a card that's at least 90% full.", pop = "Carry That Weight", ritual = "Vore", festive = "Stuffed like a stocking", glam = "Fine Line", cosmic = "Another Brick in the Wall"),
-        Ach("burned", "Up in smoke", "Read a burn-after-reading note.", pop = "Yesterday", ritual = "Dark Signs", festive = "Up the chimney", glam = "Falling", cosmic = "Brain Damage"),
-        Ach("perfect", "Teacher's pet", "Get every flashcard right in one run.", pop = "Getting Better", ritual = "Euclid", festive = "The nice list", glam = "Paint By Numbers", cosmic = "Fearless"),
-        Ach("themes", "All the eyes", "Try every theme.", pop = "Magical Mystery Tour", ritual = "Take Me Back to Eden", festive = "Deck the halls", glam = "Canyon Moon", cosmic = "Any Colour You Like"),
-        Ach("who", "Who goes there?", "Type a wrong password three times in a row.", pop = "Help!", ritual = "Are You Really Okay?", festive = "The naughty list", glam = "Are You Listening Yet?", cosmic = "Hey You"),
+        Ach("hello", "Hello, cat", "Tap your first card.", pop = "From Me to You", ritual = "The Summoning", festive = "Jingle Bells", glam = "Sign of the Times", cosmic = "Astronomy Domine", aero = "Hello, World"),
+        Ach("first_save", "Into the card", "Save to a card for the first time.", pop = "Love Me Do", ritual = "The Offering", festive = "The first gift", glam = "Golden", cosmic = "Breathe", aero = "Fresh Start"),
+        Ach("saves_10", "Regular", "Save 10 times.", pop = "Paperback Writer", ritual = "Higher", festive = "Ten lords a-leaping", glam = "Ready, Steady, Go!", cosmic = "Money", aero = "Clear Skies"),
+        Ach("saves_100", "Devoted", "Save 100 times.", pop = "The Long and Winding Road", ritual = "Ascensionism", festive = "Santa's workshop", glam = "Love On Tour", cosmic = "Echoes", aero = "Cloud Nine"),
+        Ach("night_owl", "Night owl", "Save between midnight and 5 a.m.", pop = "Blackbird", ritual = "The Night Does Not Belong to God", festive = "Silent night", glam = "Late Night Talking", cosmic = "Interstellar Overdrive", aero = "Screensaver"),
+        Ach("early_bird", "Early bird", "Save between 5 and 7 a.m.", pop = "Here Comes the Sun", ritual = "Emergence", festive = "Christmas morning", glam = "Daylight", cosmic = "Coming Back to Life", aero = "Morning Dew"),
+        Ach("streak_7", "Creature of habit", "Use NoteCard 7 days in a row.", pop = "Eight Days a Week", ritual = "Chokehold", festive = "Seven swans a-swimming", glam = "Satellite", cosmic = "One of These Days", aero = "Evergreen"),
+        Ach("pet_1", "Gentle hands", "Pet the cat (touch and hold its eyes).", pop = "I Want to Hold Your Hand", ritual = "Sugar", festive = "Warm paws", glam = "Adore You", cosmic = "Comfortably Numb", aero = "Soft Focus"),
+        Ach("pet_25", "Cat person", "Pet the cat 25 times.", pop = "All You Need Is Love", ritual = "Caramel", festive = "Lap cat by the fire", glam = "Love of My Life", cosmic = "Wish You Were Here", aero = "Glossy Coat"),
+        Ach("named", "It has a name", "Give a card a name.", pop = "Something", ritual = "Past Self", festive = "A name tag on the gift", glam = "Matilda", cosmic = "Arnold Layne", aero = "Sticky Note"),
+        Ach("backup", "Nine lives", "Back up a card to another card.", pop = "Two of Us", ritual = "Granite", festive = "One for the stocking", glam = "Coming Up Roses", cosmic = "Us and Them", aero = "Mirror Image"),
+        Ach("wiped", "Clean slate", "Wipe a card.", pop = "Hello, Goodbye", ritual = "This Place Will Become Your Tomb", festive = "Fresh snow", glam = "As It Was", cosmic = "Eclipse", aero = "Spring Clean"),
+        Ach("full", "Every byte counts", "Save a card that's at least 90% full.", pop = "Carry That Weight", ritual = "Vore", festive = "Stuffed like a stocking", glam = "Fine Line", cosmic = "Another Brick in the Wall", aero = "Full Tank"),
+        Ach("burned", "Up in smoke", "Read a burn-after-reading note.", pop = "Yesterday", ritual = "Dark Signs", festive = "Up the chimney", glam = "Falling", cosmic = "Brain Damage", aero = "Into Thin Air"),
+        Ach("perfect", "Teacher's pet", "Get every flashcard right in one run.", pop = "Getting Better", ritual = "Euclid", festive = "The nice list", glam = "Paint By Numbers", cosmic = "Fearless", aero = "Crystal Clear"),
+        Ach("themes", "All the eyes", "Try every theme.", pop = "Magical Mystery Tour", ritual = "Take Me Back to Eden", festive = "Deck the halls", glam = "Canyon Moon", cosmic = "Any Colour You Like", aero = "Skin Collector"),
+        Ach("who", "Who goes there?", "Type a wrong password three times in a row.", pop = "Help!", ritual = "Are You Really Okay?", festive = "The naughty list", glam = "Are You Listening Yet?", cosmic = "Hey You", aero = "Access Denied"),
         Ach("devotee", "Devotee", "Save while the Worship theme is on."),
         Ach("pressed", "Smashing!", "Save while the Merseybeat theme is on."),
         Ach("ink", "Ink on paper", "Save while the Paper theme is on."),
         Ach("merry", "Merry and bright", "Save while the Christmas theme is on."),
-        Ach("adopt", "A cat of your own", "Adopt the card cat.", ritual = "Provider", festive = "A kitten for Christmas", glam = "Sweet Creature", cosmic = "See Emily Play"),
-        Ach("well_fed", "Well fed", "Feed the card cat 10 times.", pop = "Savoy Truffle", ritual = "The Love You Want", festive = "Christmas dinner", glam = "Watermelon Sugar", cosmic = "Alan's Psychedelic Breakfast"),
+        Ach("adopt", "A cat of your own", "Adopt the card cat.", ritual = "Provider", festive = "A kitten for Christmas", glam = "Sweet Creature", cosmic = "See Emily Play", aero = "Desktop Pet"),
+        Ach("well_fed", "Well fed", "Feed the card cat 10 times.", pop = "Savoy Truffle", ritual = "The Love You Want", festive = "Christmas dinner", glam = "Watermelon Sugar", cosmic = "Alan's Psychedelic Breakfast", aero = "Fish Flakes"),
         // Merseybeat's own (they can only be found in that theme)
         Ach("strawberry", "Strawberry Fields Forever", "Pin a note while Merseybeat is on."),
         Ach("penny_lane", "Penny Lane", "Name a card after a certain street in Liverpool."),
@@ -413,6 +456,14 @@ object Personality {
         Ach("dark_side", "The Dark Side of the Moon", "Find the secret screen. The moon knows the way."),
         Ach("great_gig", "The Great Gig in the Sky", "Run the laser show through every colour."),
         Ach("learning_to_fly", "Learning to Fly", "Give the moon a full spin on the dark side."),
-        Ach("time", "Time", "Finish a focus timer on the dark side.")
+        Ach("time", "Time", "Finish a focus timer on the dark side."),
+        // Furtiger Aero's own
+        Ach("glass_act", "Glass Act", "Save while the Furtiger Aero theme is on."),
+        Ach("pop", "Pop!", "Pop the bubble around the cat."),
+        Ach("bubble_wrap", "Bubble Wrap", "Pop 25 bubbles."),
+        Ach("gone_fishin", "Gone Fishin'", "Say hi to the fish swimming by (tap it)."),
+        Ach("aquarist", "Aquarist", "Feed the fish in the aquarium."),
+        Ach("school", "School of Fish", "The fish eat 50 flakes."),
+        Ach("night_swim", "Night Swim", "Turn the aquarium lights off.")
     )
 }

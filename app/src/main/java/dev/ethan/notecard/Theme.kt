@@ -19,7 +19,9 @@ object C {
      *  FESTIVE: Christmas. Snow, a string of lights, a cat in a Santa hat and a bauble logo.
      *  GLAM: 70s glam pop. Script titles, a disco ball, a cat in a feather boa, a watermelon logo.
      *  COSMIC: 70s space rock. Thin wide type, stars, a moon, a flying pig, eyes that drift through
-     *  every colour, a wall of bricks for the meter and a secret screen on the dark side. */
+     *  every colour, a wall of bricks for the meter and a secret screen on the dark side.
+     *  AERO: mid-2000s glossy optimism. A sky gradient with clouds, light ribbons and rising
+     *  bubbles, glass panels, glossy capsule buttons, an orb cat with a reflection, an aquarium. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -27,6 +29,7 @@ object C {
     const val FESTIVE = 4
     const val GLAM = 5
     const val COSMIC = 6
+    const val AERO = 7
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -41,6 +44,8 @@ object C {
     var glam = false
     /** The current theme is Shine On (cosmic). */
     var cosmic = false
+    /** The current theme is Furtiger Aero (glass and gloss). */
+    var aero = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -76,6 +81,7 @@ object C {
         festive = t.style == FESTIVE
         glam = t.style == GLAM
         cosmic = t.style == COSMIC
+        aero = t.style == AERO
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")
@@ -86,7 +92,7 @@ object C {
     fun alpha(c: Int, a: Float): Int = (c and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
     /** Hairline border: 1dp SURFACE2 at 60% alpha. */
-    val HAIRLINE: Int get() = if (ritual) alpha(GEM, 0.28f) else alpha(SURFACE2, 0.6f)
+    val HAIRLINE: Int get() = when { ritual -> alpha(GEM, 0.28f); aero -> alpha(Color.WHITE, 0.8f); else -> alpha(SURFACE2, 0.6f) }
 
     /** Pressed state: TEXT at 12% alpha. */
     val RIPPLE: Int get() = alpha(TEXT, if (paper) 0.16f else 0.12f)

@@ -135,9 +135,14 @@ private fun MainActivity.noCard() {
             val moon = MoonView(this)
             moon.onSecret = { openDarkSide() }
             hero.addView(moon, FrameLayout.LayoutParams(dp(210), dp(210), Gravity.CENTER))
+        } else if (C.aero) {
+            // The cat sits in a soap bubble. Tap the bubble to pop it.
+            val bubble = BubbleOrb(this)
+            bubble.onPop = { poppedHero() }
+            hero.addView(bubble, FrameLayout.LayoutParams(dp(220), dp(220), Gravity.CENTER))
         }
-        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(240), dp(if (C.pop || C.festive || C.glam) 120 else 110), if (C.glam) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else Gravity.CENTER))
-        content.addView(hero, lin(-1, dp(if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
+        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(if (C.aero) 170 else 240), dp(if (C.pop || C.festive || C.glam || C.aero) 120 else 110), if (C.glam) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else Gravity.CENTER))
+        content.addView(hero, lin(-1, dp(if (C.aero) 226 else if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
         if (C.pop) {
             // The sign on the wall
             content.addView(streetSign(Personality.Say.STREET, Personality.Say.STREET_DISTRICT),
@@ -157,6 +162,10 @@ private fun MainActivity.noCard() {
     }
     if (C.cosmic) {
         content.addView(FlyingPig(this).apply { onWave = { achieve("pigs") } }, lin(-1, dp(64)).apply { setMargins(0, 0, 0, dp(16)) })
+    }
+    if (C.aero) {
+        content.addView(aquariumPill(), lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(8), 0, dp(14)) })
+        content.addView(FishBy(this).apply { onWave = { achieve("gone_fishin") } }, lin(-1, dp(56)).apply { setMargins(0, 0, 0, dp(16)) })
     }
     if (C.ritual) {
         val go = pill(Personality.Say.ALTAR, C.GEM, iconRes = R.drawable.ic_flame)
@@ -360,9 +369,9 @@ private fun MainActivity.notesList() {
         content.addView(e, lpm(40, 24))
     }
     if (pinned.isNotEmpty()) {
-        if (C.pop || C.glam || C.cosmic) {
+        if (C.pop || C.glam || C.cosmic || C.aero) {
             val lr = row()
-            lr.addView(icon(if (C.glam) R.drawable.ic_cherry else if (C.cosmic) R.drawable.ic_diamond else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
+            lr.addView(icon(if (C.glam) R.drawable.ic_cherry else if (C.cosmic) R.drawable.ic_diamond else if (C.aero) R.drawable.ic_droplet else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
             lr.addView(label(Personality.Say.PINNED))
             content.addView(lr, lpm(8, 8))
         } else content.addView(label(Personality.Say.PINNED), lpm(8, 8))
@@ -394,6 +403,10 @@ private fun MainActivity.notesList() {
         // Keep Driving: the convertible cruises past under the last note
         content.addView(DriveBy(this).apply { onHonk = { achieve("keep_driving") } }, lin(-1, dp(64)).apply { setMargins(0, dp(16), 0, 0) })
     }
+    if (C.aero) {
+        // A fish swims by under the last note
+        content.addView(FishBy(this).apply { onWave = { achieve("gone_fishin") } }, lin(-1, dp(56)).apply { setMargins(0, dp(16), 0, 0) })
+    }
     if (C.cosmic) {
         // A pig floats by under the last note
         content.addView(FlyingPig(this).apply { onWave = { achieve("pigs") } }, lin(-1, dp(64)).apply { setMargins(0, dp(16), 0, 0) })
@@ -411,6 +424,9 @@ private fun MainActivity.meter() {
     if (C.glam) {
         // A slice of watermelon: the flesh is the part of the card in use
         content.addView(MelonMeter(this, f, if (color == C.GEM) Color.parseColor("#e8476e") else color), lpm(0, 6).apply { height = dp(12) })
+    } else if (C.aero) {
+        // Furtiger Aero: a glass tube filling with liquid
+        content.addView(AquaMeter(this, f, if (color == C.GEM) Color.parseColor("#1fb0e8") else color), lpm(0, 6).apply { height = dp(14) })
     } else if (C.cosmic) {
         // Shine On: another brick in the wall for every bit of the card in use
         content.addView(BrickMeter(this, f, color), lpm(0, 6).apply { height = dp(14) })
@@ -438,7 +454,7 @@ private fun MainActivity.noteCard(n: Note): View {
     if (burn) top.addView(icon(R.drawable.ic_flame, 18, C.RED), lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     if (n.pinned && has('p')) top.addView(
         if (C.pop) icon(R.drawable.ic_strawberry, 18, null) else if (C.glam) icon(R.drawable.ic_cherry, 18, null)
-        else if (C.cosmic) icon(R.drawable.ic_diamond, 18, null) else icon(R.drawable.ic_pin, 18, C.AMBER),
+        else if (C.cosmic) icon(R.drawable.ic_diamond, 18, null) else if (C.aero) icon(R.drawable.ic_droplet, 18, null) else icon(R.drawable.ic_pin, 18, C.AMBER),
         lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     b.addView(top)
     if (burn) {
@@ -631,6 +647,7 @@ internal fun MainActivity.searchTab() {
             if (C.pop) results.addView(icon(R.drawable.ic_submarine, 48, null), lin(dp(72), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.glam) results.addView(icon(R.drawable.ic_melon, 48, null), lin(dp(56), dp(56)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.cosmic) results.addView(icon(R.drawable.ic_pig, 48, null), lin(dp(72), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
+            if (C.aero) results.addView(icon(R.drawable.ic_fish, 48, null), lin(dp(64), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             results.addView(tv(Personality.Say.SEARCH_NONE.format(q), 15f, C.SUBTEXT), lpm(4, 0))
             return
         }
@@ -844,6 +861,13 @@ internal fun MainActivity.settingsTab() {
             }
             // Only once you've found it
             if (DarkSide.found(ctx)) chevronItem(R.drawable.ic_moon, Personality.Say.DARK_SIDE) { openDarkSide() }
+        }
+        if (C.aero) {
+            switchItem(R.drawable.ic_sparkle, "Bubbles and clouds", prefs.getBoolean("aero_motion", Personality.AERO_MOTION)) { _, on ->
+                prefs.edit().putBoolean("aero_motion", on).apply()
+                render()
+            }
+            chevronItem(R.drawable.ic_fish, Personality.Say.AQUARIUM) { openAquarium() }
         }
     }
     group("Editor") {

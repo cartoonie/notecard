@@ -72,32 +72,41 @@ val POP_BOLD: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
 /** Shine On: thin, wide space-age type. */
 val LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+/** Furtiger Aero: a clean, friendly humanist sans. */
+val AERO_FACE: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
 val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL
 
-fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0) = GradientDrawable().apply {
+/** A rounded shape in [color]. In Furtiger Aero, panel and accent colours come back as glass. */
+fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0): Drawable =
+    (if (C.aero) Aero.glass(this, color, r, strokeColor, strokeDp) else null) ?: flat(color, r, strokeColor, strokeDp)
+
+/** Always a plain flat shape, whatever the theme. */
+fun Context.flat(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0) = GradientDrawable().apply {
     setColor(color)
-    cornerRadius = dpf(r.toFloat())
+    cornerRadius = dpf((if (C.aero) Aero.corner(r) else r).toFloat())
     if (strokeDp > 0) setStroke(dp(strokeDp), strokeColor)
 }
 
 /** Rounded only at the top (bottom sheets). */
-fun Context.topShape(color: Int, r: Int) = GradientDrawable().apply {
-    setColor(color)
-    val x = dpf(r.toFloat())
-    cornerRadii = floatArrayOf(x, x, x, x, 0f, 0f, 0f, 0f)
-}
+fun Context.topShape(color: Int, r: Int): Drawable =
+    (if (C.aero) Aero.glass(this, color, r, 0, 0, topOnly = true) else null) ?: GradientDrawable().apply {
+        setColor(color)
+        val x = dpf(r.toFloat())
+        cornerRadii = floatArrayOf(x, x, x, x, 0f, 0f, 0f, 0f)
+    }
 
 fun Context.oval(color: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
 
 /** Pressed state: a TEXT-at-12% ripple over [content], clipped to a rounded shape.
  *  Paper has no ripples (e-ink can't animate them): the pressed area just darkens. */
 fun Context.ripple(content: Drawable?, r: Int): Drawable =
-    if (C.paper) pressed(content, shape(C.RIPPLE, r))
-    else RippleDrawable(ColorStateList.valueOf(C.RIPPLE), content, shape(Color.WHITE, r))
+    if (C.paper) pressed(content, flat(C.RIPPLE, r))
+    // Aero: glass has its own shape (capsules), so the ripple follows the glass itself
+    else RippleDrawable(ColorStateList.valueOf(C.RIPPLE), content, if (C.aero && content != null) null else flat(Color.WHITE, r))
 
 fun borderlessRipple(): Drawable =
     if (C.paper) pressed(null, ColorDrawable(C.RIPPLE))
@@ -173,14 +182,16 @@ fun Context.tv(
 
 /** Section label: 12sp, bold, ALL CAPS, letter-spacing 0.08, TEXT_MUTED. */
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
-    typeface = if (C.cosmic) MEDIUM else HEAD
+    typeface = if (C.cosmic || C.aero) MEDIUM else HEAD
     letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; C.paper -> 0.12f; C.glam -> 0.16f; C.cosmic -> 0.26f; Personality.MONO -> 0.04f; else -> 0.08f }
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
 fun Context.screenTitle(t: String) = tv(if (TERMINAL) Personality.TITLE_PREFIX + t else t, if (TERMINAL) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; C.glam -> 0f; C.cosmic -> 0.08f; TERMINAL -> -0.02f; else -> -0.01f }
+    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; C.glam -> 0f; C.cosmic -> 0.08f; C.aero -> 0f; TERMINAL -> -0.02f; else -> -0.01f }
+    // Aero: titles glow softly against the sky
+    if (C.aero) setShadowLayer(dpf(6f), 0f, dpf(1f), C.alpha(Color.WHITE, 0.95f))
 }
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)
@@ -331,6 +342,7 @@ class Btn(ctx: Context, label: String, style: Int = PRIMARY, iconRes: Int = 0, h
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
+        if (C.aero && style != QUIET && style != DANGER) text.setShadowLayer(ctx.dpf(2f), 0f, ctx.dpf(1f), C.alpha(Color.BLACK, 0.35f))
         addView(text)
         asButton()
     }
@@ -785,6 +797,7 @@ class Mark(ctx: Context, private val ok: Boolean) : View(ctx) {
     override fun onDraw(canvas: Canvas) {
         val s = minOf(width, height).toFloat()
         if (ok && C.glam) { drawKiss(canvas, s); return }
+        if (C.aero) { aeroMark(canvas, s, ok, t, p, path, seg); return }
         val c = if (ok) C.GREEN else C.RED
         p.strokeWidth = s * 0.07f
         p.style = Paint.Style.FILL
@@ -1003,8 +1016,8 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             ew = width * 0.34f
             eh = minOf(height * 0.46f, ew * 0.62f)
             cy = height * 0.64f
-        } else if (C.glam) {
-            // Room underneath for the feather boa
+        } else if (C.glam || C.aero) {
+            // Room underneath for the feather boa, or the reflection on Aero's glossy floor
             ew = width * 0.34f
             eh = minOf(height * 0.5f, ew * 0.62f)
             cy = height * 0.40f
@@ -1269,6 +1282,19 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         if (ew == 0f) return
         val open = openness()
         if (C.paper) { drawPaper(canvas, open); return }
+        // Aero: the eyes are reflected in a glossy floor
+        if (C.aero && Personality.AERO_REFLECTION) reflect(canvas, width.toFloat(), height.toFloat(), cy + eh * 0.62f, eh * 0.9f) { drawEyes(it, open) }
+        drawEyes(canvas, open)
+        if (C.pop) {
+            canvas.drawPath(hair, hairPaint)
+            canvas.drawPath(strands, strandPaint)
+        }
+        if (C.festive) drawHat(canvas)
+        if (C.glam) drawBoa(canvas)
+        if (C.cosmic) drawStars(canvas)
+    }
+
+    private fun drawEyes(canvas: Canvas, open: Float) {
         val f = flicker()
         glow.alpha = (255 * f.coerceAtMost(1f)).toInt()
         for (i in 0..1) {
@@ -1302,16 +1328,16 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
             val dx = if (mood == WATCH) 0f else (Math.sin(t * 0.5).toFloat() * ew * 0.10f)
             canvas.drawOval(cx + dx - pw / 2f, cy - ph / 2f, cx + dx + pw / 2f, cy + ph / 2f, pupil)
             canvas.drawCircle(cx + dx - ew * 0.14f, cy - eh * 0.18f, ew * 0.05f, shine)
+            if (C.aero) {
+                // a glossy cap across the top of each eye, like a glass orb
+                gloss.color = C.alpha(Color.WHITE, 0.55f)
+                canvas.drawOval(cx - ew * 0.34f, cy - hh * 0.95f, cx + ew * 0.34f, cy - hh * 0.12f, gloss)
+            }
             canvas.restore()
         }
-        if (C.pop) {
-            canvas.drawPath(hair, hairPaint)
-            canvas.drawPath(strands, strandPaint)
-        }
-        if (C.festive) drawHat(canvas)
-        if (C.glam) drawBoa(canvas)
-        if (C.cosmic) drawStars(canvas)
     }
+
+    private val gloss = Paint(Paint.ANTI_ALIAS_FLAG)
 
     // Shine On: a few tiny stars twinkling around the cat's head.
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)

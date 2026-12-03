@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <!-- A glossy water droplet -->
+  <path android:pathData="M12 2.2C12 2.2 5.2 10 5.2 14.6a6.8 6.8 0 0 0 13.6 0C18.8 10 12 2.2 12 2.2Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="10" android:centerY="11" android:gradientRadius="12"><item android:offset="0" android:color="#FFD2F7FF"/><item android:offset="0.6" android:color="#FF33B0EA"/><item android:offset="1" android:color="#FF0C6AB0"/></gradient></aapt:attr></path>
+  <path android:fillColor="#B3FFFFFF" android:pathData="M8.0 13.4a1.6 3.2 0 1 0 3.2 0a1.6 3.2 0 1 0 -3.2 0Z"/>
+  <path android:fillColor="#80FFFFFF" android:pathData="M13.9 17.6a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0Z"/>
+</vector>
