@@ -141,7 +141,28 @@ object Personality {
             style = C.POLY, green = "#5ee08a", red = "#ff7a7a", blue = "#7fb2ff"),
         // Meta style: off-white, every theme's colours behind it, a purple that belongs to no one
         C.Theme("Yet Another Theme", "#f2efe9", "#e9e4da", "#ffffff", "#ffffff", "#e6e1d8", "#1f1c18", "#45403a", "#b5ada0", "#57514a", "#5b34c2", "#5b34c2",
-            style = C.META, green = "#1f7a3a", red = "#b3261e", blue = "#1f5fb0")
+            style = C.META, green = "#1f7a3a", red = "#b3261e", blue = "#1f5fb0"),
+        // The themes below describe themselves in Looks.kt: their pictures, meters, pins and words
+        C.Theme("Geode",            "#120b1c", "#0d0815", "#0a0610", "#1e1430", "#2b1d44", "#efe6ff", "#c4b4e6", "#5e4a85", "#a493c9", "#b77cff", "#7cf2ff",
+            style = C.GEODE, green = "#8be9a8", red = "#ff8a9a", blue = "#8fb8ff"),
+        C.Theme("Coffee Shop",      "#f3ebe0", "#e8dccb", "#fffaf3", "#fbf5ec", "#e6d8c3", "#2e2016", "#53402f", "#b39a80", "#5f4a37", "#8a4b22", "#c98a3a",
+            style = C.COFFEE, green = "#2f6b3a", red = "#a8231f", blue = "#2c5a8c"),
+        C.Theme("Vaporwave",        "#1a1033", "#140c28", "#0f0920", "#26174a", "#35205f", "#fbe9ff", "#e0b9f2", "#6f4a9a", "#c39be0", "#ff71ce", "#01cdfe",
+            style = C.VAPOR, green = "#05ffa1", red = "#ff8a9a", blue = "#7ad6ff"),
+        C.Theme("Garage Rock",      "#16130f", "#110f0c", "#0d0b09", "#231e18", "#30291f", "#f2e9dc", "#c9bba6", "#5a4e3e", "#a89a85", "#e0b33c", "#ff6a3d",
+            style = C.GARAGE, green = "#8be38a", red = "#ff8a7a", blue = "#8ec5ff"),
+        C.Theme("Toolpath",         "#0b2a4a", "#082240", "#061a33", "#103458", "#16426e", "#eaf4ff", "#b5d3f2", "#4a77a6", "#98bde3", "#ffd54a", "#7fe3ff",
+            style = C.CNC, green = "#8be9a8", red = "#ff9a9a", blue = "#9cc8ff"),
+        C.Theme("Campfire",         "#0d1410", "#09100c", "#060b08", "#16211b", "#213027", "#f3ead9", "#cbbfa8", "#56664f", "#a89f8a", "#ff9f43", "#ffd166",
+            style = C.CAMP, green = "#9ccf8a", red = "#ff8a80", blue = "#9ab8e6"),
+        C.Theme("Deep Sea",         "#020b16", "#010811", "#01060c", "#08192c", "#0e243d", "#dff4ff", "#9cc6e0", "#2f5574", "#7fa9c6", "#3cf0d0", "#3cf0d0",
+            style = C.ABYSS, green = "#7dffa0", red = "#ff8a8a", blue = "#7ab8ff"),
+        C.Theme("Arcade",           "#07060f", "#05040b", "#05040b", "#120f24", "#1c1838", "#f4f2ff", "#c0bbe6", "#4a4580", "#9d97cc", "#ffe14a", "#ff3df2",
+            style = C.ARCADE, green = "#7dffa0", red = "#ff7a7a", blue = "#7ab8ff"),
+        C.Theme("Cottage Garden",   "#f2f5e9", "#e6ecd8", "#ffffff", "#fbfcf6", "#dfe8cc", "#22301c", "#43553a", "#a3b391", "#4d6044", "#3d7a35", "#6b8f2a",
+            style = C.GARDEN, green = "#2f6b2a", red = "#a8231f", blue = "#2c5a8c"),
+        C.Theme("Rainy Day",        "#1b2330", "#151c27", "#10161f", "#232d3d", "#2e3a4d", "#e8eef7", "#b3c0d4", "#4e5d75", "#9aa9c2", "#8fb8ff", "#ffcf7a",
+            style = C.RAINY, green = "#8be3a0", red = "#ff9a9a", blue = "#9cc3ff")
     )
 
     // ------------------------------------------------------------------ paper (e-ink) theme
@@ -371,8 +392,8 @@ object Personality {
         }
 
         // home and cards
-        val HOME_TITLE get() = r("Hold a card to your phone", "Present your card", "Pop your card on the phone", festive = "Hold a card to the phone", glam = "Hold your card close", cosmic = "Hold a card up to the light", aero = "Tap your card to begin", liminal = "Hold a card to your phone. Stay close.", plaid = "Hold a card to the phone. Buckle up.", term = "$ hold a card to the phone", mmo = "Use card on phone", dig = "Hold a card to the phone, miner", dual = "Touch the card to the phone", vintage = "Kindly hold a card to the telephone", funnies = "HOLD A CARD TO THE PHONE!", kawaii = "Hold a card to the phone ♡", other = "Hold a card to the phone, if you dare", lab = "Please hold a card to the phone", drop = "TAP YOUR CARD TO COP", poly = "PRESS START (OR HOLD A CARD)", meta = "Hold a card to the phone (in any theme)")
-        val HOME_SUB get() = r("The cat's watching for it.", ritualHello, popHello, "The cat's reading over your shoulder.", festiveHello, glamHello, cosmic = cosmicHello, aero = aeroHello, liminal = liminalHello, plaid = plaidHello, term = termHello, mmo = mmoHello, dig = digHello, dual = dualHello, vintage = vintageHello, funnies = funniesHello, kawaii = kawaiiHello, other = "Once upon a time, a cat waited for a card.", lab = labHello, drop = "New drop every day. Gone at midnight. (It comes back.)", poly = "Now in full 3D. The cat has 12 polygons.", meta = metaHello)
+        val HOME_TITLE get() = Looks.say("HOME_TITLE") ?: r("Hold a card to your phone", "Present your card", "Pop your card on the phone", festive = "Hold a card to the phone", glam = "Hold your card close", cosmic = "Hold a card up to the light", aero = "Tap your card to begin", liminal = "Hold a card to your phone. Stay close.", plaid = "Hold a card to the phone. Buckle up.", term = "$ hold a card to the phone", mmo = "Use card on phone", dig = "Hold a card to the phone, miner", dual = "Touch the card to the phone", vintage = "Kindly hold a card to the telephone", funnies = "HOLD A CARD TO THE PHONE!", kawaii = "Hold a card to the phone ♡", other = "Hold a card to the phone, if you dare", lab = "Please hold a card to the phone", drop = "TAP YOUR CARD TO COP", poly = "PRESS START (OR HOLD A CARD)", meta = "Hold a card to the phone (in any theme)")
+        val HOME_SUB get() = Looks.say("HOME_SUB") ?: r("The cat's watching for it.", ritualHello, popHello, "The cat's reading over your shoulder.", festiveHello, glamHello, cosmic = cosmicHello, aero = aeroHello, liminal = liminalHello, plaid = plaidHello, term = termHello, mmo = mmoHello, dig = digHello, dual = dualHello, vintage = vintageHello, funnies = funniesHello, kawaii = kawaiiHello, other = "Once upon a time, a cat waited for a card.", lab = labHello, drop = "New drop every day. Gone at midnight. (It comes back.)", poly = "Now in full 3D. The cat has 12 polygons.", meta = metaHello)
         const val SAME_CARD_OPEN = "Same card. It's already open."
         const val SAME_CARD_LOCKED = "Same card. Unlock it below."
         const val CARD_DURING_TOUR = "Card spotted. It opens after the tour."
@@ -389,7 +410,7 @@ object Personality {
         val CARD_READY get() = r("Card's ready. Write something, then tap Save.", "The card is bound. Write, then offer it to the card.",
             "Card's ready. Write something, then press it with Save.", festive = "Card's ready. Write something, then tap Wrap.", glam = "Card's ready. Write something, then tap Save ♡.", aero = "All set! Write something, then tap Save.")
         val LOCKED_TITLE get() = r("This card is locked", "This card is sealed", "Under lock and key", festive = "No peeking till you unlock it", glam = "Behind the velvet rope", cosmic = "Behind the wall", aero = "Locked under glass", liminal = "This door is locked", plaid = "Protected by a combination", term = "sudo: this card is locked", mmo = "This card is locked", dig = "Sealed in rock", dual = "Save file locked", vintage = "Under lock and key", funnies = "To be continued… (it's locked)", kawaii = "Locked ♡")
-        val WRONG_PASSWORD get() = r("Hmm, that's not this card's password.", "The seal does not yield.",
+        val WRONG_PASSWORD get() = Looks.say("WRONG_PASSWORD") ?: r("Hmm, that's not this card's password.", "The seal does not yield.",
             "Help! That's not this card's password.", festive = "Naughty list. That's not this card's password.", glam = "Sign of the times: that's not this card's password.", cosmic = "Hey you, that's not this card's password.", aero = "Oops! That's not this card's password.", liminal = "That door doesn't open. Wrong password.", plaid = "Wrong combination. That's not this card's password.", term = "Permission denied. That's not this card's password.", mmo = "Nothing interesting happens. That's not this card's password.", dig = "Dense rock. That's not this card's password.", dual = "Error! That's not this card's password.", vintage = "Wrong password, I'm afraid.", funnies = "Rats. That's not this card's password.", kawaii = "Gomen! (Sorry!) That's not this card's password.", other = "That's not the password. Something giggles.", lab = "Incorrect. That is not this card's password. This has been noted.", drop = "Wrong password. Restock in 24 hours.", poly = "Wrong password. Try blowing on the card.", meta = "Wrong password. Have you tried a different theme?")
         const val FP_OTHER_CARD = "Your fingerprint has another card's password saved. Type this card's password once."
         const val FP_OFFER_TITLE = "Use fingerprint for this card too?"
@@ -409,8 +430,8 @@ object Personality {
         val SAVE_WAITING get() = r("Hold your card to the phone", "Present your card", "Pop your card on the phone", glam = "The waiting game: hold your card close")
         val SAVE_WAITING_SUB get() = r("Keep it still until it buzzes.", "Hold it still. The cat is listening.", "Hold still while it spins up.")
         val SAVE_WRITING get() = r("Writing… keep it still", "The token is being laid down…", "Recording at Studio Two… keep it still", festive = "Wrapping… keep it still", glam = "Saving… keep it still, superstar", cosmic = "Writing… keep it still. Time's ticking.", plaid = "Writing… fasten your seatbelt", term = "Writing… don't pull the plug", mmo = "You carefully inscribe the notes onto the card…", dig = "Depositing… keep it still", dual = "Saving. Don't turn off the power.", vintage = "Typing it up… do keep still", funnies = "Rolling the presses… keep it still", kawaii = "Saving… keep it still ♡")
-        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.", aero = "Saved! Crystal clear.", liminal = "Saved. The lights flickered.", plaid = "Saved at ludicrous speed.", term = "Saved. Exit code 0.", mmo = "Your notes have been saved.", dig = "Rock and stone!", dual = "Saved! Your progress is safe.", vintage = "Saved. Filed away for posterity.", funnies = "Saved! *ka-chunk*", kawaii = "Saved! Otsukare~ (Good work!)", other = "Saved. The story continues.", lab = "Saved. Statistically, that makes you above average.", drop = "Saved. Copped.", poly = "Saved. Do not remove the card.", meta = "Saved. (This message looks the same in every theme. Well, not really.)")
-        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.", cosmic = "Another note in the wall.", aero = "Your notes are safe and sound on the card.", liminal = "Your notes are on the card. Somewhere.", plaid = "Your notes are on the card. Smoke if you got 'em.", term = "$ sync && echo done", mmo = "+1,000 Notecrafting xp", dig = "Notes deposited on the card.", dual = "You can turn off the power now. (Please don't.)", vintage = "Your notes are on the card, in triplicate. (Well, once.)", funnies = "Your notes made the morning edition.", kawaii = "Your notes are safe on the card ♡", lab = "Testing will continue.", drop = "Your notes are in the cart. The cart is the card.", poly = "Your notes are safe in the save file.")
+        val SAVED get() = Looks.say("SAVED") ?: r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.", aero = "Saved! Crystal clear.", liminal = "Saved. The lights flickered.", plaid = "Saved at ludicrous speed.", term = "Saved. Exit code 0.", mmo = "Your notes have been saved.", dig = "Rock and stone!", dual = "Saved! Your progress is safe.", vintage = "Saved. Filed away for posterity.", funnies = "Saved! *ka-chunk*", kawaii = "Saved! Otsukare~ (Good work!)", other = "Saved. The story continues.", lab = "Saved. Statistically, that makes you above average.", drop = "Saved. Copped.", poly = "Saved. Do not remove the card.", meta = "Saved. (This message looks the same in every theme. Well, not really.)")
+        val SAVED_SUB get() = Looks.say("SAVED_SUB") ?: r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.", cosmic = "Another note in the wall.", aero = "Your notes are safe and sound on the card.", liminal = "Your notes are on the card. Somewhere.", plaid = "Your notes are on the card. Smoke if you got 'em.", term = "$ sync && echo done", mmo = "+1,000 Notecrafting xp", dig = "Notes deposited on the card.", dual = "You can turn off the power now. (Please don't.)", vintage = "Your notes are on the card, in triplicate. (Well, once.)", funnies = "Your notes made the morning edition.", kawaii = "Your notes are safe on the card ♡", lab = "Testing will continue.", drop = "Your notes are in the cart. The cart is the card.", poly = "Your notes are safe in the save file.")
         const val SAVE_FAILED = "Couldn't save"
         const val TOO_BIG = "That's more than this card holds (%d bytes). Trim a note or turn off a card plugin."
         const val OTHER_CARD = "This card has different notes or another password. Unlock it first, or wipe it."
@@ -433,11 +454,11 @@ object Personality {
         const val WIPE_TITLE = "Wipe a card?"
         const val WIPE_SUB = "Erases everything on the card you tap next. This can't be undone."
         val WIPE_WAITING get() = r("Hold the card to wipe it", "Present the card to be cleansed")
-        val WIPED get() = r("Card wiped. Clean slate.", "This place became its tomb. The card is cleansed.", "Hello, goodbye. Card wiped.", "Card wiped. A clean page.", "Card wiped. Clean as fresh snow.", glam = "Card wiped. As it was.", cosmic = "Card wiped. Wish you were here.", aero = "Card wiped. Fresh as morning dew.", liminal = "Card wiped. Nothing here but carpet.", plaid = "Card wiped. Combed clean.", term = "rm -rf card/* done. Clean slate.", mmo = "You drop everything. The card is empty.", dig = "Card wiped. Mined clean.", dual = "Card wiped. New game.", vintage = "Card wiped. A fresh sheet.", funnies = "Card wiped. Fresh newsprint.", kawaii = "Card wiped. A fresh start ♡", other = "Card wiped. The page is blank again.", lab = "Card wiped. Like it never happened. Officially.", drop = "Card wiped. Sold out.", poly = "Card wiped. All save data erased.", meta = "Card wiped. The themes remain.")
+        val WIPED get() = Looks.say("WIPED") ?: r("Card wiped. Clean slate.", "This place became its tomb. The card is cleansed.", "Hello, goodbye. Card wiped.", "Card wiped. A clean page.", "Card wiped. Clean as fresh snow.", glam = "Card wiped. As it was.", cosmic = "Card wiped. Wish you were here.", aero = "Card wiped. Fresh as morning dew.", liminal = "Card wiped. Nothing here but carpet.", plaid = "Card wiped. Combed clean.", term = "rm -rf card/* done. Clean slate.", mmo = "You drop everything. The card is empty.", dig = "Card wiped. Mined clean.", dual = "Card wiped. New game.", vintage = "Card wiped. A fresh sheet.", funnies = "Card wiped. Fresh newsprint.", kawaii = "Card wiped. A fresh start ♡", other = "Card wiped. The page is blank again.", lab = "Card wiped. Like it never happened. Officially.", drop = "Card wiped. Sold out.", poly = "Card wiped. All save data erased.", meta = "Card wiped. The themes remain.")
         const val WIPED_SUB = "Set it up again with a new password whenever you like."
 
         // notes
-        val EMPTY_TITLE get() = r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet", cosmic = "Is there anybody out there?", aero = "A fresh start", liminal = "Nothing here. Just rooms.", plaid = "Nothing here yet", term = "ls: no notes yet", mmo = "Your pack is empty", dig = "No notes. Just rock.", dual = "No save data", vintage = "Not a word yet", funnies = "Today's edition is blank", kawaii = "Nothing here yet ♡", other = "An empty storybook", lab = "No test results", drop = "Nothing in stock", poly = "No save data", meta = "No notes. Plenty of themes, though.")
+        val EMPTY_TITLE get() = Looks.say("EMPTY_TITLE") ?: r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet", cosmic = "Is there anybody out there?", aero = "A fresh start", liminal = "Nothing here. Just rooms.", plaid = "Nothing here yet", term = "ls: no notes yet", mmo = "Your pack is empty", dig = "No notes. Just rock.", dual = "No save data", vintage = "Not a word yet", funnies = "Today's edition is blank", kawaii = "Nothing here yet ♡", other = "An empty storybook", lab = "No test results", drop = "Nothing in stock", poly = "No save data", meta = "No notes. Plenty of themes, though.")
         val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.", "Tap + to lay down the first track.", "Tap + to write the first line.", "Tap + to wrap up the first one.", glam = "Kiss all the time. Write, occasionally. Tap + to start.", cosmic = "Tap + to write the first one.", aero = "Tap + to write your first note.", liminal = "Tap + to leave a note on the wall.", plaid = "Tap + to get this ship on the road.", term = "Tap + to touch the first one.", mmo = "Tap + to craft your first note.", dig = "Tap + to start digging.", dual = "Tap + to start a new note.", vintage = "Tap + to type the first page.", funnies = "Tap + to write the first panel.", kawaii = "Tap + to write something cute.")
         val BURNED get() = r("Poof. That note's gone. Save to clear it from the card.", "It has burned. Save to finish the rite.",
             "Gone, like yesterday. Save to clear it from the card.", festive = "Up the chimney. Save to clear it from the card.", glam = "Gone, like daydreaming. Save to clear it from the card.", cosmic = "Gone to the dark side. Save to clear it from the card.", aero = "Popped like a bubble. Save to clear it from the card.", liminal = "It noclipped away. Save to clear it from the card.", plaid = "It went plaid. Save to clear it from the card.", term = "shred -u done. Save to clear it from the card.", mmo = "The note crumbles to dust. Save to clear it from the card.", dig = "Blown up. Save to clear it from the card.", dual = "Erased. Save to clear it from the card.", vintage = "Burned, as instructed. Save to clear it from the card.", funnies = "POOF! Save to clear it from the card.", kawaii = "Poof~ Save to clear it from the card.", other = "It vanished between the pages. Save to clear it from the card.")
@@ -445,7 +466,7 @@ object Personality {
         const val REPEATS_RESET = "Fresh start: your repeating checklists reset. Save to keep it."
         const val COPIED = "Copied. It clears itself in a minute."
         const val PASSWORD_SET = "New password ready. Save to put it on the card."
-        val PINNED get() = r("Pinned", "Anointed", "Forever", "Bookmarked", "On top of the tree", glam = "Adore You", cosmic = "Shine On", aero = "Favourites", liminal = "Marked on the wall", plaid = "Fresh air", term = "pinned/", mmo = "Favourites", dig = "Marked with a flare", dual = "★ Favourites", vintage = "Stamped", funnies = "Front page", kawaii = "Favourites ♡", other = "Bookmarked", lab = "Priority subjects", drop = "Exclusives", poly = "Starred", meta = "Pinned (in every theme)")
+        val PINNED get() = Looks.say("PINNED") ?: r("Pinned", "Anointed", "Forever", "Bookmarked", "On top of the tree", glam = "Adore You", cosmic = "Shine On", aero = "Favourites", liminal = "Marked on the wall", plaid = "Fresh air", term = "pinned/", mmo = "Favourites", dig = "Marked with a flare", dual = "★ Favourites", vintage = "Stamped", funnies = "Front page", kawaii = "Favourites ♡", other = "Bookmarked", lab = "Priority subjects", drop = "Exclusives", poly = "Starred", meta = "Pinned (in every theme)")
         /** The capacity line under the meter: percent, then words left. */
         val ROOM get() = r("%d%% full · about %d words left")
         /** The same, once the card is 80% full or more. */
@@ -455,7 +476,7 @@ object Personality {
         // search
         val SEARCH_HINT get() = r("Search titles, text and #tags", "Seek among the notes", "Search here, there and everywhere", glam = "Are you looking yet?", cosmic = "Search any note you like", aero = "Search everything", liminal = "Search the rooms", plaid = "Comb the desert", term = "grep -ri …", mmo = "Search your bank", dig = "Scan for minerals", dual = "Search", vintage = "Search the files", funnies = "Search the paper", kawaii = "Search ♡")
         val SEARCH_START get() = r("Search every note on this card", "Seek, and the card will answer", "Look here, there and everywhere on this card", glam = "Find any note on this card", aero = "Find anything on this card, instantly", plaid = "Comb every note on this card")
-        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.", cosmic = "Is there anybody out there? No “%s”.", aero = "No “%s” here. Just bubbles.", liminal = "No “%s”. Just more rooms.", plaid = "We combed the desert. No “%s”.", term = "grep: no match for “%s”", mmo = "You don't have any “%s” in your bank.", dig = "Scanner found no “%s”.", dual = "No “%s” found.", vintage = "No “%s” in the files.", funnies = "No “%s” in today's paper.", kawaii = "No “%s”… gomen!", other = "No “%s” on this side. Try the other one.", lab = "No “%s” found. The facility is disappointed.", drop = "“%s”? Sold out.", poly = "No “%s”. Try the other cartridge.", meta = "No “%s”. Try searching in another theme.")
+        val SEARCH_NONE get() = Looks.say("SEARCH_NONE") ?: r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.", cosmic = "Is there anybody out there? No “%s”.", aero = "No “%s” here. Just bubbles.", liminal = "No “%s”. Just more rooms.", plaid = "We combed the desert. No “%s”.", term = "grep: no match for “%s”", mmo = "You don't have any “%s” in your bank.", dig = "Scanner found no “%s”.", dual = "No “%s” found.", vintage = "No “%s” in the files.", funnies = "No “%s” in today's paper.", kawaii = "No “%s”… gomen!", other = "No “%s” on this side. Try the other one.", lab = "No “%s” found. The facility is disappointed.", drop = "“%s”? Sold out.", poly = "No “%s”. Try the other cartridge.", meta = "No “%s”. Try searching in another theme.")
 
         // settings
         val HELP get() = r("Help", "Guidance", "Help!")
@@ -482,7 +503,7 @@ object Personality {
         val WIDGET_BORED get() = r("Bored. Visit sometime?", "It awaits your return", "Lonely hearts club. Visit sometime?", festive = "Bored. Come visit the tree?", glam = "Are you listening yet? Visit sometime.", cosmic = "Is there anybody out there?", aero = "Bored. The fish miss you.", liminal = "Lost somewhere. Come find it?", plaid = "Out of air. Visit sometime?", term = "ssh in sometime?", mmo = "AFK. Log in sometime?", dig = "Come back down sometime?", dual = "Press START sometime?", vintage = "Write sometime?", funnies = "Read the funnies sometime?", kawaii = "Sabishii… (Lonely…)")
         const val WIDGET_BACKUP_OLD = "%s: last backup %d days ago"
         const val WIDGET_NO_BACKUP = "%s: no backup yet"
-        val ACHIEVEMENT get() = r("Achievement unlocked · %s", "A token is earned · %s", festive = "Unwrapped · %s", glam = "Unlocked ♡ %s", cosmic = "Shine on · %s", aero = "Achievement unlocked! %s", liminal = "Found · %s", plaid = "New merch · %s", term = "[ ok ] %s", mmo = "Achievement: %s", dig = "Rock and stone · %s", dual = "★ %s", vintage = "Telegram · %s", funnies = "Extra! Extra! %s", kawaii = "Yatta! %s", other = "A new chapter · %s", lab = "Test complete · %s", drop = "Unlocked (limited) · %s", poly = "GET! %s", meta = "Achievement unlocked (in this theme) · %s")
+        val ACHIEVEMENT get() = Looks.say("ACHIEVEMENT") ?: r("Achievement unlocked · %s", "A token is earned · %s", festive = "Unwrapped · %s", glam = "Unlocked ♡ %s", cosmic = "Shine on · %s", aero = "Achievement unlocked! %s", liminal = "Found · %s", plaid = "New merch · %s", term = "[ ok ] %s", mmo = "Achievement: %s", dig = "Rock and stone · %s", dual = "★ %s", vintage = "Telegram · %s", funnies = "Extra! Extra! %s", kawaii = "Yatta! %s", other = "A new chapter · %s", lab = "Test complete · %s", drop = "Unlocked (limited) · %s", poly = "GET! %s", meta = "Achievement unlocked (in this theme) · %s")
 
         // Merseybeat's street sign on the home screen (a white sign with a red district code)
         const val STREET = "PENNY LANE"
@@ -520,6 +541,20 @@ object Personality {
         const val TIME_DONE = "Time's up. Nicely done."
         const val TIME_STOP = "Stop the clock"
         const val FLOYD_LORE = "Liner notes"
+
+        // Looks themes
+        const val CRYSTAL_DESC = "A crystal turning in the light. Tap to ring it."
+        const val LATTE_DESC = "A latte with foam art. Tap for different art."
+        const val VAPOR_DESC = "A wireframe cube over the word for cat. Tap for a glitch."
+        const val AMP_DESC = "An amp stack. Tap for a power chord."
+        const val CNC_DESC = "A machine engraving the cat, with its program scrolling. Tap to change the feed rate."
+        const val FIRE_DESC = "A campfire. Tap to poke it."
+        const val ANGLER_DESC = "The deep sea, the cat's eyes and a glowing lure. Tap to flash the lure."
+        const val ARCADE_DESC = "The high-score table. Tap to play Snake."
+        const val SNAKE_DESC = "Snake. Swipe to turn, or use the arrows. Tap to start again after a game over."
+        const val SNAKE_SUB = "Swipe to turn. Eat the fish. Best: %d"
+        const val PLANT_DESC = "A potted plant that grows as you save. Tap to water it."
+        const val WINDOW_DESC = "A rainy window with the cat on the sill. Tap for thunder."
 
         // Other Side
         const val PILL_DESC = "A bottle of pills. Take one to see the other side for a while."
@@ -800,6 +835,30 @@ object Personality {
         Ach("meta_save", "Still a Theme", "Save while Yet Another Theme is on."),
         Ach("jackpot", "Jackpot", "Win a theme on the slot machine."),
         Ach("roulette", "Theme Roulette", "Switch to a random theme."),
-        Ach("over_themed", "Over-Themed", "Turn on every setting for this theme.")
+        Ach("over_themed", "Over-Themed", "Turn on every setting for this theme."),
+        // the Looks themes' own
+        Ach("geode_save", "Amethyst", "Save while the Geode theme is on."),
+        Ach("resonance", "Resonance", "Ring the crystal."),
+        Ach("coffee_save", "Double-Double", "Save while the Coffee Shop theme is on."),
+        Ach("latte_art", "Latte Art", "Change the latte art."),
+        Ach("vapor_save", "Ａｅｓｔｈｅｔｉｃ", "Save while the Vaporwave theme is on."),
+        Ach("mall_soft", "Mall Soft", "Glitch the cube."),
+        Ach("garage_save", "Live Forever", "Save while the Garage Rock theme is on."),
+        Ach("power_chord", "Power Chord", "Hit the amp."),
+        Ach("cnc_save", "G-Code", "Save while the Toolpath theme is on."),
+        Ach("feed_override", "Feed Override", "Speed the machine up."),
+        Ach("camp_save", "Cabin Fever", "Save while the Campfire theme is on."),
+        Ach("sparks", "Poke the Fire", "Poke the campfire."),
+        Ach("smore", "S'more", "Poke the campfire ten times in one sitting."),
+        Ach("abyss_save", "Crush Depth", "Save while the Deep Sea theme is on."),
+        Ach("lure", "Bioluminescence", "Flash the lure."),
+        Ach("arcade_save", "Insert Coin", "Save while the Arcade theme is on."),
+        Ach("snake10", "Snack Attack", "Score 10 in Snake."),
+        Ach("snake25", "Snake Charmer", "Score 25 in Snake."),
+        Ach("garden_save", "Green Thumb", "Save while the Cottage Garden theme is on."),
+        Ach("watered", "Watered", "Water the plant."),
+        Ach("full_bloom", "Full Bloom", "Grow the plant until it flowers (25 saves)."),
+        Ach("rainy_save", "Cozy", "Save while the Rainy Day theme is on."),
+        Ach("thunder", "Thunderstruck", "Make it thunder.")
     )
 }

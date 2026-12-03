@@ -278,7 +278,8 @@ internal fun MainActivity.fillLinks() {
 
 /** The pin button: a strawberry when pinned in Merseybeat (Strawberry Fields, forever). */
 private fun pinLook(v: ImageView, pinned: Boolean) {
-    if (C.pop && pinned) { v.setImageResource(R.drawable.ic_strawberry); v.clearColorFilter() }
+    if (Looks.cur != null && pinned) { v.setImageResource(Looks.cur!!.pin); v.clearColorFilter() }
+    else if (C.pop && pinned) { v.setImageResource(R.drawable.ic_strawberry); v.clearColorFilter() }
     else if (C.glam && pinned) { v.setImageResource(R.drawable.ic_cherry); v.clearColorFilter() }
     else if (C.cosmic && pinned) { v.setImageResource(R.drawable.ic_diamond); v.clearColorFilter() }
     else if (C.aero && pinned) { v.setImageResource(R.drawable.ic_droplet); v.clearColorFilter() }

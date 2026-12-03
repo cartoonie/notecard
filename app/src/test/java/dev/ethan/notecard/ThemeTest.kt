@@ -69,6 +69,11 @@ class ThemeTest {
         assertEquals(C.DROP, byName["Limited Drop"]?.style)
         assertEquals(C.POLY, byName["64-Bit"]?.style)
         assertEquals(C.META, byName["Yet Another Theme"]?.style)
+        assertEquals(C.GEODE, byName["Geode"]?.style)
+        assertEquals(C.ARCADE, byName["Arcade"]?.style)
+        assertEquals(C.RAINY, byName["Rainy Day"]?.style)
+        // The Looks themes are numbered after the hand-wired ones, with no gaps
+        assertEquals((C.GEODE..C.RAINY).toList(), Personality.THEMES.map { it.style }.filter { it >= C.GEODE })
         assertEquals(7, Personality.AERO_SKY.size)
     }
 

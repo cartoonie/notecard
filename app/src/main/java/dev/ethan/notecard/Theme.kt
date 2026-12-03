@@ -37,7 +37,8 @@ object C {
      *  LAB: a white testing facility with portals, a test room and a passive-aggressive computer.
      *  DROP: a loud merch shop: stickers, today's shirt, a countdown and a design lab.
      *  POLY: the first 3D era: a spinning low-poly cat, a foggy checkerboard, a cartridge to blow on.
-     *  META: a theme about having too many themes. */
+     *  META: a theme about having too many themes.
+     *  GEODE to RAINY: themes that describe themselves in Looks.kt (see Looks.cur). */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -60,6 +61,16 @@ object C {
     const val DROP = 19
     const val POLY = 20
     const val META = 21
+    const val GEODE = 22
+    const val COFFEE = 23
+    const val VAPOR = 24
+    const val GARAGE = 25
+    const val CNC = 26
+    const val CAMP = 27
+    const val ABYSS = 28
+    const val ARCADE = 29
+    const val GARDEN = 30
+    const val RAINY = 31
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
