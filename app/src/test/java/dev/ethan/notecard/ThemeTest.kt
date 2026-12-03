@@ -64,6 +64,11 @@ class ThemeTest {
         assertEquals(C.VINTAGE, byName["Vintage"]?.style)
         assertEquals(C.FUNNIES, byName["Sunday Funnies"]?.style)
         assertEquals(C.KAWAII, byName["Kawaii"]?.style)
+        assertEquals(C.OTHER, byName["Other Side"]?.style)
+        assertEquals(C.LAB, byName["Test Chamber"]?.style)
+        assertEquals(C.DROP, byName["Limited Drop"]?.style)
+        assertEquals(C.POLY, byName["64-Bit"]?.style)
+        assertEquals(C.META, byName["Yet Another Theme"]?.style)
         assertEquals(7, Personality.AERO_SKY.size)
     }
 

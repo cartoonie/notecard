@@ -21,4 +21,9 @@
     <color name="ic_bg_vintage">#efe4cc</color>
     <color name="ic_bg_funnies">#f4f0e6</color>
     <color name="ic_bg_kawaii">#fff4f6</color>
+    <color name="ic_bg_other">#1a1416</color>
+    <color name="ic_bg_lab">#eef1f3</color>
+    <color name="ic_bg_drop">#0e0e0e</color>
+    <color name="ic_bg_poly">#101425</color>
+    <color name="ic_bg_meta">#f2efe9</color>
 </resources>

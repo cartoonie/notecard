@@ -32,7 +32,12 @@ object C {
      *  DUAL: a dual-screen handheld. Pixel art on the top screen, a stylus doodle pad.
      *  VINTAGE: sepia and typewriters. Film grain, a typing typewriter, a telegraph key.
      *  FUNNIES: the Sunday comics. Inked panels, halftone newsprint, a daily three-panel strip.
-     *  KAWAII: pastel and cherry blossom, Mochi the mascot, and a daily fortune slip. */
+     *  KAWAII: pastel and cherry blossom, Mochi the mascot, and a daily fortune slip.
+     *  OTHER: a dark storybook with a creepy other side, shown when you take a pill.
+     *  LAB: a white testing facility with portals, a test room and a passive-aggressive computer.
+     *  DROP: a loud merch shop: stickers, today's shirt, a countdown and a design lab.
+     *  POLY: the first 3D era: a spinning low-poly cat, a foggy checkerboard, a cartridge to blow on.
+     *  META: a theme about having too many themes. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -50,6 +55,11 @@ object C {
     const val VINTAGE = 14
     const val FUNNIES = 15
     const val KAWAII = 16
+    const val OTHER = 17
+    const val LAB = 18
+    const val DROP = 19
+    const val POLY = 20
+    const val META = 21
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -77,6 +87,11 @@ object C {
     var vintage = false
     var funnies = false
     var kawaii = false
+    var other = false
+    var lab = false
+    var drop = false
+    var poly = false
+    var meta = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -122,6 +137,11 @@ object C {
         vintage = t.style == VINTAGE
         funnies = t.style == FUNNIES
         kawaii = t.style == KAWAII
+        other = t.style == OTHER
+        lab = t.style == LAB
+        drop = t.style == DROP
+        poly = t.style == POLY
+        meta = t.style == META
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")

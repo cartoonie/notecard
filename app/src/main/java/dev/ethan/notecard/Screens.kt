@@ -123,6 +123,16 @@ private fun MainActivity.noCard() {
     } else if (C.kawaii) {
         // Kawaii: Mochi the mascot
         content.addView(mascotHero(), lin(-1, dp(220)).apply { setMargins(0, dp(8), 0, dp(10)) })
+    } else if (C.drop) {
+        // Limited Drop: today's shirt
+        content.addView(DropHero(this).apply { onCop = { achieve("cop") } }, lin(-1, dp(260)).apply { setMargins(0, dp(8), 0, dp(12)) })
+    } else if (C.poly) {
+        // 64-Bit: the spinning low-poly cat (it glitches now and then)
+        if (java.util.Random().nextInt(6) == 0) Poly.glitched = true
+        content.addView(PolyCat(this).apply { onSpin = { achieve("poly_spin") } }, lin(-1, dp(230)).apply { setMargins(0, dp(8), 0, dp(12)) })
+    } else if (C.meta) {
+        // Yet Another Theme: a slot machine of themes
+        content.addView(ThemeSlots(this).apply { onResult = { slotsResult(it) } }, lin(-1, dp(200)).apply { setMargins(0, dp(8), 0, dp(12)) })
     } else if (Personality.CAT_EYES) {
         val hero = FrameLayout(this)
         if (C.ritual) {
@@ -164,6 +174,12 @@ private fun MainActivity.noCard() {
                 goPlaidNow()
             }
             hero.addView(gauge, FrameLayout.LayoutParams(-1, -1))
+        } else if (C.other) {
+            // Other Side: a storybook window, the cat at the bottom of it
+            hero.addView(StoryWindow(this), FrameLayout.LayoutParams(-1, -1))
+        } else if (C.lab) {
+            // Test Chamber: two portals with a ball falling through them forever
+            hero.addView(PortalPair(this).apply { onSwap = { achieve("portal") } }, FrameLayout.LayoutParams(-1, -1))
         } else if (C.vintage) {
             // Vintage: a typewriter, typing to you; the cat peeks over the paper
             val tw = Typewriter(this)
@@ -188,10 +204,11 @@ private fun MainActivity.noCard() {
             bubble.onPop = { poppedHero() }
             hero.addView(bubble, FrameLayout.LayoutParams(dp(220), dp(220), Gravity.CENTER))
         }
-        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(if (C.vintage) 90 else if (C.mmo) 110 else if (C.dig) 130 else if (C.liminal) 96 else if (C.aero) 170 else if (C.plaid) 150 else 240), dp(if (C.pop || C.festive || C.glam || C.aero) 120 else if (C.plaid) 70 else 110),
-            if (C.glam || C.plaid) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else if (C.vintage) Gravity.CENTER_HORIZONTAL or Gravity.TOP else Gravity.CENTER))
+        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(if (C.other) 110 else if (C.lab) 100 else if (C.vintage) 90 else if (C.mmo) 110 else if (C.dig) 130 else if (C.liminal) 96 else if (C.aero) 170 else if (C.plaid) 150 else 240), dp(if (C.pop || C.festive || C.glam || C.aero) 120 else if (C.plaid) 70 else 110),
+            if (C.glam || C.plaid) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else if (C.vintage) Gravity.CENTER_HORIZONTAL or Gravity.TOP
+            else if (C.other) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else if (C.lab) Gravity.START or Gravity.BOTTOM else Gravity.CENTER))
         if (C.liminal || C.dig) { hero.background = flat(Color.BLACK, T.R_CARD); hero.clipToOutline = true }
-        content.addView(hero, lin(-1, dp(if (C.aero) 226 else if (C.liminal) 200 else if (C.plaid) 190 else if (C.mmo) 220 else if (C.dig) 210 else if (C.vintage) 220 else if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
+        content.addView(hero, lin(-1, dp(if (C.aero) 226 else if (C.liminal) 200 else if (C.plaid) 190 else if (C.mmo) 220 else if (C.dig) 210 else if (C.vintage) 220 else if (C.other) 220 else if (C.lab) 220 else if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
         if (C.pop) {
             // The sign on the wall
             content.addView(streetSign(Personality.Say.STREET, Personality.Say.STREET_DISTRICT),
@@ -218,6 +235,19 @@ private fun MainActivity.noCard() {
     if (C.dual) themePill(Personality.Say.DOODLE, R.drawable.ic_pencil) { openDoodle() }
     if (C.vintage) themePill(Personality.Say.TELEGRAPH, R.drawable.ic_bold) { openTelegraph() }
     if (C.kawaii) themePill(Personality.Say.OMIKUJI, R.drawable.ic_sparkle) { openOmikuji() }
+    if (C.other) {
+        val bottle = PillBottle(this)
+        bottle.onTake = { achieve("pill"); snack(Personality.Say.PILL_TAKEN); restyleChrome(); render() }
+        content.addView(bottle, lin(dp(56), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(6), 0, dp(4)) })
+        content.addView(caption(if (Other.flipped) Personality.Say.PILL_ACTIVE else Personality.Say.PILL_HINT).apply { gravity = Gravity.CENTER }, lpm(0, 16))
+    }
+    if (C.lab) themePill(Personality.Say.TEST, R.drawable.ic_check) { openTest() }
+    if (C.drop) themePill(Personality.Say.DESIGN_LAB, R.drawable.ic_pencil) { openLab() }
+    if (C.poly) themePill(Personality.Say.BLOW, R.drawable.ic_sparkle) {
+        if (Poly.glitched) { Poly.glitched = false; achieve("blow"); snack(Personality.Say.BLOW_FIXED) } else snack(Personality.Say.BLOW_FINE)
+        render()
+    }
+    if (C.meta) themePill(Personality.Say.META, R.drawable.ic_sliders) { openMeta() }
     if (C.plaid) {
         val lock = pill(Personality.Say.AIR_SHIELD, C.GEM, iconRes = R.drawable.ic_lock)
         lock.asButton(Personality.Say.AIR_SHIELD)
@@ -431,12 +461,13 @@ private fun MainActivity.notesList() {
         content.addView(e, lpm(40, 24))
     }
     if (pinned.isNotEmpty()) {
-        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal || C.plaid || C.mmo || C.dig || C.dual || C.vintage || C.funnies || C.kawaii) {
+        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal || C.plaid || C.mmo || C.dig || C.dual || C.vintage || C.funnies || C.kawaii || C.other || C.lab || C.drop || C.poly || C.meta) {
             val lr = row()
             lr.addView(icon(if (C.glam) R.drawable.ic_cherry else if (C.cosmic) R.drawable.ic_diamond else if (C.aero) R.drawable.ic_droplet
                 else if (C.liminal) R.drawable.ic_exitsign else if (C.plaid) R.drawable.ic_aircan else if (C.mmo) R.drawable.ic_coins
                 else if (C.dig) R.drawable.ic_crystal else if (C.dual) R.drawable.ic_pixelstar else if (C.vintage) R.drawable.ic_stamp
-                else if (C.funnies) R.drawable.ic_pow else if (C.kawaii) R.drawable.ic_onigiri else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
+                else if (C.funnies) R.drawable.ic_pow else if (C.kawaii) R.drawable.ic_onigiri else if (C.other) R.drawable.ic_pill else if (C.lab) R.drawable.ic_testbox
+                else if (C.drop) R.drawable.ic_tee else if (C.poly) R.drawable.ic_polystar else if (C.meta) R.drawable.ic_swatch else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
             lr.addView(label(Personality.Say.PINNED))
             content.addView(lr, lpm(8, 8))
         } else content.addView(label(Personality.Say.PINNED), lpm(8, 8))
@@ -505,6 +536,16 @@ private fun MainActivity.meter() {
         content.addView(OreBin(this, f), lpm(0, 6).apply { height = dp(14) })
     } else if (C.dual) {
         content.addView(PixelMeter(this, f), lpm(0, 6).apply { height = dp(12) })
+    } else if (C.other) {
+        content.addView(BlisterMeter(this, f), lpm(0, 6).apply { height = dp(16) })
+    } else if (C.lab) {
+        content.addView(LabMeter(this, f), lpm(0, 6).apply { height = dp(10) })
+    } else if (C.drop) {
+        content.addView(StockMeter(this, f), lpm(0, 6).apply { height = dp(14) })
+    } else if (C.poly) {
+        content.addView(PakMeter(this, f), lpm(0, 6).apply { height = dp(14) })
+    } else if (C.meta) {
+        content.addView(SwatchMeter(this, f), lpm(0, 6).apply { height = dp(12) })
     } else if (C.vintage) {
         content.addView(RulerMeter(this, f, color != C.GEM), lpm(0, 6).apply { height = dp(16) })
     } else if (C.funnies) {
@@ -551,6 +592,8 @@ private fun MainActivity.noteCard(n: Note): View {
         else if (C.liminal) icon(R.drawable.ic_exitsign, 18, null) else if (C.plaid) icon(R.drawable.ic_aircan, 18, null)
         else if (C.mmo) icon(R.drawable.ic_coins, 18, null) else if (C.dig) icon(R.drawable.ic_crystal, 18, null) else if (C.dual) icon(R.drawable.ic_pixelstar, 18, null)
         else if (C.vintage) icon(R.drawable.ic_stamp, 18, null) else if (C.funnies) icon(R.drawable.ic_pow, 18, null) else if (C.kawaii) icon(R.drawable.ic_onigiri, 18, null)
+        else if (C.other) icon(R.drawable.ic_pill, 18, null) else if (C.lab) icon(R.drawable.ic_testbox, 18, null) else if (C.drop) icon(R.drawable.ic_tee, 18, null)
+        else if (C.poly) icon(R.drawable.ic_polystar, 18, null) else if (C.meta) icon(R.drawable.ic_swatch, 18, null)
         else icon(R.drawable.ic_pin, 18, C.AMBER),
         lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     b.addView(top)
@@ -985,6 +1028,9 @@ internal fun MainActivity.settingsTab() {
         if (C.dig) chevronItem(R.drawable.ic_flame, Personality.Say.MINE) { openMine() }
         if (C.dual) chevronItem(R.drawable.ic_pencil, Personality.Say.DOODLE) { openDoodle() }
         if (C.vintage) chevronItem(R.drawable.ic_bold, Personality.Say.TELEGRAPH) { openTelegraph() }
+        if (C.lab) chevronItem(R.drawable.ic_check, Personality.Say.TEST) { openTest() }
+        if (C.drop) chevronItem(R.drawable.ic_pencil, Personality.Say.DESIGN_LAB) { openLab() }
+        if (C.meta) chevronItem(R.drawable.ic_sliders, Personality.Say.META) { openMeta() }
         if (C.kawaii) {
             switchItem(R.drawable.ic_sparkle, "Cherry blossom", prefs.getBoolean("sakura", true)) { _, on ->
                 prefs.edit().putBoolean("sakura", on).apply()

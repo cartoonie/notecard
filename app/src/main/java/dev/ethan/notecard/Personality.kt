@@ -69,7 +69,9 @@ object Personality {
     //            C.TERM for a riced tiling desktop with a shell; C.MMO for an old-school fantasy MMO;
     //            C.DIG for space dwarves mining; C.DUAL for a two-screen pixel handheld;
     //            C.VINTAGE for sepia and typewriters; C.FUNNIES for the Sunday comics page;
-    //            C.KAWAII for pastels, cherry blossom and Mochi the mascot
+    //            C.KAWAII for pastels, cherry blossom and Mochi the mascot; C.OTHER for a dark storybook
+    //            with a creepy other side; C.LAB for a white test facility; C.DROP for a loud merch shop;
+    //            C.POLY for early 3D; C.META for the theme about there being too many themes
     //  green/red/blue  optional; light themes need darker ones so text stays readable
     val THEMES = listOf(
         //       name                bg         mantle     crust      surface    surface2   text       sub        muted      textMuted  accent     eye
@@ -124,7 +126,22 @@ object Personality {
             style = C.FUNNIES, green = "#22702f", red = "#a8231f", blue = "#1f56b0"),
         // Kawaii style: blossom pink, soft plum ink, dark round eyes
         C.Theme("Kawaii",           "#fff4f6", "#ffe6ec", "#ffffff", "#fffafb", "#ffdfe7", "#3b2a33", "#6b4f5c", "#d9a8b8", "#7a5a68", "#b8305f", "#3b2a33",
-            style = C.KAWAII, green = "#2f7a4a", red = "#b3261e", blue = "#3a5fae")
+            style = C.KAWAII, green = "#2f7a4a", red = "#b3261e", blue = "#3a5fae"),
+        // Other style: storybook night, parchment ink, old gold, a black cat's yellow eyes
+        C.Theme("Other Side",       "#1a1416", "#140f11", "#120d0f", "#2a2024", "#3a2c31", "#efe1d6", "#c8b3a6", "#6e5a55", "#ad978f", "#d9a441", "#e8d36a",
+            style = C.OTHER, green = "#9ccf8a", red = "#ff8a80", blue = "#9ab8e6"),
+        // Lab style: white panels, test blue, an orange eye
+        C.Theme("Test Chamber",     "#eef1f3", "#e2e7eb", "#ffffff", "#ffffff", "#dde3e8", "#1c2328", "#3d4850", "#a3adb5", "#4f5b64", "#1a64b0", "#ff8a1f",
+            style = C.LAB, green = "#1f7a3a", red = "#b3261e", blue = "#1f5fb0"),
+        // Drop style: black, neon pink, lime
+        C.Theme("Limited Drop",     "#0e0e0e", "#080808", "#0e0e0e", "#1a1a1a", "#262626", "#f5f5f5", "#c8c8c8", "#5a5a5a", "#a0a0a0", "#ff3df2", "#c6ff00",
+            style = C.DROP, green = "#7dffa0", red = "#ff6b6b", blue = "#7ab8ff"),
+        // Poly style: deep blue, a bright yellow, green eyes
+        C.Theme("64-Bit",           "#101425", "#0b0e1a", "#0b0e1a", "#1b2140", "#262e57", "#f2f4ff", "#b9c0e6", "#4a548a", "#9aa3d0", "#ffcc00", "#3cd06a",
+            style = C.POLY, green = "#5ee08a", red = "#ff7a7a", blue = "#7fb2ff"),
+        // Meta style: off-white, every theme's colours behind it, a purple that belongs to no one
+        C.Theme("Yet Another Theme", "#f2efe9", "#e9e4da", "#ffffff", "#ffffff", "#e6e1d8", "#1f1c18", "#45403a", "#b5ada0", "#57514a", "#5b34c2", "#5b34c2",
+            style = C.META, green = "#1f7a3a", red = "#b3261e", blue = "#1f5fb0")
     )
 
     // ------------------------------------------------------------------ paper (e-ink) theme
@@ -205,7 +222,8 @@ object Personality {
     object Say {
         private fun r(normal: String, ritual: String = normal, pop: String = normal, paper: String = normal, festive: String = normal, glam: String = normal, cosmic: String = normal, aero: String = normal, liminal: String = normal, plaid: String = normal,
                       term: String = normal, mmo: String = normal, dig: String = normal, dual: String = normal,
-                      vintage: String = normal, funnies: String = normal, kawaii: String = normal) = when {
+                      vintage: String = normal, funnies: String = normal, kawaii: String = normal,
+                      other: String = normal, lab: String = normal, drop: String = normal, poly: String = normal, meta: String = normal) = when {
             C.ritual -> ritual
             C.pop -> pop
             C.paper -> paper
@@ -222,6 +240,11 @@ object Personality {
             C.vintage -> vintage
             C.funnies -> funnies
             C.kawaii -> kawaii
+            C.other -> other
+            C.lab -> lab
+            C.drop -> drop
+            C.poly -> poly
+            C.meta -> meta
             else -> normal
         }
 
@@ -235,6 +258,14 @@ object Personality {
 
         private val hour get() = java.time.LocalTime.now().hour
 
+        private val labHello: String get() = Lab.LINES[(hour + java.time.LocalDate.now().dayOfMonth) % Lab.LINES.size]
+        private val metaHello: String get() = listOf(
+            "There are ${C.THEMES.size} themes. This is one of them.",
+            "You picked the theme about themes. Bold.",
+            "This theme was themed after the other themes.",
+            "Fun fact: you can change the theme. You did.",
+            "Theme ${C.THEMES.size}. Nobody asked for it. Here it is."
+        )[(hour + java.time.LocalDate.now().dayOfMonth) % 5]
         private val vintageHello: String get() = when (hour) {
             in 5..10 -> "Good morning. The cat has read the paper."
             in 11..16 -> "Good afternoon. The cat is at its desk."
@@ -340,8 +371,8 @@ object Personality {
         }
 
         // home and cards
-        val HOME_TITLE get() = r("Hold a card to your phone", "Present your card", "Pop your card on the phone", festive = "Hold a card to the phone", glam = "Hold your card close", cosmic = "Hold a card up to the light", aero = "Tap your card to begin", liminal = "Hold a card to your phone. Stay close.", plaid = "Hold a card to the phone. Buckle up.", term = "$ hold a card to the phone", mmo = "Use card on phone", dig = "Hold a card to the phone, miner", dual = "Touch the card to the phone", vintage = "Kindly hold a card to the telephone", funnies = "HOLD A CARD TO THE PHONE!", kawaii = "Hold a card to the phone ♡")
-        val HOME_SUB get() = r("The cat's watching for it.", ritualHello, popHello, "The cat's reading over your shoulder.", festiveHello, glamHello, cosmic = cosmicHello, aero = aeroHello, liminal = liminalHello, plaid = plaidHello, term = termHello, mmo = mmoHello, dig = digHello, dual = dualHello, vintage = vintageHello, funnies = funniesHello, kawaii = kawaiiHello)
+        val HOME_TITLE get() = r("Hold a card to your phone", "Present your card", "Pop your card on the phone", festive = "Hold a card to the phone", glam = "Hold your card close", cosmic = "Hold a card up to the light", aero = "Tap your card to begin", liminal = "Hold a card to your phone. Stay close.", plaid = "Hold a card to the phone. Buckle up.", term = "$ hold a card to the phone", mmo = "Use card on phone", dig = "Hold a card to the phone, miner", dual = "Touch the card to the phone", vintage = "Kindly hold a card to the telephone", funnies = "HOLD A CARD TO THE PHONE!", kawaii = "Hold a card to the phone ♡", other = "Hold a card to the phone, if you dare", lab = "Please hold a card to the phone", drop = "TAP YOUR CARD TO COP", poly = "PRESS START (OR HOLD A CARD)", meta = "Hold a card to the phone (in any theme)")
+        val HOME_SUB get() = r("The cat's watching for it.", ritualHello, popHello, "The cat's reading over your shoulder.", festiveHello, glamHello, cosmic = cosmicHello, aero = aeroHello, liminal = liminalHello, plaid = plaidHello, term = termHello, mmo = mmoHello, dig = digHello, dual = dualHello, vintage = vintageHello, funnies = funniesHello, kawaii = kawaiiHello, other = "Once upon a time, a cat waited for a card.", lab = labHello, drop = "New drop every day. Gone at midnight. (It comes back.)", poly = "Now in full 3D. The cat has 12 polygons.", meta = metaHello)
         const val SAME_CARD_OPEN = "Same card. It's already open."
         const val SAME_CARD_LOCKED = "Same card. Unlock it below."
         const val CARD_DURING_TOUR = "Card spotted. It opens after the tour."
@@ -359,7 +390,7 @@ object Personality {
             "Card's ready. Write something, then press it with Save.", festive = "Card's ready. Write something, then tap Wrap.", glam = "Card's ready. Write something, then tap Save ♡.", aero = "All set! Write something, then tap Save.")
         val LOCKED_TITLE get() = r("This card is locked", "This card is sealed", "Under lock and key", festive = "No peeking till you unlock it", glam = "Behind the velvet rope", cosmic = "Behind the wall", aero = "Locked under glass", liminal = "This door is locked", plaid = "Protected by a combination", term = "sudo: this card is locked", mmo = "This card is locked", dig = "Sealed in rock", dual = "Save file locked", vintage = "Under lock and key", funnies = "To be continued… (it's locked)", kawaii = "Locked ♡")
         val WRONG_PASSWORD get() = r("Hmm, that's not this card's password.", "The seal does not yield.",
-            "Help! That's not this card's password.", festive = "Naughty list. That's not this card's password.", glam = "Sign of the times: that's not this card's password.", cosmic = "Hey you, that's not this card's password.", aero = "Oops! That's not this card's password.", liminal = "That door doesn't open. Wrong password.", plaid = "Wrong combination. That's not this card's password.", term = "Permission denied. That's not this card's password.", mmo = "Nothing interesting happens. That's not this card's password.", dig = "Dense rock. That's not this card's password.", dual = "Error! That's not this card's password.", vintage = "Wrong password, I'm afraid.", funnies = "Rats. That's not this card's password.", kawaii = "Gomen! (Sorry!) That's not this card's password.")
+            "Help! That's not this card's password.", festive = "Naughty list. That's not this card's password.", glam = "Sign of the times: that's not this card's password.", cosmic = "Hey you, that's not this card's password.", aero = "Oops! That's not this card's password.", liminal = "That door doesn't open. Wrong password.", plaid = "Wrong combination. That's not this card's password.", term = "Permission denied. That's not this card's password.", mmo = "Nothing interesting happens. That's not this card's password.", dig = "Dense rock. That's not this card's password.", dual = "Error! That's not this card's password.", vintage = "Wrong password, I'm afraid.", funnies = "Rats. That's not this card's password.", kawaii = "Gomen! (Sorry!) That's not this card's password.", other = "That's not the password. Something giggles.", lab = "Incorrect. That is not this card's password. This has been noted.", drop = "Wrong password. Restock in 24 hours.", poly = "Wrong password. Try blowing on the card.", meta = "Wrong password. Have you tried a different theme?")
         const val FP_OTHER_CARD = "Your fingerprint has another card's password saved. Type this card's password once."
         const val FP_OFFER_TITLE = "Use fingerprint for this card too?"
         const val FP_OFFER_SUB = "Each card keeps its own saved password, so this won't change your other cards."
@@ -378,8 +409,8 @@ object Personality {
         val SAVE_WAITING get() = r("Hold your card to the phone", "Present your card", "Pop your card on the phone", glam = "The waiting game: hold your card close")
         val SAVE_WAITING_SUB get() = r("Keep it still until it buzzes.", "Hold it still. The cat is listening.", "Hold still while it spins up.")
         val SAVE_WRITING get() = r("Writing… keep it still", "The token is being laid down…", "Recording at Studio Two… keep it still", festive = "Wrapping… keep it still", glam = "Saving… keep it still, superstar", cosmic = "Writing… keep it still. Time's ticking.", plaid = "Writing… fasten your seatbelt", term = "Writing… don't pull the plug", mmo = "You carefully inscribe the notes onto the card…", dig = "Depositing… keep it still", dual = "Saving. Don't turn off the power.", vintage = "Typing it up… do keep still", funnies = "Rolling the presses… keep it still", kawaii = "Saving… keep it still ♡")
-        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.", aero = "Saved! Crystal clear.", liminal = "Saved. The lights flickered.", plaid = "Saved at ludicrous speed.", term = "Saved. Exit code 0.", mmo = "Your notes have been saved.", dig = "Rock and stone!", dual = "Saved! Your progress is safe.", vintage = "Saved. Filed away for posterity.", funnies = "Saved! *ka-chunk*", kawaii = "Saved! Otsukare~ (Good work!)")
-        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.", cosmic = "Another note in the wall.", aero = "Your notes are safe and sound on the card.", liminal = "Your notes are on the card. Somewhere.", plaid = "Your notes are on the card. Smoke if you got 'em.", term = "$ sync && echo done", mmo = "+1,000 Notecrafting xp", dig = "Notes deposited on the card.", dual = "You can turn off the power now. (Please don't.)", vintage = "Your notes are on the card, in triplicate. (Well, once.)", funnies = "Your notes made the morning edition.", kawaii = "Your notes are safe on the card ♡")
+        val SAVED get() = r("Saved. Purr.", "Your offering has been received.", "Pressed. Smashing!", "Saved. The ink's dry.", "Wrapped and under the tree.", glam = "Sealed with a kiss.", cosmic = "Saved. Shine on.", aero = "Saved! Crystal clear.", liminal = "Saved. The lights flickered.", plaid = "Saved at ludicrous speed.", term = "Saved. Exit code 0.", mmo = "Your notes have been saved.", dig = "Rock and stone!", dual = "Saved! Your progress is safe.", vintage = "Saved. Filed away for posterity.", funnies = "Saved! *ka-chunk*", kawaii = "Saved! Otsukare~ (Good work!)", other = "Saved. The story continues.", lab = "Saved. Statistically, that makes you above average.", drop = "Saved. Copped.", poly = "Saved. Do not remove the card.", meta = "Saved. (This message looks the same in every theme. Well, not really.)")
+        val SAVED_SUB get() = r("Your notes are tucked away on the card.", "The notes rest on the card.", "Your notes are on the record.", festive = "Your notes are tucked away on the card.", glam = "Kiss all the time. Save, occasionally.", cosmic = "Another note in the wall.", aero = "Your notes are safe and sound on the card.", liminal = "Your notes are on the card. Somewhere.", plaid = "Your notes are on the card. Smoke if you got 'em.", term = "$ sync && echo done", mmo = "+1,000 Notecrafting xp", dig = "Notes deposited on the card.", dual = "You can turn off the power now. (Please don't.)", vintage = "Your notes are on the card, in triplicate. (Well, once.)", funnies = "Your notes made the morning edition.", kawaii = "Your notes are safe on the card ♡", lab = "Testing will continue.", drop = "Your notes are in the cart. The cart is the card.", poly = "Your notes are safe in the save file.")
         const val SAVE_FAILED = "Couldn't save"
         const val TOO_BIG = "That's more than this card holds (%d bytes). Trim a note or turn off a card plugin."
         const val OTHER_CARD = "This card has different notes or another password. Unlock it first, or wipe it."
@@ -402,19 +433,19 @@ object Personality {
         const val WIPE_TITLE = "Wipe a card?"
         const val WIPE_SUB = "Erases everything on the card you tap next. This can't be undone."
         val WIPE_WAITING get() = r("Hold the card to wipe it", "Present the card to be cleansed")
-        val WIPED get() = r("Card wiped. Clean slate.", "This place became its tomb. The card is cleansed.", "Hello, goodbye. Card wiped.", "Card wiped. A clean page.", "Card wiped. Clean as fresh snow.", glam = "Card wiped. As it was.", cosmic = "Card wiped. Wish you were here.", aero = "Card wiped. Fresh as morning dew.", liminal = "Card wiped. Nothing here but carpet.", plaid = "Card wiped. Combed clean.", term = "rm -rf card/* done. Clean slate.", mmo = "You drop everything. The card is empty.", dig = "Card wiped. Mined clean.", dual = "Card wiped. New game.", vintage = "Card wiped. A fresh sheet.", funnies = "Card wiped. Fresh newsprint.", kawaii = "Card wiped. A fresh start ♡")
+        val WIPED get() = r("Card wiped. Clean slate.", "This place became its tomb. The card is cleansed.", "Hello, goodbye. Card wiped.", "Card wiped. A clean page.", "Card wiped. Clean as fresh snow.", glam = "Card wiped. As it was.", cosmic = "Card wiped. Wish you were here.", aero = "Card wiped. Fresh as morning dew.", liminal = "Card wiped. Nothing here but carpet.", plaid = "Card wiped. Combed clean.", term = "rm -rf card/* done. Clean slate.", mmo = "You drop everything. The card is empty.", dig = "Card wiped. Mined clean.", dual = "Card wiped. New game.", vintage = "Card wiped. A fresh sheet.", funnies = "Card wiped. Fresh newsprint.", kawaii = "Card wiped. A fresh start ♡", other = "Card wiped. The page is blank again.", lab = "Card wiped. Like it never happened. Officially.", drop = "Card wiped. Sold out.", poly = "Card wiped. All save data erased.", meta = "Card wiped. The themes remain.")
         const val WIPED_SUB = "Set it up again with a new password whenever you like."
 
         // notes
-        val EMPTY_TITLE get() = r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet", cosmic = "Is there anybody out there?", aero = "A fresh start", liminal = "Nothing here. Just rooms.", plaid = "Nothing here yet", term = "ls: no notes yet", mmo = "Your pack is empty", dig = "No notes. Just rock.", dual = "No save data", vintage = "Not a word yet", funnies = "Today's edition is blank", kawaii = "Nothing here yet ♡")
+        val EMPTY_TITLE get() = r("No notes yet", "Silence.", "Blank side.", "A blank page", "Nothing under the tree yet", glam = "Nothing here yet", cosmic = "Is there anybody out there?", aero = "A fresh start", liminal = "Nothing here. Just rooms.", plaid = "Nothing here yet", term = "ls: no notes yet", mmo = "Your pack is empty", dig = "No notes. Just rock.", dual = "No save data", vintage = "Not a word yet", funnies = "Today's edition is blank", kawaii = "Nothing here yet ♡", other = "An empty storybook", lab = "No test results", drop = "Nothing in stock", poly = "No save data", meta = "No notes. Plenty of themes, though.")
         val EMPTY_SUB get() = r("Tap + and write the first one.", "Tap + to begin.", "Tap + to lay down the first track.", "Tap + to write the first line.", "Tap + to wrap up the first one.", glam = "Kiss all the time. Write, occasionally. Tap + to start.", cosmic = "Tap + to write the first one.", aero = "Tap + to write your first note.", liminal = "Tap + to leave a note on the wall.", plaid = "Tap + to get this ship on the road.", term = "Tap + to touch the first one.", mmo = "Tap + to craft your first note.", dig = "Tap + to start digging.", dual = "Tap + to start a new note.", vintage = "Tap + to type the first page.", funnies = "Tap + to write the first panel.", kawaii = "Tap + to write something cute.")
         val BURNED get() = r("Poof. That note's gone. Save to clear it from the card.", "It has burned. Save to finish the rite.",
-            "Gone, like yesterday. Save to clear it from the card.", festive = "Up the chimney. Save to clear it from the card.", glam = "Gone, like daydreaming. Save to clear it from the card.", cosmic = "Gone to the dark side. Save to clear it from the card.", aero = "Popped like a bubble. Save to clear it from the card.", liminal = "It noclipped away. Save to clear it from the card.", plaid = "It went plaid. Save to clear it from the card.", term = "shred -u done. Save to clear it from the card.", mmo = "The note crumbles to dust. Save to clear it from the card.", dig = "Blown up. Save to clear it from the card.", dual = "Erased. Save to clear it from the card.", vintage = "Burned, as instructed. Save to clear it from the card.", funnies = "POOF! Save to clear it from the card.", kawaii = "Poof~ Save to clear it from the card.")
+            "Gone, like yesterday. Save to clear it from the card.", festive = "Up the chimney. Save to clear it from the card.", glam = "Gone, like daydreaming. Save to clear it from the card.", cosmic = "Gone to the dark side. Save to clear it from the card.", aero = "Popped like a bubble. Save to clear it from the card.", liminal = "It noclipped away. Save to clear it from the card.", plaid = "It went plaid. Save to clear it from the card.", term = "shred -u done. Save to clear it from the card.", mmo = "The note crumbles to dust. Save to clear it from the card.", dig = "Blown up. Save to clear it from the card.", dual = "Erased. Save to clear it from the card.", vintage = "Burned, as instructed. Save to clear it from the card.", funnies = "POOF! Save to clear it from the card.", kawaii = "Poof~ Save to clear it from the card.", other = "It vanished between the pages. Save to clear it from the card.")
         const val DELETED = "Note deleted."
         const val REPEATS_RESET = "Fresh start: your repeating checklists reset. Save to keep it."
         const val COPIED = "Copied. It clears itself in a minute."
         const val PASSWORD_SET = "New password ready. Save to put it on the card."
-        val PINNED get() = r("Pinned", "Anointed", "Forever", "Bookmarked", "On top of the tree", glam = "Adore You", cosmic = "Shine On", aero = "Favourites", liminal = "Marked on the wall", plaid = "Fresh air", term = "pinned/", mmo = "Favourites", dig = "Marked with a flare", dual = "★ Favourites", vintage = "Stamped", funnies = "Front page", kawaii = "Favourites ♡")
+        val PINNED get() = r("Pinned", "Anointed", "Forever", "Bookmarked", "On top of the tree", glam = "Adore You", cosmic = "Shine On", aero = "Favourites", liminal = "Marked on the wall", plaid = "Fresh air", term = "pinned/", mmo = "Favourites", dig = "Marked with a flare", dual = "★ Favourites", vintage = "Stamped", funnies = "Front page", kawaii = "Favourites ♡", other = "Bookmarked", lab = "Priority subjects", drop = "Exclusives", poly = "Starred", meta = "Pinned (in every theme)")
         /** The capacity line under the meter: percent, then words left. */
         val ROOM get() = r("%d%% full · about %d words left")
         /** The same, once the card is 80% full or more. */
@@ -424,11 +455,11 @@ object Personality {
         // search
         val SEARCH_HINT get() = r("Search titles, text and #tags", "Seek among the notes", "Search here, there and everywhere", glam = "Are you looking yet?", cosmic = "Search any note you like", aero = "Search everything", liminal = "Search the rooms", plaid = "Comb the desert", term = "grep -ri …", mmo = "Search your bank", dig = "Scan for minerals", dual = "Search", vintage = "Search the files", funnies = "Search the paper", kawaii = "Search ♡")
         val SEARCH_START get() = r("Search every note on this card", "Seek, and the card will answer", "Look here, there and everywhere on this card", glam = "Find any note on this card", aero = "Find anything on this card, instantly", plaid = "Comb every note on this card")
-        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.", cosmic = "Is there anybody out there? No “%s”.", aero = "No “%s” here. Just bubbles.", liminal = "No “%s”. Just more rooms.", plaid = "We combed the desert. No “%s”.", term = "grep: no match for “%s”", mmo = "You don't have any “%s” in your bank.", dig = "Scanner found no “%s”.", dual = "No “%s” found.", vintage = "No “%s” in the files.", funnies = "No “%s” in today's paper.", kawaii = "No “%s”… gomen!")
+        val SEARCH_NONE get() = r("Nothing matches “%s”", "No token answers to “%s”.", "No “%s” down here. Just a yellow submarine.", festive = "No “%s” under the tree.", glam = "No “%s” on this dance floor. Just watermelon sugar.", cosmic = "Is there anybody out there? No “%s”.", aero = "No “%s” here. Just bubbles.", liminal = "No “%s”. Just more rooms.", plaid = "We combed the desert. No “%s”.", term = "grep: no match for “%s”", mmo = "You don't have any “%s” in your bank.", dig = "Scanner found no “%s”.", dual = "No “%s” found.", vintage = "No “%s” in the files.", funnies = "No “%s” in today's paper.", kawaii = "No “%s”… gomen!", other = "No “%s” on this side. Try the other one.", lab = "No “%s” found. The facility is disappointed.", drop = "“%s”? Sold out.", poly = "No “%s”. Try the other cartridge.", meta = "No “%s”. Try searching in another theme.")
 
         // settings
         val HELP get() = r("Help", "Guidance", "Help!")
-        val REPLAY_TOUR get() = r("Replay tutorial", pop = "Replay the magical mystery tour", glam = "Back on tour: replay the tutorial", cosmic = "Welcome to the machine: replay the tutorial", aero = "Take the tour again", liminal = "Walk the tour again", plaid = "Replay the tutorial (now on instant cassette)", term = "man notecard", mmo = "Replay the tutorial quest", dig = "Replay basic training", dual = "How to play", vintage = "Read the manual again", funnies = "Read the first strip again", kawaii = "Take the tour again ♡")
+        val REPLAY_TOUR get() = r("Replay tutorial", pop = "Replay the magical mystery tour", glam = "Back on tour: replay the tutorial", cosmic = "Welcome to the machine: replay the tutorial", aero = "Take the tour again", liminal = "Walk the tour again", plaid = "Replay the tutorial (now on instant cassette)", term = "man notecard", mmo = "Replay the tutorial quest", dig = "Replay basic training", dual = "How to play", vintage = "Read the manual again", funnies = "Read the first strip again", kawaii = "Take the tour again ♡", meta = "Replay the tutorial (theme sold separately)")
 
         // the cat
         val PET_HINT get() = r("The cat. Touch and hold to pet.", pop = "The cat. Touch and hold. It wants to hold your hand.", glam = "The cat. Touch and hold. It adores you.")
@@ -451,7 +482,7 @@ object Personality {
         val WIDGET_BORED get() = r("Bored. Visit sometime?", "It awaits your return", "Lonely hearts club. Visit sometime?", festive = "Bored. Come visit the tree?", glam = "Are you listening yet? Visit sometime.", cosmic = "Is there anybody out there?", aero = "Bored. The fish miss you.", liminal = "Lost somewhere. Come find it?", plaid = "Out of air. Visit sometime?", term = "ssh in sometime?", mmo = "AFK. Log in sometime?", dig = "Come back down sometime?", dual = "Press START sometime?", vintage = "Write sometime?", funnies = "Read the funnies sometime?", kawaii = "Sabishii… (Lonely…)")
         const val WIDGET_BACKUP_OLD = "%s: last backup %d days ago"
         const val WIDGET_NO_BACKUP = "%s: no backup yet"
-        val ACHIEVEMENT get() = r("Achievement unlocked · %s", "A token is earned · %s", festive = "Unwrapped · %s", glam = "Unlocked ♡ %s", cosmic = "Shine on · %s", aero = "Achievement unlocked! %s", liminal = "Found · %s", plaid = "New merch · %s", term = "[ ok ] %s", mmo = "Achievement: %s", dig = "Rock and stone · %s", dual = "★ %s", vintage = "Telegram · %s", funnies = "Extra! Extra! %s", kawaii = "Yatta! %s")
+        val ACHIEVEMENT get() = r("Achievement unlocked · %s", "A token is earned · %s", festive = "Unwrapped · %s", glam = "Unlocked ♡ %s", cosmic = "Shine on · %s", aero = "Achievement unlocked! %s", liminal = "Found · %s", plaid = "New merch · %s", term = "[ ok ] %s", mmo = "Achievement: %s", dig = "Rock and stone · %s", dual = "★ %s", vintage = "Telegram · %s", funnies = "Extra! Extra! %s", kawaii = "Yatta! %s", other = "A new chapter · %s", lab = "Test complete · %s", drop = "Unlocked (limited) · %s", poly = "GET! %s", meta = "Achievement unlocked (in this theme) · %s")
 
         // Merseybeat's street sign on the home screen (a white sign with a red district code)
         const val STREET = "PENNY LANE"
@@ -489,6 +520,41 @@ object Personality {
         const val TIME_DONE = "Time's up. Nicely done."
         const val TIME_STOP = "Stop the clock"
         const val FLOYD_LORE = "Liner notes"
+
+        // Other Side
+        const val PILL_DESC = "A bottle of pills. Take one to see the other side for a while."
+        const val PILL_HINT = "Take one to see the other side."
+        const val PILL_ACTIVE = "You're seeing the other side. It wears off soon."
+        const val PILL_TAKEN = "Everything looks… different."
+        // Test Chamber
+        const val PORTAL_DESC = "Two portals with a ball falling through them forever. Tap to swap them."
+        const val TEST = "Testing"
+        const val TEST_SUB = "Drag the box onto the button to open the door."
+        const val TEST_DESC = "A test room. Drag the box onto the button."
+        // Limited Drop
+        const val DROP_DESC = "Today's shirt on a hanger. Tap to add it to the cart."
+        const val DROP_ENDS = "DROP ENDS IN"
+        const val ADDED_TO_CART = "ADDED TO CART"
+        const val DESIGN_LAB = "Design lab"
+        const val DESIGN_SUB = "Make your own shirt. It isn't for sale. It's very exclusive."
+        const val DROP_IT = "Drop it"
+        const val SOLD_OUT = "SOLD OUT in 0.2 seconds. Incredible."
+        // 64-Bit
+        const val POLY_DESC = "A low-poly cat head spinning in 3D. Drag to turn it."
+        const val BLOW = "Blow on the cartridge"
+        const val BLOW_FIXED = "Fwoo. It works now."
+        const val BLOW_FINE = "Fwoo. It was already working, but it can't hurt."
+        // Yet Another Theme
+        const val META = "Settings for this theme"
+        const val META_SUB = "This app has %d themes. These are the settings for one of them."
+        const val META_ROULETTE = "Switch to a random theme"
+        const val META_FOOT = "None of these settings do anything. Except the button. The button is real."
+        const val SLOTS_DESC = "A slot machine of themes. Tap to spin. Three of a kind switches to that theme."
+        const val SLOTS_TITLE = "THEME-O-MATIC"
+        const val SLOTS_TAP = "TAP TO SPIN"
+        const val SLOTS_SPINNING = "SPINNING…"
+        const val SLOTS_LOSE = "No match. You win: this theme, still."
+        const val SLOTS_WIN = "Jackpot! Welcome to %s."
 
         // Vintage
         const val TYPEWRITER_DESC = "A typewriter, typing. Tap for a carriage return."
@@ -595,10 +661,10 @@ object Personality {
     // Furtiger Aero (aero), Backrooms (liminal) and Ludicrous Speed (plaid).
     // Those show instead of the title in that theme.
     val ACHIEVEMENTS = listOf(
-        Ach("hello", "Hello, cat", "Tap your first card.", pop = "From Me to You", ritual = "The Summoning", festive = "Jingle Bells", glam = "Sign of the Times", cosmic = "Astronomy Domine", aero = "Hello, World", liminal = "Level 0", plaid = "Prepare Ship", term = "whoami", mmo = "Welcome to the Realm", dig = "Drop Pod Landing", dual = "Press Start", vintage = "How Do You Do", funnies = "Page One", kawaii = "Hajimemashite"),
-        Ach("first_save", "Into the card", "Save to a card for the first time.", pop = "Love Me Do", ritual = "The Offering", festive = "The first gift", glam = "Golden", cosmic = "Breathe", aero = "Fresh Start", liminal = "Wallpaper", plaid = "Light Speed", term = "git init", mmo = "Notecrafting 1", dig = "First Deposit", dual = "Save File", vintage = "First Draft", funnies = "Hot Off the Press", kawaii = "Otsukare!"),
-        Ach("saves_10", "Regular", "Save 10 times.", pop = "Paperback Writer", ritual = "Higher", festive = "Ten lords a-leaping", glam = "Ready, Steady, Go!", cosmic = "Money", aero = "Clear Skies", liminal = "Mono-Yellow", plaid = "Ridiculous Speed", term = "Commit Streak", mmo = "The Grind", dig = "Full Haul", dual = "Save Point", vintage = "Correspondent", funnies = "Running Gag", kawaii = "Ganbatte!"),
-        Ach("saves_100", "Devoted", "Save 100 times.", pop = "The Long and Winding Road", ritual = "Ascensionism", festive = "Santa's workshop", glam = "Love On Tour", cosmic = "Echoes", aero = "Cloud Nine", liminal = "Endless Rooms", plaid = "Instant Cassette", term = "Ten Thousand Lines", mmo = "No-Lifer", dig = "Veteran Miner", dual = "100%", vintage = "Man of Letters", funnies = "Syndicated", kawaii = "Sugoi!"),
+        Ach("hello", "Hello, cat", "Tap your first card.", pop = "From Me to You", ritual = "The Summoning", festive = "Jingle Bells", glam = "Sign of the Times", cosmic = "Astronomy Domine", aero = "Hello, World", liminal = "Level 0", plaid = "Prepare Ship", term = "whoami", mmo = "Welcome to the Realm", dig = "Drop Pod Landing", dual = "Press Start", vintage = "How Do You Do", funnies = "Page One", kawaii = "Hajimemashite", other = "Once Upon a Time", lab = "Test Subject", drop = "Copped", poly = "Press Start", meta = "Theme 1 of Many"),
+        Ach("first_save", "Into the card", "Save to a card for the first time.", pop = "Love Me Do", ritual = "The Offering", festive = "The first gift", glam = "Golden", cosmic = "Breathe", aero = "Fresh Start", liminal = "Wallpaper", plaid = "Light Speed", term = "git init", mmo = "Notecrafting 1", dig = "First Deposit", dual = "Save File", vintage = "First Draft", funnies = "Hot Off the Press", kawaii = "Otsukare!", other = "First Page", lab = "Results Recorded", drop = "First Drop", poly = "Save File", meta = "Theme-Agnostic"),
+        Ach("saves_10", "Regular", "Save 10 times.", pop = "Paperback Writer", ritual = "Higher", festive = "Ten lords a-leaping", glam = "Ready, Steady, Go!", cosmic = "Money", aero = "Clear Skies", liminal = "Mono-Yellow", plaid = "Ridiculous Speed", term = "Commit Streak", mmo = "The Grind", dig = "Full Haul", dual = "Save Point", vintage = "Correspondent", funnies = "Running Gag", kawaii = "Ganbatte!", lab = "Above Average", drop = "Restock", poly = "Speedrun", meta = "Re-Themed"),
+        Ach("saves_100", "Devoted", "Save 100 times.", pop = "The Long and Winding Road", ritual = "Ascensionism", festive = "Santa's workshop", glam = "Love On Tour", cosmic = "Echoes", aero = "Cloud Nine", liminal = "Endless Rooms", plaid = "Instant Cassette", term = "Ten Thousand Lines", mmo = "No-Lifer", dig = "Veteran Miner", dual = "100%", vintage = "Man of Letters", funnies = "Syndicated", kawaii = "Sugoi!", drop = "Hypebeast", poly = "Hundred Percent"),
         Ach("night_owl", "Night owl", "Save between midnight and 5 a.m.", pop = "Blackbird", ritual = "The Night Does Not Belong to God", festive = "Silent night", glam = "Late Night Talking", cosmic = "Interstellar Overdrive", aero = "Screensaver", liminal = "Lights Always On", plaid = "Asleep at the Wheel", term = "Night Build", mmo = "Night Grind", dig = "Night Shift", dual = "Under the Covers", vintage = "Midnight Oil", funnies = "Late Edition", kawaii = "Oyasumi"),
         Ach("early_bird", "Early bird", "Save between 5 and 7 a.m.", pop = "Here Comes the Sun", ritual = "Emergence", festive = "Christmas morning", glam = "Daylight", cosmic = "Coming Back to Life", aero = "Morning Dew", liminal = "No Windows", plaid = "Fresh Air at Dawn", term = "Cron Job", mmo = "First Light", dig = "Early Drop", dual = "Morning Session", vintage = "Milk Delivery", funnies = "Morning Edition", kawaii = "Ohayou"),
         Ach("streak_7", "Creature of habit", "Use NoteCard 7 days in a row.", pop = "Eight Days a Week", ritual = "Chokehold", festive = "Seven swans a-swimming", glam = "Satellite", cosmic = "One of These Days", aero = "Evergreen", liminal = "Lost Track of Time", plaid = "Long Road Trip", term = "Uptime: 7 Days", mmo = "Daily Login", dig = "Weekly Core", dual = "Daily Play", vintage = "Week in Review", funnies = "Daily Strip", kawaii = "Mainichi"),
@@ -606,12 +672,12 @@ object Personality {
         Ach("pet_25", "Cat person", "Pet the cat 25 times.", pop = "All You Need Is Love", ritual = "Caramel", festive = "Lap cat by the fire", glam = "Love of My Life", cosmic = "Wish You Were Here", aero = "Glossy Coat", liminal = "Not Alone", plaid = "Best Friend", term = "Daemon Whisperer", mmo = "Pet Hunter", dig = "Best Buddy", dual = "Best Pals", vintage = "Old Friends", funnies = "Best Bud", kawaii = "Daisuki"),
         Ach("named", "It has a name", "Give a card a name.", pop = "Something", ritual = "Past Self", festive = "A name tag on the gift", glam = "Matilda", cosmic = "Arnold Layne", aero = "Sticky Note", liminal = "Name on the Wall", plaid = "Name Your Ship", term = "hostname", mmo = "Display Name", dig = "Callsign", dual = "Player Name", vintage = "Calling Card", funnies = "Byline", kawaii = "Namae"),
         Ach("backup", "Nine lives", "Back up a card to another card.", pop = "Two of Us", ritual = "Granite", festive = "One for the stocking", glam = "Coming Up Roses", cosmic = "Us and Them", aero = "Mirror Image", liminal = "Same Room Twice", plaid = "Father's Brother's Nephew", term = "rsync", mmo = "Banked", dig = "Leave No Note Behind", dual = "Second Cartridge", vintage = "Carbon Copy", funnies = "Reprint", kawaii = "Tomodachi"),
-        Ach("wiped", "Clean slate", "Wipe a card.", pop = "Hello, Goodbye", ritual = "This Place Will Become Your Tomb", festive = "Fresh snow", glam = "As It Was", cosmic = "Eclipse", aero = "Spring Clean", liminal = "Empty Room", plaid = "Combed Clean", term = "rm -rf", mmo = "Dropped Everything", dig = "Scorched Earth", dual = "New Game", vintage = "Fresh Sheet", funnies = "Blank Panel", kawaii = "Kirei"),
+        Ach("wiped", "Clean slate", "Wipe a card.", pop = "Hello, Goodbye", ritual = "This Place Will Become Your Tomb", festive = "Fresh snow", glam = "As It Was", cosmic = "Eclipse", aero = "Spring Clean", liminal = "Empty Room", plaid = "Combed Clean", term = "rm -rf", mmo = "Dropped Everything", dig = "Scorched Earth", dual = "New Game", vintage = "Fresh Sheet", funnies = "Blank Panel", kawaii = "Kirei", other = "A Blank Page", lab = "It Never Happened", drop = "Sold Out", poly = "Erase All Data", meta = "Themeless"),
         Ach("full", "Every byte counts", "Save a card that's at least 90% full.", pop = "Carry That Weight", ritual = "Vore", festive = "Stuffed like a stocking", glam = "Fine Line", cosmic = "Another Brick in the Wall", aero = "Full Tank", liminal = "No Room Left", plaid = "Out of Air", term = "Disk Full", mmo = "Inventory Full", dig = "Cargo Full", dual = "Memory Full", vintage = "Out of Paper", funnies = "No Room on the Page", kawaii = "Onaka Ippai"),
         Ach("burned", "Up in smoke", "Read a burn-after-reading note.", pop = "Yesterday", ritual = "Dark Signs", festive = "Up the chimney", glam = "Falling", cosmic = "Brain Damage", aero = "Into Thin Air", liminal = "Noclipped Away", plaid = "Beamed Away", term = "shred", mmo = "Destroyed", dig = "Detonated", dual = "Erased", vintage = "Read and Burn", funnies = "POOF!", kawaii = "Bye Bye~"),
         Ach("perfect", "Teacher's pet", "Get every flashcard right in one run.", pop = "Getting Better", ritual = "Euclid", festive = "The nice list", glam = "Paint By Numbers", cosmic = "Fearless", aero = "Crystal Clear", liminal = "Perfect Map", plaid = "The Schwartz", term = "Zero Warnings", mmo = "Flawless", dig = "Flawless Mission", dual = "Perfect Score", vintage = "Top Marks", funnies = "Gold Star", kawaii = "Hanamaru"),
-        Ach("themes", "All the eyes", "Try every theme.", pop = "Magical Mystery Tour", ritual = "Take Me Back to Eden", festive = "Deck the halls", glam = "Canyon Moon", cosmic = "Any Colour You Like", aero = "Skin Collector", liminal = "Wrong Turn", plaid = "Merchandising", term = "Dotfiles", mmo = "Collection Log", dig = "Every Biome", dual = "Collector", vintage = "Collector's Edition", funnies = "Collected Works", kawaii = "Collection"),
-        Ach("who", "Who goes there?", "Type a wrong password three times in a row.", pop = "Help!", ritual = "Are You Really Okay?", festive = "The naughty list", glam = "Are You Listening Yet?", cosmic = "Hey You", aero = "Access Denied", liminal = "Locked Door", plaid = "Wrong Combination", term = "Permission Denied", mmo = "Nothing Interesting Happens", dig = "Dense Rock", dual = "Error!", vintage = "Wrong Number", funnies = "Rats!", kawaii = "Gomen!"),
+        Ach("themes", "All the eyes", "Try every theme.", pop = "Magical Mystery Tour", ritual = "Take Me Back to Eden", festive = "Deck the halls", glam = "Canyon Moon", cosmic = "Any Colour You Like", aero = "Skin Collector", liminal = "Wrong Turn", plaid = "Merchandising", term = "Dotfiles", mmo = "Collection Log", dig = "Every Biome", dual = "Collector", vintage = "Collector's Edition", funnies = "Collected Works", kawaii = "Collection", other = "Many Sides", lab = "Variable Testing", drop = "Collector", poly = "Cartridge Collection", meta = "Theme Park"),
+        Ach("who", "Who goes there?", "Type a wrong password three times in a row.", pop = "Help!", ritual = "Are You Really Okay?", festive = "The naughty list", glam = "Are You Listening Yet?", cosmic = "Hey You", aero = "Access Denied", liminal = "Locked Door", plaid = "Wrong Combination", term = "Permission Denied", mmo = "Nothing Interesting Happens", dig = "Dense Rock", dual = "Error!", vintage = "Wrong Number", funnies = "Rats!", kawaii = "Gomen!", other = "It Giggled", lab = "This Has Been Noted", drop = "Restock in 24 Hours", poly = "Blow On It First", meta = "Wrong Theme"),
         Ach("devotee", "Devotee", "Save while the Worship theme is on."),
         Ach("pressed", "Smashing!", "Save while the Merseybeat theme is on."),
         Ach("ink", "Ink on paper", "Save while the Paper theme is on."),
@@ -713,6 +779,27 @@ object Personality {
         Ach("squish50", "Mochi's Best Friend", "Squish Mochi 50 times."),
         Ach("omikuji", "Omikuji", "Draw a fortune slip."),
         Ach("daikichi", "Great Blessing", "Draw the luckiest fortune."),
-        Ach("kyo", "Tied to the Tree", "Leave bad luck tied to the tree.")
+        Ach("kyo", "Tied to the Tree", "Leave bad luck tied to the tree."),
+        // Other Side's own
+        Ach("other_save", "Bedtime Story", "Save while the Other Side theme is on."),
+        Ach("pill", "The Other Side", "Take a pill and see the other side."),
+        // Test Chamber's own
+        Ach("lab_save", "Data Collected", "Save while the Test Chamber theme is on."),
+        Ach("portal", "Swapped", "Swap the portals."),
+        Ach("test_passed", "Test Passed", "Get the box onto the button."),
+        Ach("chamber10", "Ten Chambers", "Pass ten tests."),
+        // Limited Drop's own
+        Ach("drop_save", "Fresh Drop", "Save while the Limited Drop theme is on."),
+        Ach("cop", "Copped", "Add today's shirt to the cart."),
+        Ach("designer", "Sold Out in Seconds", "Design a shirt and drop it."),
+        // 64-Bit's own
+        Ach("poly_save", "Save Block", "Save while the 64-Bit theme is on."),
+        Ach("poly_spin", "Full Rotation", "Spin the 3D cat all the way round."),
+        Ach("blow", "Blow On It", "Fix a glitch by blowing on the cartridge."),
+        // Yet Another Theme's own
+        Ach("meta_save", "Still a Theme", "Save while Yet Another Theme is on."),
+        Ach("jackpot", "Jackpot", "Win a theme on the slot machine."),
+        Ach("roulette", "Theme Roulette", "Switch to a random theme."),
+        Ach("over_themed", "Over-Themed", "Turn on every setting for this theme.")
     )
 }

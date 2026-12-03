@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Twenty-one themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Twenty-six themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **104 achievements**, with themed names in several themes.
+- **120 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -114,6 +114,11 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Vintage** | Sepia and typewriters: aged paper with film grain and the odd scratch, typewriter type, a typewriter on the home screen that types to you (tap for a carriage return), postage-stamp pins, a ruler for the meter, and a **telegraph** that decodes your Morse code as you tap. |
 | **Sunday Funnies** | The newspaper comics page: halftone newsprint, panels with thick ink borders, hand-lettered capitals, and a daily three-panel strip on the home screen starring our own black cat (tap for the next). Comic-burst pins and a row of inked panels for the meter. |
 | **Kawaii** | Pastels and cherry blossom, with an original mascot: **Mochi**, a round cat-eared rice cake who squishes when you tap it and says something nice in Japanese (with a translation). A daily **fortune slip** to draw, onigiri pins and a bento-box meter. |
+| **Other Side** | A dark storybook with a creepy streak: faded damask, a moonlit storybook window with the cat at the bottom, capsule pins and a blister-pack meter. Take a pill and for thirty seconds everything shows its other side: red skies, a bare tree, eyes in the dark. |
+| **Test Chamber** | A spotless white test facility run by a polite, passive-aggressive computer: panel walls, two portals with a ball falling through them forever (tap to swap), an indicator-light meter, and **testing**: drag the box onto the button to open the door. |
+| **Limited Drop** | A loud merch shop: a sticker-bombed background, today's shirt on a hanger with a countdown until it's gone forever (midnight), a stock meter that empties as the card fills, and a **design lab** to make your own shirt. |
+| **64-Bit** | The first 3D era: a low-poly cat head spinning in real 3D over a foggy checkerboard (drag to turn it), scanlines, a 123-page save meter, faceted star pins, and a cartridge to blow on when it glitches. |
+| **Yet Another Theme** | The theme about there being too many themes: a quilt of every theme's colours, a logo borrowed from a random theme, a **theme slot machine** (three of a kind switches you to that theme), and settings for this theme's settings, which do nothing, on purpose. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -245,6 +250,7 @@ app/src/main/java/dev/ethan/notecard/
   Vintage.kt        the Vintage theme: film grain, the typewriter, the ruler and the telegraph
   Funnies.kt        the Sunday Funnies theme: inked panels, newsprint and the comic strips
   Kawaii.kt         the Kawaii theme: cherry blossom, Mochi the mascot, the bento meter and fortune slips
+  OtherSide.kt, TestChamber.kt, Drop.kt, Bit64.kt, Meta.kt   five more themes (see the table above)
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme

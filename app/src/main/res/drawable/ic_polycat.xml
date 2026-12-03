@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original mark: a low-poly cat head -->
+  <path android:fillColor="#FF2A2A35" android:pathData="M16 6L7 15L16 18Z"/>
+  <path android:fillColor="#FF3A3A4A" android:pathData="M16 6L25 15L16 18Z"/>
+  <path android:fillColor="#FF1C1C26" android:pathData="M7 15L16 26L16 18Z"/>
+  <path android:fillColor="#FF262633" android:pathData="M25 15L16 26L16 18Z"/>
+  <path android:fillColor="#FFFF7FA3" android:pathData="M7 15L6.5 4.5L12.5 10Z"/>
+  <path android:fillColor="#FFE06A8E" android:pathData="M25 15L25.5 4.5L19.5 10Z"/>
+  <path android:fillColor="#FF3CD06A" android:pathData="M10.5 15H13.5V17H10.5Z M18.5 15H21.5V17H18.5Z"/>
+</vector>
