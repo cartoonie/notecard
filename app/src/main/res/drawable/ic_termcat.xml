@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original mark: a terminal window with a cat at the prompt -->
+  <path android:fillColor="#FF1E1E2E" android:pathData="M3 6.5Q3 4 5.5 4H26.5Q29 4 29 6.5V25.5Q29 28 26.5 28H5.5Q3 28 3 25.5Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FFCBA6F7" android:strokeWidth="1.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3.7 6.5Q3.7 4.7 5.5 4.7H26.5Q28.3 4.7 28.3 6.5V25.5Q28.3 27.3 26.5 27.3H5.5Q3.7 27.3 3.7 25.5Z"/>
+  <path android:fillColor="#FFF38BA8" android:pathData="M6 7.8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z"/>
+  <path android:fillColor="#FFF9E2AF" android:pathData="M9 7.8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z"/>
+  <path android:fillColor="#FFA6E3A1" android:pathData="M12 7.8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FFA6E3A1" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M7 14L10.5 17L7 20"/>
+  <path android:fillColor="#FFFAB387" android:pathData="M14 21L14.5 14.5L17 16.8H20L22.5 14.5L23 21Q23 23.2 18.5 23.2Q14 23.2 14 21Z"/>
+  <path android:fillColor="#FF1E1E2E" android:pathData="M15.9 18.6a0.9 0.6 0 1 0 1.8 0a0.9 0.6 0 1 0 -1.8 0Z M19.3 18.6a0.9 0.6 0 1 0 1.8 0a0.9 0.6 0 1 0 -1.8 0Z"/>
+</vector>

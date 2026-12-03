@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Fourteen themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Eighteen themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **69 achievements**, with themed names in several themes.
+- **91 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -107,6 +107,10 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Furtiger Aero** | A full glass-and-gloss rework of the interface in the spirit of mid-2000s design: a sky behind every screen (clouds, ribbons of light, rising bubbles and a green hill), frosted-glass panels, glossy capsule buttons that glow from below, a glass tab bar, the cat in a soap bubble with orb eyes reflected in a glossy floor, a liquid storage tube, droplet pins, and an **aquarium** with fish you can feed, bubbles to pop, lights to switch off and a desktop-gadget clock. |
 | **Backrooms** | Endless yellow office rooms: mono-yellow wallpaper behind everything with damp stains and lights that flicker, a buzzing fluorescent fixture under every title (tap it), the cat waiting at the dark end of a hallway that never stops, exit-sign pins and a fluorescent-tube meter. Tap the hallway enough and you **noclip** into first-person rooms you can walk through, with a map that fills in, looking for the exit to the next level. |
 | **Ludicrous Speed** | A tribute to a certain 1987 space-movie parody: stars streaking out of the screen, a speedometer behind the cat (light, ridiculous, ludicrous: tap past ridiculous and everything goes plaid), a flying camper van, canned-air pins, an air gauge for the storage meter, and "comb the desert" search. An **air shield** keypad guards the cockpit; the combination is the one you'd put on your luggage. Inside: a throttle, a viewscreen, canned fresh air and a self-destruct button that's out of order. |
+| **Riced** | A tiling desktop someone spent a weekend on: pastel-on-dark colours, windows with gradient borders over a soft wallpaper, a status bar whose workspaces are the tabs, a fastfetch screen with an ASCII cat, an ASCII storage bar, and a **terminal** with a pretend shell (`ls`, `cat`, `grep`, `fastfetch`, `pacman -S`, `sudo`, `theme`, `catsay`…) that keeps nothing once you leave. |
+| **Old School** | An old-school fantasy MMO: stone panels with studs, yellow and orange text with hard shadows, a minimap with the cat in the middle, XP drops when you save, skills (Notecrafting, Taming, Cardcasting, Woodcutting) that level to 99 on the classic curve, a 28-slot pack for the storage meter, and a tree to chop and bank. |
+| **Deep Dig** | Space dwarves mining: a dark cave wall behind everything with glowing crystals and drifting dust, a pitch-black cave on the home screen that you light up by throwing flares, an ore-bin meter, and **mining runs** where you dig rock for ore and gems, squash bugs before they bite, and call the drop pod. Rock and stone! |
+| **Dual Screen** | A silver two-screen handheld: a pixel-art top screen (the cat on a hill, clouds, a pixel clock), a hinge, and the app as the touch screen below; pixel stars for pins, a pixel meter, and a **doodle chat** pad to draw on. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -231,6 +235,10 @@ app/src/main/java/dev/ethan/notecard/
   Aero.kt           the Furtiger Aero theme: glass drawing, the sky, bubbles, fish and the aquarium
   Backrooms.kt      the Backrooms theme: wallpaper, flickering lights, the hallway and the noclip maze
   Ludicrous.kt      the Ludicrous Speed theme: warp stars, plaid, the speedometer, the camper van and the cockpit
+  Rice.kt           the Riced theme: window frames, the status bar, fastfetch and the terminal
+  Quest.kt          the Old School theme: stone panels, XP and skills, the minimap and woodcutting
+  Dig.kt            the Deep Dig theme: the cave, flares, the ore bin and mining runs
+  Dual.kt           the Dual Screen theme: the pixel top screen, the hinge and the doodle pad
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme
@@ -256,7 +264,7 @@ Two things must never change once released: `Purr.java` and its primer (cards co
 ## Credits and notices
 
 - **Purr's primer** includes public-domain texts from Project Gutenberg (Jane Austen, Lewis Carroll, G. K. Chesterton, Sara Cone Bryant, Thornton W. Burgess and Maria Edgeworth) and an original note-shaped primer.
-- **Themed styles** (Worship, Merseybeat, Disco, Occasionally, Shine On, Ludicrous Speed) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
+- **Themed styles** (Worship, Merseybeat, Disco, Occasionally, Shine On, Ludicrous Speed, Old School, Deep Dig, Dual Screen) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
 - **MIFARE** and **NTAG** are trademarks of NXP B.V.
 
 ## License

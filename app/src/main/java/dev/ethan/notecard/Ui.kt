@@ -76,15 +76,21 @@ val LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
 val POSTER: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC)
 /** Furtiger Aero: a clean, friendly humanist sans. */
 val AERO_FACE: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> Typeface.DEFAULT_BOLD; C.plaid -> POSTER; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> MEDIUM; C.plaid -> POP_TAG; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> Typeface.DEFAULT_BOLD; C.plaid -> POSTER; C.mmo -> Typeface.DEFAULT_BOLD; C.dig -> POP_BOLD; C.dual -> MONO_BOLD; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> MEDIUM; C.plaid -> POP_TAG; C.term || C.dual -> Typeface.MONOSPACE; C.mmo -> MEDIUM; C.dig -> POP_TAG; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
-val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL
+val TERMINAL: Boolean get() = Personality.MONO && (C.style == C.NORMAL || C.term)
 
 /** A rounded shape in [color]. In Furtiger Aero, panel and accent colours come back as glass. */
 fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0): Drawable =
-    (if (C.aero) Aero.glass(this, color, r, strokeColor, strokeDp) else null) ?: flat(color, r, strokeColor, strokeDp)
+    when {
+        C.aero -> Aero.glass(this, color, r, strokeColor, strokeDp)
+        C.term -> Rice.frame(this, color, r)
+        C.mmo -> Quest.panel(this, color, r)
+        C.dual -> Dual.panel(this, color, r)
+        else -> null
+    } ?: flat(color, r, strokeColor, strokeDp)
 
 /** Always a plain flat shape, whatever the theme. */
 fun Context.flat(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0) = GradientDrawable().apply {
@@ -186,14 +192,16 @@ fun Context.tv(
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
     typeface = if (C.cosmic || C.aero) MEDIUM else HEAD
     letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; C.paper -> 0.12f; C.glam -> 0.16f; C.cosmic -> 0.26f; Personality.MONO -> 0.04f; else -> 0.08f }
+    if (C.mmo) { setTextColor(Color.parseColor("#ffff00")); setShadowLayer(0.5f, dpf(1f), dpf(1f), Color.BLACK) }
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
 fun Context.screenTitle(t: String) = tv(if (TERMINAL) Personality.TITLE_PREFIX + t else t, if (TERMINAL) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
     typeface = HEAD
     letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; C.glam -> 0f; C.cosmic -> 0.08f; C.aero -> 0f; TERMINAL -> -0.02f; else -> -0.01f }
-    // Aero: titles glow softly against the sky
+    // Aero: titles glow softly against the sky. Old School: hard black drop shadows.
     if (C.aero) setShadowLayer(dpf(6f), 0f, dpf(1f), C.alpha(Color.WHITE, 0.95f))
+    if (C.mmo) { setShadowLayer(0.5f, dpf(1.5f), dpf(1.5f), Color.BLACK); setTextColor(Color.parseColor("#ff981f")) }
 }
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)

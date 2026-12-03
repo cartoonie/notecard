@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="22.0" android:translateY="22.0" android:scaleX="2.0000" android:scaleY="2.0000">
+  <!-- An original mark: a cat in a mining helmet, lamp on -->
+  <path android:fillColor="#FF1A1512" android:pathData="M6 16L7 7L12 11Q16 9.5 20 11L25 7L26 16Q27.5 19.5 26 23Q23.5 28.5 16 28.5Q8.5 28.5 6 23Q4.5 19.5 6 16Z"/>
+  <path android:fillColor="#FFFFB000" android:pathData="M6.5 13Q7 6.5 16 6Q25 6.5 25.5 13Z"/>
+  <path android:fillColor="#FFCC8A00" android:pathData="M5.5 12.6H26.5V14.2H5.5Z"/>
+  <path android:fillColor="#FFFFF2C0" android:pathData="M13.8 9.2a2.2 1.8 0 1 0 4.4 0a2.2 1.8 0 1 0 -4.4 0Z"/>
+  <path android:fillColor="#FF64E3FF" android:pathData="M9.600000000000001 19.2a2.2 1.5 0 1 0 4.4 0a2.2 1.5 0 1 0 -4.4 0Z M18.0 19.2a2.2 1.5 0 1 0 4.4 0a2.2 1.5 0 1 0 -4.4 0Z"/>
+  <path android:fillColor="#FF1A1512" android:pathData="M11.5 17.9H12.1V20.5H11.5Z M19.9 17.9H20.5V20.5H19.9Z"/>
+  </group>
+</vector>
