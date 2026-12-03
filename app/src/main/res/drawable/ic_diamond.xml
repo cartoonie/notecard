@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <!-- A crazy diamond -->
+  <path android:fillColor="#6CC0EF" android:pathData="M4.5 9.2L8.4 4.5H15.6L19.5 9.2L12 20.2Z"/>
+  <path android:fillColor="#D8F3FF" android:pathData="M4.5 9.2L8.4 4.5H15.6L19.5 9.2Z"/>
+  <path android:fillColor="#F7FDFF" android:pathData="M9.8 4.5L8.4 9.2H15.6L14.2 4.5Z"/>
+  <path android:fillColor="#9ED8F7" android:pathData="M8.4 9.2L12 20.2L15.6 9.2Z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M19.6 1.4L20.1 3L21.7 3.5L20.1 4L19.6 5.6L19.1 4L17.5 3.5L19.1 3Z"/>
+</vector>

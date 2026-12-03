@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="22.0" android:translateY="22.0" android:scaleX="2.0000" android:scaleY="2.0000">
+  <!-- An original mark: a cat-eared moon, its eyes on the dark side -->
+  <path android:fillColor="#ECEBF7" android:pathData="M7 11.5L7.6 3L13 7.5Z"/>
+  <path android:fillColor="#26244A" android:strokeColor="#4A4880" android:strokeWidth="0.6" android:pathData="M25 11.5L24.4 3L19 7.5Z"/>
+  <path android:fillColor="#26244A" android:pathData="M4.5 18a11.5 11.5 0 1 0 23.0 0a11.5 11.5 0 1 0 -23.0 0Z"/>
+  <group>
+    <clip-path android:pathData="M4.5 18a11.5 11.5 0 1 0 23.0 0a11.5 11.5 0 1 0 -23.0 0Z"/>
+    <path android:fillColor="#ECEBF7" android:pathData="M4.5 18a11.5 11.5 0 1 0 23.0 0a11.5 11.5 0 1 0 -23.0 0Z"/>
+    <path android:fillColor="#C9C7DC" android:pathData="M6.6 21.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z M9.4 14a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z M6.6 26a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0Z"/>
+    <path android:fillColor="#26244A" android:pathData="M9.400000000000002 16.8a11.2 11.2 0 1 0 22.4 0a11.2 11.2 0 1 0 -22.4 0Z"/>
+  </group>
+  <path android:fillColor="#00000000" android:strokeColor="#4A4880" android:strokeWidth="0.8" android:pathData="M4.5 18a11.5 11.5 0 1 0 23.0 0a11.5 11.5 0 1 0 -23.0 0Z"/>
+  <path android:fillColor="#7EE0FF" android:pathData="M16.5 17.5a2.1 1.25 0 1 0 4.2 0a2.1 1.25 0 1 0 -4.2 0Z"/>
+  <path android:fillColor="#FF7AB6" android:pathData="M22.099999999999998 17.5a2.1 1.25 0 1 0 4.2 0a2.1 1.25 0 1 0 -4.2 0Z"/>
+  <path android:fillColor="#07070F" android:pathData="M18.35 16.4h0.5v2.2h-0.5Z M23.95 16.4h0.5v2.2h-0.5Z"/>
+  <path android:fillColor="#9D8CFF" android:pathData="M27.5 3.2L28.2 5.3L30.3 6L28.2 6.7L27.5 8.8L26.8 6.7L24.7 6L26.8 5.3Z"/>
+  </group>
+</vector>

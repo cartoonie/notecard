@@ -55,14 +55,16 @@ class Ach(
     private val pop: String? = null,
     private val ritual: String? = null,
     private val festive: String? = null,
-    private val glam: String? = null
+    private val glam: String? = null,
+    private val cosmic: String? = null
 ) {
-    /** The title to show: Merseybeat, Worship, Christmas and Disco, Occasionally swap in their own when there is one. */
+    /** The title to show: Merseybeat, Worship, Christmas, Disco, Occasionally and Shine On swap in their own when there is one. */
     val shown: String get() = when {
         C.pop && pop != null -> pop
         C.ritual && ritual != null -> ritual
         C.festive && festive != null -> festive
         C.glam && glam != null -> glam
+        C.cosmic && cosmic != null -> cosmic
         else -> title
     }
 }

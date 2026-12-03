@@ -17,13 +17,16 @@ object C {
      *  POP: condensed 60s type, a cat-eared record as the logo, a spinning record and its own words.
      *  PAPER: an e-ink screen. Serif type, grain, a slight blur, dithered eyes, page-turn flashes.
      *  FESTIVE: Christmas. Snow, a string of lights, a cat in a Santa hat and a bauble logo.
-     *  GLAM: 70s glam pop. Script titles, a disco ball, a cat in a feather boa, a watermelon logo. */
+     *  GLAM: 70s glam pop. Script titles, a disco ball, a cat in a feather boa, a watermelon logo.
+     *  COSMIC: 70s space rock. Thin wide type, stars, a moon, a flying pig, eyes that drift through
+     *  every colour, a wall of bricks for the meter and a secret screen on the dark side. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
     const val PAPER = 3
     const val FESTIVE = 4
     const val GLAM = 5
+    const val COSMIC = 6
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -36,6 +39,8 @@ object C {
     var festive = false
     /** The current theme is Disco, Occasionally (glam). */
     var glam = false
+    /** The current theme is Shine On (cosmic). */
+    var cosmic = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -70,6 +75,7 @@ object C {
         paper = t.style == PAPER
         festive = t.style == FESTIVE
         glam = t.style == GLAM
+        cosmic = t.style == COSMIC
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")

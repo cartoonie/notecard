@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Ten themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Eleven themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **43 achievements**, with themed names in several themes.
+- **49 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -103,6 +103,7 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Paper** | An e-ink screen: grey paper, serif ink, grain and a slight blur, dithered eyes and an e-reader page-turn flash. |
 | **Christmas** | Snow drifting behind the app, twinkling lights, a cat in a Santa hat and a countdown in sleeps. |
 | **Disco, Occasionally** | A light disco-pop theme: a turning disco ball, glitter, a cat with one pink eye and one blue in a feather boa, a convertible cruising past, and saves sealed with a kiss. |
+| **Shine On** | A 70s space-rock theme: deep space with drifting stars and the odd shooting star, thin wide type, cat eyes that drift through every colour, a moon behind the cat, a pig balloon floating by, diamond pins and a wall of bricks for the storage meter. The moon keeps a secret: find the **dark side** for a laser light show, a focus timer and liner notes. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -223,6 +224,7 @@ app/src/main/java/dev/ethan/notecard/
   Editor.kt         note editor, list continuation, Insert menu
   Ui.kt             shared components and theme visuals (cat eyes, sheets, buttons)
   Altar.kt          the Worship theme's altar screen
+  Cosmic.kt         the Shine On theme's stars, moon, pig, brick meter and its secret screen
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme
@@ -248,7 +250,7 @@ Two things must never change once released: `Purr.java` and its primer (cards co
 ## Credits and notices
 
 - **Purr's primer** includes public-domain texts from Project Gutenberg (Jane Austen, Lewis Carroll, G. K. Chesterton, Sara Cone Bryant, Thornton W. Burgess and Maria Edgeworth) and an original note-shaped primer.
-- **Themed styles** (Worship, Merseybeat, Disco, Occasionally) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
+- **Themed styles** (Worship, Merseybeat, Disco, Occasionally, Shine On) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
 - **MIFARE** and **NTAG** are trademarks of NXP B.V.
 
 ## License

@@ -168,6 +168,15 @@ class CatWidget : AppWidgetProvider() {
                     cv.drawCircle(rr.nextFloat() * w, rr.nextFloat() * h, (1f + rr.nextFloat() * 1.6f) * d, sp)
                 }
             }
+            if (C.cosmic) {
+                // a scatter of stars, a few in the colour the cat's eyes are right now
+                val sp = Paint(Paint.ANTI_ALIAS_FLAG)
+                val rr = java.util.Random(id.toLong() + 1973)
+                repeat(30) { k ->
+                    sp.color = C.alpha(if (k % 7 == 0) spectrumColor(k * 40f) else C.TEXT, 0.2f + rr.nextFloat() * 0.45f)
+                    cv.drawCircle(rr.nextFloat() * w, rr.nextFloat() * h, (0.5f + rr.nextFloat() * 1.1f) * d, sp)
+                }
+            }
 
             // cat eyes on the left (or on top when the widget is tall and narrow)
             val wide = w >= h * 1.4f

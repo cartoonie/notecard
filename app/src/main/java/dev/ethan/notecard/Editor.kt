@@ -280,6 +280,7 @@ internal fun MainActivity.fillLinks() {
 private fun pinLook(v: ImageView, pinned: Boolean) {
     if (C.pop && pinned) { v.setImageResource(R.drawable.ic_strawberry); v.clearColorFilter() }
     else if (C.glam && pinned) { v.setImageResource(R.drawable.ic_cherry); v.clearColorFilter() }
+    else if (C.cosmic && pinned) { v.setImageResource(R.drawable.ic_diamond); v.clearColorFilter() }
     else { v.setImageResource(R.drawable.ic_pin); v.setColorFilter(if (pinned) C.AMBER else C.SUBTEXT) }
 }
 
