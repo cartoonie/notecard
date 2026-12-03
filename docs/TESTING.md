@@ -80,3 +80,5 @@ Run through this on a real phone before tagging a release.
 50. Garden bed (Cottage Garden): plant a seed, water it (ten minutes off, once every five minutes), close the app and come back later: it has grown. Pick it when it flowers; the basket counts it.
 51. Foggy window (Rainy Day): draw in the fog; it slowly fogs back up. Drizzle to Storm change the rain here, its sound and the rain behind the app; Storm brings lightning and thunder.
 52. Snake (Arcade): tap to pause; golden fish appear now and then and vanish after five seconds (worth three).
+53. Long Beach: sand background with a warm glare, waves and gulls at the bottom (still in the editor), checkered two-tone panel edges, the sunset-beach logo, surfboard pins and the SUN meter; text readable everywhere. Home: tap the beach: the ball arcs out, the dalmatian runs for it and brings it back. The cat kickflips along the boardwalk when tapped. Sound system: tap the speakers to start; channel mutes, and holding ECHO (trails continue after letting go), SIREN and DROP; Stop and leaving the screen silence it.
+
