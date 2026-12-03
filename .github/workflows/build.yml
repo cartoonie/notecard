@@ -1,8 +1,8 @@
 name: Build
 
-# Every push and pull request: run the tests and build the APK.
-# Every push to main (for example, merging a pull request) also publishes a release with the
-# APK attached, so the Releases page (and Obtainium) always has the newest build.
+# Every push and pull request: run the tests (core, NoteCard and NoteCard Home) and build both
+# APKs. Every push to main (for example, merging a pull request) also publishes a release with both
+# APKs attached, so the Releases page (and Obtainium) always has the newest builds.
 on:
   push:
     branches: [main]
@@ -42,25 +42,34 @@ jobs:
           name: NoteCard-apk
           path: app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v5
+        with:
+          name: NoteCardHome-apk
+          path: home/build/outputs/apk/debug/home-debug.apk
+      - uses: actions/upload-artifact@v5
         if: failure()
         with:
           name: test-report
-          path: app/build/reports/tests/
+          path: '*/build/reports/tests/'
       - name: Publish release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(sed -n 's/^val baseVersion = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          HVER=$(sed -n 's/^val baseVersion = "\(.*\)".*/\1/p' home/build.gradle.kts)
           N=${{ github.run_number }}
           TAG="v$VER.$N"
           APK="NoteCard-$VER-build$N.apk"
+          HAPK="NoteCardHome-$HVER-build$N.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          cp home/build/outputs/apk/debug/home-debug.apk "$HAPK"
           {
             echo "**Install:** download \`$APK\` below and open it, or let [Obtainium](https://github.com/cartoonie/notecard#updates) update NoteCard for you. It installs over your current version."
+            echo
+            echo "**NoteCard Home** (the launcher, optional): \`$HAPK\`. In Obtainium, give each app its own APK filter (\`^NoteCard-\` and \`^NoteCardHome-\`) so they don't mix."
             echo
             echo "**Last change:** $(git log -1 --format=%s)"
             echo
             echo "Full feature list: [README](https://github.com/cartoonie/notecard#features) · history: [CHANGELOG](https://github.com/cartoonie/notecard/blob/main/CHANGELOG.md)"
           } > notes.md
-          gh release create "$TAG" "$APK" --title "NoteCard $VER (build $N)" --notes-file notes.md --generate-notes --target "$GITHUB_SHA" --latest
+          gh release create "$TAG" "$APK" "$HAPK" --title "NoteCard $VER (build $N)" --notes-file notes.md --generate-notes --target "$GITHUB_SHA" --latest
