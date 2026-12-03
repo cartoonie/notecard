@@ -74,7 +74,7 @@ class Ach(
     private val meta: String? = null
 ) {
     /** The title to show: Merseybeat, Worship, Christmas, Disco, Occasionally and Shine On swap in their own when there is one. */
-    val shown: String get() = when {
+    val shown: String get() = Looks.cur?.titles?.get(key) ?: when {
         C.pop && pop != null -> pop
         C.ritual && ritual != null -> ritual
         C.festive && festive != null -> festive

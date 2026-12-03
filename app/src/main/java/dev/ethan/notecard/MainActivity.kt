@@ -56,7 +56,7 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP, COCKPIT, TERM, SKILLS, MINE, DOODLE, TELEGRAPH, OMIKUJI, TEST, DESIGN, META, SNAKE }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP, COCKPIT, TERM, SKILLS, MINE, DOODLE, TELEGRAPH, OMIKUJI, TEST, DESIGN, META, SNAKE, LOOK }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
@@ -403,6 +403,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.DESIGN -> leaveLab()
             screen == Screen.META -> leaveMeta()
             screen == Screen.SNAKE -> leaveSnake()
+            screen == Screen.LOOK -> leaveLookPage()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -1520,6 +1521,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.DESIGN -> designScreen()
             Screen.META -> metaScreen()
             Screen.SNAKE -> snakeScreen()
+            Screen.LOOK -> lookPage()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()
