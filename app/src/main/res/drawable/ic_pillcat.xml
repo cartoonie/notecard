@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original mark: a black cat with a capsule -->
+  <path android:fillColor="#FF140F11" android:pathData="M7 28Q6 20 9.5 16.5L8.5 8L12.5 11.5Q14.5 10.8 16.5 11.5L20.5 8L19.5 16.5Q23 20 22 28Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF140F11" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M22 26Q26 25 25 20"/>
+  <path android:fillColor="#FFE8D36A" android:pathData="M11.1 15.5a1.3 0.9 0 1 0 2.6 0a1.3 0.9 0 1 0 -2.6 0Z M15.3 15.5a1.3 0.9 0 1 0 2.6 0a1.3 0.9 0 1 0 -2.6 0Z"/>
+  <path android:fillColor="#FF8E1B22" android:pathData="M23 9.2L25.6 6.6Q27 5.2 28.4 6.6Q29.8 8 28.4 9.4L25.8 12Z"/>
+  <path android:fillColor="#FFF4ECD8" android:pathData="M23 9.2L25.8 12Q24.4 13.4 23 12Q21.6 10.6 23 9.2Z"/>
+</vector>

@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original mark: a cat face on a white test-chamber panel -->
+  <path android:fillColor="#FFF6F8F9" android:pathData="M3 3H29V29H3Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FFC9D0D6" android:strokeWidth="0.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3 3H29V29H3Z M16 3V29 M3 16H29"/>
+  <path android:fillColor="#FF1C2328" android:pathData="M8.5 17L9.3 7.5L13.5 11Q16 10.2 18.5 11L22.7 7.5L23.5 17Q24 24 16 24Q8 24 8.5 17Z"/>
+  <path android:fillColor="#FF2F8CFF" android:pathData="M9.3 7.5L10.8 9.6L13.5 11L11.4 11.4Z"/>
+  <path android:fillColor="#FFFF8A1F" android:pathData="M22.7 7.5L21.2 9.6L18.5 11L20.6 11.4Z"/>
+  <path android:fillColor="#FFFF8A1F" android:pathData="M11.6 17.2a1.4 1 0 1 0 2.8 0a1.4 1 0 1 0 -2.8 0Z"/>
+  <path android:fillColor="#FF2F8CFF" android:pathData="M17.6 17.2a1.4 1 0 1 0 2.8 0a1.4 1 0 1 0 -2.8 0Z"/>
+</vector>

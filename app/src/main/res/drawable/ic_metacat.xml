@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original mark: a stack of theme cards, the top one a cat -->
+  <path android:fillColor="#FFFF3DF2" android:pathData="M5 10H23V26H5Z"/>
+  <path android:fillColor="#FF2F8CFF" android:pathData="M7 8H25V24H7Z"/>
+  <path android:fillColor="#FFFFCC00" android:pathData="M9 6H27V22H9Z"/>
+  <path android:fillColor="#FF5B34C2" android:pathData="M12 19L12.4 11.5L15.6 14Q18 13.3 20.4 14L23.6 11.5L24 19Q24 22 18 22Q12 22 12 19Z"/>
+  <path android:fillColor="#FFFFFFFF" android:pathData="M15.1 17.6a1.1 0.8 0 1 0 2.2 0a1.1 0.8 0 1 0 -2.2 0Z M18.7 17.6a1.1 0.8 0 1 0 2.2 0a1.1 0.8 0 1 0 -2.2 0Z"/>
+</vector>

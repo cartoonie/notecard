@@ -290,6 +290,11 @@ private fun pinLook(v: ImageView, pinned: Boolean) {
     else if (C.vintage && pinned) { v.setImageResource(R.drawable.ic_stamp); v.clearColorFilter() }
     else if (C.funnies && pinned) { v.setImageResource(R.drawable.ic_pow); v.clearColorFilter() }
     else if (C.kawaii && pinned) { v.setImageResource(R.drawable.ic_onigiri); v.clearColorFilter() }
+    else if (C.other && pinned) { v.setImageResource(R.drawable.ic_pill); v.clearColorFilter() }
+    else if (C.lab && pinned) { v.setImageResource(R.drawable.ic_testbox); v.clearColorFilter() }
+    else if (C.drop && pinned) { v.setImageResource(R.drawable.ic_tee); v.clearColorFilter() }
+    else if (C.poly && pinned) { v.setImageResource(R.drawable.ic_polystar); v.clearColorFilter() }
+    else if (C.meta && pinned) { v.setImageResource(R.drawable.ic_swatch); v.clearColorFilter() }
     else { v.setImageResource(R.drawable.ic_pin); v.setColorFilter(if (pinned) C.AMBER else C.SUBTEXT) }
 }
 

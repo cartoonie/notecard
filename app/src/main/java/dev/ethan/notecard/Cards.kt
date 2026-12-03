@@ -66,7 +66,12 @@ class Ach(
     private val dual: String? = null,
     private val vintage: String? = null,
     private val funnies: String? = null,
-    private val kawaii: String? = null
+    private val kawaii: String? = null,
+    private val other: String? = null,
+    private val lab: String? = null,
+    private val drop: String? = null,
+    private val poly: String? = null,
+    private val meta: String? = null
 ) {
     /** The title to show: Merseybeat, Worship, Christmas, Disco, Occasionally and Shine On swap in their own when there is one. */
     val shown: String get() = when {
@@ -85,6 +90,11 @@ class Ach(
         C.vintage && vintage != null -> vintage
         C.funnies && funnies != null -> funnies
         C.kawaii && kawaii != null -> kawaii
+        C.other && other != null -> other
+        C.lab && lab != null -> lab
+        C.drop && drop != null -> drop
+        C.poly && poly != null -> poly
+        C.meta && meta != null -> meta
         else -> title
     }
 }
