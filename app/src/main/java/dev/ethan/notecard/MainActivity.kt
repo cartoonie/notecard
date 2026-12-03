@@ -56,7 +56,7 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP, COCKPIT, TERM, SKILLS, MINE, DOODLE, TELEGRAPH, OMIKUJI, TEST, DESIGN, META }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP, COCKPIT, TERM, SKILLS, MINE, DOODLE, TELEGRAPH, OMIKUJI, TEST, DESIGN, META, SNAKE }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
@@ -151,6 +151,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     internal fun updateSnow() {
         val want: String? = when {
+            Looks.cur?.backdrop != null -> "look${C.style}"
             C.festive && prefs.getBoolean("snow", Personality.SNOW) -> "snow"
             C.glam && prefs.getBoolean("glitter", Personality.GLITTER) -> "glitter"
             C.cosmic && prefs.getBoolean("stars", Personality.STARS) -> "stars"
@@ -169,7 +170,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         snow?.let { stage.removeView(it) }
         snow = null
         if (want != null) {
-            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); "wallpaper" -> Wallpaper(this); "warp" -> WarpField(this).apply { speed = Plaid.speed }; "cave" -> CaveWall(this); "film" -> FilmGrain(this); "damask" -> Damask(this); "labwall" -> LabWall(this); "stickers" -> Stickers(this); "sakura" -> Sakura(this); else -> Glitter(this) }
+            val v: View = if (want.startsWith("look")) Looks.cur!!.backdrop!!(this) else when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); "wallpaper" -> Wallpaper(this); "warp" -> WarpField(this).apply { speed = Plaid.speed }; "cave" -> CaveWall(this); "film" -> FilmGrain(this); "damask" -> Damask(this); "labwall" -> LabWall(this); "stickers" -> Stickers(this); "sakura" -> Sakura(this); else -> Glitter(this) }
             v.tag = want
             stage.addView(v, 0, FrameLayout.LayoutParams(-1, -1))
             snow = v
@@ -401,6 +402,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.TEST -> leaveTest()
             screen == Screen.DESIGN -> leaveLab()
             screen == Screen.META -> leaveMeta()
+            screen == Screen.SNAKE -> leaveSnake()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -450,6 +452,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     /** The window's backdrop: the theme colour, or Aero's sky. */
     internal fun paintRoot() {
         when {
+            Looks.cur?.root != null -> root.background = Looks.cur!!.root!!(this)
             C.aero -> root.background = Aero.Sky()
             C.term -> root.background = Rice.Wall()
             C.funnies -> root.background = Funnies.Newsprint(resources.displayMetrics.density)
@@ -473,9 +476,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (Achievements.triedTheme(this, i) >= C.THEMES.size) achieve("themes")
         if (C.glam) achieve("aperture")
         CatWidget.refresh(this)
-        if (!C.aero && !C.term && !C.funnies && !C.meta) ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
+        if (!C.aero && !C.term && !C.funnies && !C.meta && Looks.cur?.root == null) ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
             duration = 200
-            addUpdateListener { if (!C.aero && !C.term && !C.funnies && !C.meta) root.setBackgroundColor(it.animatedValue as Int) }
+            addUpdateListener { if (!C.aero && !C.term && !C.funnies && !C.meta && Looks.cur?.root == null) root.setBackgroundColor(it.animatedValue as Int) }
             start()
         }
     }
@@ -1060,6 +1063,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (C.drop) achieve("drop_save")
         if (C.poly) achieve("poly_save")
         if (C.meta) achieve("meta_save")
+        Looks.cur?.let { achieve(it.saveAch) }
         if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
         val d = java.time.LocalDate.now()
         if (d.monthValue == 12 && d.dayOfMonth == 24) achieve("eve")
@@ -1515,6 +1519,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.TEST -> testScreen()
             Screen.DESIGN -> designScreen()
             Screen.META -> metaScreen()
+            Screen.SNAKE -> snakeScreen()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()
@@ -1524,7 +1529,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         bar.visibility = if (bar.childCount == 0) View.GONE else View.VISIBLE
         // Snow only drifts behind the main tabs, never behind the editor where you're typing
-        snow?.visibility = if (C.aero || C.liminal || C.plaid || C.dig || C.vintage || C.kawaii || C.other || C.lab || C.drop || screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
+        snow?.visibility = if (Looks.cur?.backdrop != null || C.aero || C.liminal || C.plaid || C.dig || C.vintage || C.kawaii || C.other || C.lab || C.drop || screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
         // Aero's sky stays behind every screen, but holds still behind the editor (or when motion is off)
         (snow as? AeroBackdrop)?.calm = screen == Screen.EDIT || !prefs.getBoolean("aero_motion", Personality.AERO_MOTION)
         // Backrooms: the wallpaper's always there; its lights don't flicker while you type
@@ -1532,6 +1537,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         (snow as? FilmGrain)?.calm = screen == Screen.EDIT
         (snow as? Sakura)?.calm = screen == Screen.EDIT
         (snow as? Damask)?.calm = screen == Screen.EDIT
+        (snow as? Calm)?.calm = screen == Screen.EDIT
         (snow as? WarpField)?.calm = screen == Screen.EDIT || !prefs.getBoolean("warp", true)
         (snow as? Wallpaper)?.calm = screen == Screen.EDIT || !prefs.getBoolean("flicker", Personality.FLICKER)
         if (screen == Screen.TAB) { tabs.visibility = View.VISIBLE; tabBar() } else tabs.visibility = View.GONE
@@ -1658,6 +1664,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val h = row()
         h.addView(ImageView(this).apply {
             when {
+                Looks.cur != null -> setImageResource(Looks.cur!!.logo)
                 C.ritual -> { setImageResource(R.drawable.ic_sigil); setColorFilter(C.GEM) }
                 C.pop -> { setImageResource(R.drawable.ic_vinyl); setColorFilter(C.TEXT) }
                 C.festive -> setImageResource(R.drawable.ic_ornament)

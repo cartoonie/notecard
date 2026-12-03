@@ -104,7 +104,10 @@ private fun MainActivity.noCard() {
     stat("Saves", p.getInt("saves", 0), R.drawable.ic_check, "saves")
     stat("Streak", streak, R.drawable.ic_paw, "day streak")
     content.addView(r, lpm(0, 8))
-    if (C.term) {
+    val look = Looks.cur
+    if (look != null) {
+        content.addView(Looks.hero(this, look), lin(-1, dp(look.heroDp)).apply { setMargins(0, dp(8), 0, dp(12)) })
+    } else if (C.term) {
         // Riced: a fetch screen instead of a hero, with the terminal one tap away
         content.addView(fastfetch(), lpm(4, 16))
     } else if (C.dual) {
@@ -229,6 +232,7 @@ private fun MainActivity.noCard() {
     if (C.cosmic) {
         content.addView(FlyingPig(this).apply { onWave = { achieve("pigs") } }, lin(-1, dp(64)).apply { setMargins(0, 0, 0, dp(16)) })
     }
+    Looks.cur?.pill?.let { pl -> themePill(pl.label, pl.icon) { pl.go(this) } }
     if (C.term) themePill("Open terminal", R.drawable.ic_keyboard) { openTerminal() }
     if (C.mmo) content.addView(skillTiles(), lpm(-4, 16))
     if (C.dig) themePill(Personality.Say.MINE, R.drawable.ic_flame) { openMine() }
@@ -461,9 +465,9 @@ private fun MainActivity.notesList() {
         content.addView(e, lpm(40, 24))
     }
     if (pinned.isNotEmpty()) {
-        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal || C.plaid || C.mmo || C.dig || C.dual || C.vintage || C.funnies || C.kawaii || C.other || C.lab || C.drop || C.poly || C.meta) {
+        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal || C.plaid || C.mmo || C.dig || C.dual || C.vintage || C.funnies || C.kawaii || C.other || C.lab || C.drop || C.poly || C.meta || Looks.cur != null) {
             val lr = row()
-            lr.addView(icon(if (C.glam) R.drawable.ic_cherry else if (C.cosmic) R.drawable.ic_diamond else if (C.aero) R.drawable.ic_droplet
+            lr.addView(icon(Looks.cur?.pin ?: if (C.glam) R.drawable.ic_cherry else if (C.cosmic) R.drawable.ic_diamond else if (C.aero) R.drawable.ic_droplet
                 else if (C.liminal) R.drawable.ic_exitsign else if (C.plaid) R.drawable.ic_aircan else if (C.mmo) R.drawable.ic_coins
                 else if (C.dig) R.drawable.ic_crystal else if (C.dual) R.drawable.ic_pixelstar else if (C.vintage) R.drawable.ic_stamp
                 else if (C.funnies) R.drawable.ic_pow else if (C.kawaii) R.drawable.ic_onigiri else if (C.other) R.drawable.ic_pill else if (C.lab) R.drawable.ic_testbox
@@ -525,7 +529,10 @@ private fun MainActivity.meter() {
     val frac = used.toFloat() / maxSize
     val color = when { used > maxSize -> C.RED; frac >= 0.8f -> C.AMBER; else -> C.GEM }
     val f = frac.coerceIn(0f, 1f)
-    if (C.glam) {
+    val lk = Looks.cur
+    if (lk != null) {
+        content.addView(lk.meter(this, f, color), lpm(0, 6).apply { height = dp(lk.meterDp) })
+    } else if (C.glam) {
         // A slice of watermelon: the flesh is the part of the card in use
         content.addView(MelonMeter(this, f, if (color == C.GEM) Color.parseColor("#e8476e") else color), lpm(0, 6).apply { height = dp(12) })
     } else if (C.term) {
@@ -587,7 +594,7 @@ private fun MainActivity.noteCard(n: Note): View {
     val burn = isBurn(n)
     if (burn) top.addView(icon(R.drawable.ic_flame, 18, C.RED), lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     if (n.pinned && has('p')) top.addView(
-        if (C.pop) icon(R.drawable.ic_strawberry, 18, null) else if (C.glam) icon(R.drawable.ic_cherry, 18, null)
+        if (Looks.cur != null) icon(Looks.cur!!.pin, 18, null) else if (C.pop) icon(R.drawable.ic_strawberry, 18, null) else if (C.glam) icon(R.drawable.ic_cherry, 18, null)
         else if (C.cosmic) icon(R.drawable.ic_diamond, 18, null) else if (C.aero) icon(R.drawable.ic_droplet, 18, null)
         else if (C.liminal) icon(R.drawable.ic_exitsign, 18, null) else if (C.plaid) icon(R.drawable.ic_aircan, 18, null)
         else if (C.mmo) icon(R.drawable.ic_coins, 18, null) else if (C.dig) icon(R.drawable.ic_crystal, 18, null) else if (C.dual) icon(R.drawable.ic_pixelstar, 18, null)
@@ -1029,6 +1036,7 @@ internal fun MainActivity.settingsTab() {
         if (C.dual) chevronItem(R.drawable.ic_pencil, Personality.Say.DOODLE) { openDoodle() }
         if (C.vintage) chevronItem(R.drawable.ic_bold, Personality.Say.TELEGRAPH) { openTelegraph() }
         if (C.lab) chevronItem(R.drawable.ic_check, Personality.Say.TEST) { openTest() }
+        Looks.cur?.pill?.let { pl -> chevronItem(pl.icon, pl.label) { pl.go(ctx) } }
         if (C.drop) chevronItem(R.drawable.ic_pencil, Personality.Say.DESIGN_LAB) { openLab() }
         if (C.meta) chevronItem(R.drawable.ic_sliders, Personality.Say.META) { openMeta() }
         if (C.kawaii) {

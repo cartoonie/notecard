@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Twenty-six themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Thirty-six themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **120 achievements**, with themed names in several themes.
+- **143 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -119,6 +119,16 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Limited Drop** | A loud merch shop: a sticker-bombed background, today's shirt on a hanger with a countdown until it's gone forever (midnight), a stock meter that empties as the card fills, and a **design lab** to make your own shirt. |
 | **64-Bit** | The first 3D era: a low-poly cat head spinning in real 3D over a foggy checkerboard (drag to turn it), scanlines, a 123-page save meter, faceted star pins, and a cartridge to blow on when it glitches. |
 | **Yet Another Theme** | The theme about there being too many themes: a quilt of every theme's colours, a logo borrowed from a random theme, a **theme slot machine** (three of a kind switches you to that theme), and settings for this theme's settings, which do nothing, on purpose. |
+| **Geode** | Dark amethyst: glowing shards at the edges and a faceted crystal turning in the light, breaking it into rays (tap to ring it). |
+| **Coffee Shop** | Latte colours and a cup from above with foam art (a cat, a heart, a leaf: tap to change) and steam. |
+| **Vaporwave** | A striped sunset over a scrolling pink grid, a wireframe cube over big katakana, full-width text. |
+| **Garage Rock** | An amp stack with bouncing VU needles (tap for a power chord) and song-title nods to 90s alt-rock. |
+| **Toolpath** | A blueprint grid and a machine engraving the cat's outline while its G-code scrolls by (tap for a feed override). |
+| **Campfire** | Night woods with fireflies, and a campfire that sparks when you poke it. |
+| **Deep Sea** | Marine snow, a glowing jellyfish, and the cat's eyes in the dark under a swinging lure. |
+| **Arcade** | A high-score board built from your stats, and a playable **Snake** game. |
+| **Cottage Garden** | Watercolour greens, butterflies, and a potted plant that grows with your saves until it flowers. |
+| **Rainy Day** | Rain on the glass, the odd flash of lightning, a steaming mug and the cat on the windowsill. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -251,6 +261,7 @@ app/src/main/java/dev/ethan/notecard/
   Funnies.kt        the Sunday Funnies theme: inked panels, newsprint and the comic strips
   Kawaii.kt         the Kawaii theme: cherry blossom, Mochi the mascot, the bento meter and fortune slips
   OtherSide.kt, TestChamber.kt, Drop.kt, Bit64.kt, Meta.kt   five more themes (see the table above)
+  Looks.kt, Looks2.kt   themes that describe themselves (Geode onwards): a registry and their drawings
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme
