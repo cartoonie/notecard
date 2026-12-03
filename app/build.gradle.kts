@@ -58,5 +58,7 @@ android {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
+    // All of NoteCard's code lives in :core (shared with NoteCard Home). This module is the app
+    // itself: its manifest, launcher icons, version and signing.
+    implementation(project(":core"))
 }

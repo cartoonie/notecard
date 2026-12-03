@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing declared here on purpose: each app (NoteCard, NoteCard Home) declares its own
+     activities, permissions and NFC filters, so neither picks up the other's. -->
+<manifest />
