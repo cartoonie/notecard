@@ -52,6 +52,7 @@ class ThemeTest {
         assertEquals(C.PAPER, byName["Paper"]?.style)
         assertEquals(C.FESTIVE, byName["Christmas"]?.style)
         assertEquals(C.GLAM, byName["Disco, Occasionally"]?.style)
+        assertEquals(C.COSMIC, byName["Shine On"]?.style)
     }
 
     @Test fun everyThemeHasAnAppIcon() {
@@ -64,6 +65,14 @@ class ThemeTest {
         assertEquals(46, Altar.total)
         for (a in Altar.ALBUMS) assertEquals(a.title, a.songs.size, a.songs.toSet().size)
         assertEquals(4, Altar.CANDLES.size)
+    }
+
+    @Test fun darkSideIsWellFormed() {
+        // Seven laser colours, all valid #RRGGBB, and the timer lengths in order
+        assertEquals(7, Personality.LASERS.size)
+        for (c in Personality.LASERS) assertTrue(c, Regex("#[0-9a-fA-F]{6}").matches(c))
+        assertEquals(Personality.TIMER_MINUTES.sorted(), Personality.TIMER_MINUTES)
+        assertTrue(DarkSide.LORE.size >= 5)
     }
 
     @Test fun achievementKeysAreUnique() {

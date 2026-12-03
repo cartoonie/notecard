@@ -70,8 +70,10 @@ val SERIF_ITALIC: Typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
 val SCRIPT_BOLD: Typeface = Typeface.create("cursive", Typeface.BOLD)
 val POP_BOLD: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+/** Shine On: thin, wide space-age type. */
+val LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
 val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL
@@ -171,14 +173,14 @@ fun Context.tv(
 
 /** Section label: 12sp, bold, ALL CAPS, letter-spacing 0.08, TEXT_MUTED. */
 fun Context.label(t: String) = tv(t.uppercase(), T.LABEL_SP, C.TEXT_MUTED, bold = true).apply {
-    typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; C.paper -> 0.12f; C.glam -> 0.16f; Personality.MONO -> 0.04f; else -> 0.08f }
+    typeface = if (C.cosmic) MEDIUM else HEAD
+    letterSpacing = when { C.ritual -> 0.2f; C.pop -> 0.14f; C.paper -> 0.12f; C.glam -> 0.16f; C.cosmic -> 0.26f; Personality.MONO -> 0.04f; else -> 0.08f }
 }
 
 /** Screen title: 28sp bold, letter-spacing -0.01. */
 fun Context.screenTitle(t: String) = tv(if (TERMINAL) Personality.TITLE_PREFIX + t else t, if (TERMINAL) 24f else T.TITLE_SP, C.TEXT, bold = true).apply {
     typeface = HEAD
-    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; C.glam -> 0f; TERMINAL -> -0.02f; else -> -0.01f }
+    letterSpacing = when { C.ritual -> 0.04f; C.pop -> 0.02f; C.paper -> 0f; C.glam -> 0f; C.cosmic -> 0.08f; TERMINAL -> -0.02f; else -> -0.01f }
 }
 
 fun Context.caption(t: CharSequence, color: Int = C.TEXT_MUTED) = tv(t, T.CAPTION_SP, color)
@@ -970,6 +972,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
     private val hair = Path()
     private val strands = Path()
     private var paperFrame = 0L
+    private var hueFrame = 0L
     private var ew = 0f
     private var eh = 0f
     private val cxs = FloatArray(2)
@@ -1014,6 +1017,7 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         cxs[1] = width * 0.72f
         if (C.pop) buildHair()
         if (C.festive) buildHat()
+        if (C.cosmic) buildStars()
         if (C.glam) buildBoa()
         if (C.paper) {
             // E-ink can't do gradients, so the eyes are a dithered grey with an ink outline.
@@ -1054,6 +1058,11 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
                             blinkStart = -1f
                             blinkAt = t + 2.5f + rnd.nextFloat() * 4f
                         }
+                    }
+                    // Shine On: move the eyes along the colour wheel about ten times a second.
+                    if (spectrum()) {
+                        hueFrame += dt
+                        if (hueFrame >= 100L) { hueFrame = 0L; prepare() }
                     }
                     // E-ink refreshes slowly: Paper redraws about 4 times a second.
                     if (C.paper) {
@@ -1137,9 +1146,15 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         strandPaint.strokeWidth = 0.8f * resources.displayMetrics.density
     }
 
-    /** Disco, Occasionally gives the cat odd eyes: pink on the left, blue on the right. */
-    private fun eyeColor(i: Int): Int =
-        if (C.glam && i == 1 && color == C.AMBER) Color.parseColor(Personality.ODD_EYE) else color
+    /** Disco, Occasionally gives the cat odd eyes: pink on the left, blue on the right. Shine On's
+     *  eyes drift through every colour, the right one a little ahead of the left. */
+    private fun eyeColor(i: Int): Int = when {
+        C.glam && i == 1 && color == C.AMBER -> Color.parseColor(Personality.ODD_EYE)
+        spectrum() -> spectrumColor(i * 36f)
+        else -> color
+    }
+
+    private fun spectrum() = C.cosmic && Personality.SPECTRUM_EYES && color == C.AMBER
 
     private val hat = Path()
     private val hatPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -1295,7 +1310,44 @@ class CatEyes(ctx: Context, color: Int = C.AMBER) : View(ctx) {
         }
         if (C.festive) drawHat(canvas)
         if (C.glam) drawBoa(canvas)
+        if (C.cosmic) drawStars(canvas)
     }
+
+    // Shine On: a few tiny stars twinkling around the cat's head.
+    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val starXY = FloatArray(14)
+
+    private fun buildStars() {
+        val r = java.util.Random(1973)
+        for (i in 0 until 7) {
+            // keep them off the eyes: along the top and the outer edges
+            val side = r.nextInt(3)
+            starXY[i * 2] = when (side) { 0 -> width * (0.04f + r.nextFloat() * 0.10f); 1 -> width * (0.86f + r.nextFloat() * 0.10f); else -> width * (0.25f + r.nextFloat() * 0.5f) }
+            starXY[i * 2 + 1] = if (side == 2) height * (0.03f + r.nextFloat() * 0.12f) else height * (0.1f + r.nextFloat() * 0.8f)
+        }
+    }
+
+    private fun drawStars(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        for (i in 0 until 7) {
+            val tw = 0.5f + 0.5f * Math.sin((t * 1.3f + i * 1.7f).toDouble()).toFloat()
+            starPaint.color = C.alpha(if (i % 3 == 0) spectrumColor(i * 50f) else C.TEXT, 0.25f + 0.6f * tw)
+            val x = starXY[i * 2]; val y = starXY[i * 2 + 1]
+            val sz = (1.2f + 1.6f * tw) * d
+            canvas.drawRect(x - sz, y - sz * 0.16f, x + sz, y + sz * 0.16f, starPaint)
+            canvas.drawRect(x - sz * 0.16f, y - sz, x + sz * 0.16f, y + sz, starPaint)
+        }
+    }
+}
+
+/**
+ * Shine On's spectrum: a colour on the wheel that turns once every SPECTRUM_SECONDS. It comes from
+ * the clock, so the app, the widget and the icon all agree on today's colour at any moment.
+ */
+fun spectrumColor(offsetDeg: Float = 0f): Int {
+    val period = Personality.SPECTRUM_SECONDS * 1000L
+    val hue = ((System.currentTimeMillis() % period) * 360f / period + offsetDeg) % 360f
+    return Color.HSVToColor(floatArrayOf(hue, 0.62f, 1f))
 }
 
 /** An icon that turns slowly while shown (the ritual sigil, or the pop record, behind the cat). */

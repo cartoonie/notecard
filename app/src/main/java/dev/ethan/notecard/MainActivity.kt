@@ -56,7 +56,7 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
@@ -142,20 +142,22 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     private var snow: View? = null
 
     /**
-     * What drifts behind the notes: snow for Christmas, glitter for Disco, Occasionally. Added or
+     * What drifts behind the notes: snow for Christmas, glitter for Disco, Occasionally, stars for
+     * Shine On. Added or
      * removed to match the theme and its setting.
      */
     internal fun updateSnow() {
         val want: String? = when {
             C.festive && prefs.getBoolean("snow", Personality.SNOW) -> "snow"
             C.glam && prefs.getBoolean("glitter", Personality.GLITTER) -> "glitter"
+            C.cosmic && prefs.getBoolean("stars", Personality.STARS) -> "stars"
             else -> null
         }
         if (want == snow?.tag) return
         snow?.let { stage.removeView(it) }
         snow = null
         if (want != null) {
-            val v: View = if (want == "snow") Snowfall(this) else Glitter(this)
+            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); else -> Glitter(this) }
             v.tag = want
             stage.addView(v, 0, FrameLayout.LayoutParams(-1, -1))
             snow = v
@@ -374,6 +376,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.TUTORIAL -> finishTutorial()
             screen == Screen.CARDS -> { screen = Screen.TAB; render() }
             screen == Screen.ALTAR -> leaveAltar()
+            screen == Screen.DARK -> leaveDarkSide()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -1006,6 +1009,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             if (n >= 6) achieve("sunflower")
             if (n >= 25) achieve("kiss")
         }
+        if (C.cosmic) achieve("crazy_diamond")
         if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
         val d = java.time.LocalDate.now()
         if (d.monthValue == 12 && d.dayOfMonth == 24) achieve("eve")
@@ -1448,6 +1452,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.CARDS -> cardsScreen()
             Screen.BOARD -> boardScreen()
             Screen.ALTAR -> altarScreen()
+            Screen.DARK -> darkSideScreen()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()
@@ -1457,7 +1462,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         bar.visibility = if (bar.childCount == 0) View.GONE else View.VISIBLE
         // Snow only drifts behind the main tabs, never behind the editor where you're typing
-        snow?.visibility = if (screen == Screen.TAB || screen == Screen.TUTORIAL) View.VISIBLE else View.GONE
+        snow?.visibility = if (screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
         if (screen == Screen.TAB) { tabs.visibility = View.VISIBLE; tabBar() } else tabs.visibility = View.GONE
         updateUnsavedBar()
         updateFab()
@@ -1583,6 +1588,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 C.pop -> { setImageResource(R.drawable.ic_vinyl); setColorFilter(C.TEXT) }
                 C.festive -> setImageResource(R.drawable.ic_ornament)
                 C.glam -> setImageResource(R.drawable.ic_discocat)
+                C.cosmic -> setImageResource(R.drawable.ic_mooncat)
                 C.paper -> {
                     // Ink on paper: the usual mark in greyscale
                     setImageResource(R.drawable.ic_ear_mark)

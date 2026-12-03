@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="32dp" android:viewportWidth="48" android:viewportHeight="32">
+  <!-- A pig balloon -->
+  <path android:fillColor="#00000000" android:strokeColor="#E47FA3" android:strokeWidth="1.1" android:strokeLineCap="round" android:pathData="M8.4 15.5c-2.6 -0.6 -3.4 -3.6 -1.4 -4.2c1.8 -0.5 2 2 0 2.6"/>
+  <path android:fillColor="#E8899F" android:pathData="M12 22h3.2v5.2a1 1 0 0 1 -1 1h-1.2a1 1 0 0 1 -1 -1Z M17 22h3.2v5.2a1 1 0 0 1 -1 1h-1.2a1 1 0 0 1 -1 -1Z M25 22h3.2v5.2a1 1 0 0 1 -1 1h-1.2a1 1 0 0 1 -1 -1Z M30 22h3.2v5.2a1 1 0 0 1 -1 1h-1.2a1 1 0 0 1 -1 -1Z"/>
+  <path android:fillColor="#F4A3C0" android:pathData="M8 17a13 8.5 0 1 0 26 0a13 8.5 0 1 0 -26 0Z"/>
+  <path android:fillColor="#FFFFFF" android:fillAlpha="0.35" android:pathData="M12 12.6a6 2 0 1 0 12 0a6 2 0 1 0 -12 0Z"/>
+  <path android:fillColor="#F4A3C0" android:pathData="M27 13.5a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z"/>
+  <path android:fillColor="#E47FA3" android:pathData="M30.5 8.2L32 3.5L35.6 7.4Z"/>
+  <path android:fillColor="#E47FA3" android:pathData="M38.6 15a2.6 2.3 0 1 0 5.2 0a2.6 2.3 0 1 0 -5.2 0Z"/>
+  <path android:fillColor="#9C4466" android:pathData="M40.05 14.6a0.45 0.45 0 1 0 0.9 0a0.45 0.45 0 1 0 -0.9 0Z M41.449999999999996 15.5a0.45 0.45 0 1 0 0.9 0a0.45 0.45 0 1 0 -0.9 0Z"/>
+  <path android:fillColor="#3A2030" android:pathData="M35.05 11.5a0.95 0.95 0 1 0 1.9 0a0.95 0.95 0 1 0 -1.9 0Z"/>
+</vector>
