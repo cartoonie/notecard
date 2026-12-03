@@ -109,6 +109,13 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
             "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
-        assertEquals(192, Personality.ACHIEVEMENTS.size)
+        assertEquals(200, Personality.ACHIEVEMENTS.size)
+    }
+
+    @Test
+    fun momHasEnoughToSay() {
+        assertEquals(8, Mom.TRIGGERS.size)
+        assertTrue(Mom.LINES.size >= 10 && Mom.COMMENTS.size >= 6)
+        assertTrue(Mom.LINES.all { it == it.lowercase() || it.contains("NFC") })
     }
 }

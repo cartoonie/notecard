@@ -371,5 +371,6 @@ private fun buildLooks(): Map<Int, Look> = mapOf(
             "night_owl" to "Night Rain", "early_bird" to "Morning Mist", "streak_7" to "Rainy Week", "pet_1" to "Lap Cat", "pet_25" to "Window Seat",
             "named" to "Name in the Fog", "backup" to "Spare Umbrella", "wiped" to "Washed Clean", "full" to "Overflowing", "burned" to "Washed Away",
             "perfect" to "Rainbow", "themes" to "Every Forecast", "who" to "Soaked", "adopt" to "Stray in the Rain", "well_fed" to "Warm Milk")),
-    C.BEACH to beachLook()
+    C.BEACH to beachLook(),
+    C.ASMR to asmrLook()
 )

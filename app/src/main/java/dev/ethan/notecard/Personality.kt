@@ -165,7 +165,10 @@ object Personality {
             style = C.RAINY, green = "#8be3a0", red = "#ff9a9a", blue = "#9cc3ff"),
         // Long Beach: sand, sea and a sunset, with ska checkers (Beach.kt)
         C.Theme("Long Beach",       "#f8efdc", "#efe2c6", "#fffbf2", "#fffaf0", "#f0e1c0", "#1f2a33", "#3f4d58", "#b9a888", "#5a636d", "#b0400e", "#f2a900",
-            style = C.BEACH, green = "#2b7530", red = "#b3261e", blue = "#155e8a")
+            style = C.BEACH, green = "#2b7530", red = "#b3261e", blue = "#155e8a"),
+        // ASMR Mom: soft pinks and lavender, a parody of whispery ASMR videos (Asmr.kt)
+        C.Theme("ASMR Mom",         "#f7eef4", "#ecdfe9", "#fffafd", "#fffbfd", "#efe0ea", "#2e2430", "#574a5a", "#c3b0c0", "#6b5c6d", "#9b3d78", "#e0a030",
+            style = C.ASMR, green = "#2b7342", red = "#ab2846", blue = "#3a5aa0")
     )
 
     // ------------------------------------------------------------------ paper (e-ink) theme
@@ -558,6 +561,7 @@ object Personality {
         const val SNAKE_SUB = "Swipe to turn, tap to pause. Golden fish are worth three, but not for long. Best: %d"
         const val PLANT_DESC = "A potted plant that grows as you save. Tap to water it."
         const val WINDOW_DESC = "A rainy window with the cat on the sill. Tap for thunder."
+        const val MIC_DESC = "An ASMR set: a ring light and a microphone whose fluffy windscreen is the cat. Tap for tingles."
         const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
 
         // Other Side
@@ -915,6 +919,15 @@ object Personality {
         Ach("echo_chamber", "Echo Chamber", "Throw the skank into the echo (Long Beach)."),
         Ach("dub_siren", "Dub Siren", "Wail the siren (Long Beach)."),
         Ach("the_drop", "The Drop", "Strip the riddim back to drums and bass (Long Beach)."),
-        Ach("dub_marathon", "All-Night Session", "Keep the sound system playing for two minutes (Long Beach).")
+        Ach("dub_marathon", "All-Night Session", "Keep the sound system playing for two minutes (Long Beach)."),
+        // ASMR Mom
+        Ach("asmr_save", "Tucked In", "Save while the ASMR Mom theme is on."),
+        Ach("tingles", "Tingles", "Tap the microphone (ASMR Mom)."),
+        Ach("asmr_strip", "Shhh", "Tap the whispering cloud (ASMR Mom)."),
+        Ach("tingle_board", "First Trigger", "Play a trigger on the tingle board (ASMR Mom)."),
+        Ach("all_triggers", "Every Trigger", "Play all eight triggers in one sitting (ASMR Mom)."),
+        Ach("ten_hour", "10 Hour Version", "Play a hundred triggers (ASMR Mom)."),
+        Ach("subscribed", "Subscribed (With the Bell)", "Subscribe to mom's channel (ASMR Mom)."),
+        Ach("fell_asleep", "Fell Asleep at 2:14", "Leave the tingle board quiet long enough to doze off (ASMR Mom).")
     )
 }

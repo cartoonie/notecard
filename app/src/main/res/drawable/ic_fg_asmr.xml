@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="22.0" android:translateY="22.0" android:scaleX="2.0000" android:scaleY="2.0000">
+  <path android:fillColor="#FFF7D6EA" android:pathData="M2 2H30V30H2Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:pathData="M16 13m-11.5 0a11.5 11.5 0 1 0 23 0a11.5 11.5 0 1 0 -23 0"/>
+  <path android:fillColor="#FF8A7A8C" android:pathData="M15.2 19H16.8V27H15.2Z M11 27H21V28.6H11Z"/>
+  <path android:fillColor="#FF17121A" android:pathData="M16 13m-6.2 0a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0 M10.6 9.4L11.3 4.2L14 7.6Z M21.4 9.4L20.7 4.2L18 7.6Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF17121A" android:strokeWidth="0.55" android:strokeLineCap="round" android:pathData="M21.27 13.00L23.78 13.62 M21.19 13.92L24.03 15.09 M20.95 14.80L24.00 16.66 M20.56 15.63L22.42 17.43 M20.04 16.39L21.91 18.83 M19.39 17.04L21.10 20.17 M18.64 17.56L19.35 20.05 M17.80 17.95L18.21 21.00 M16.92 18.19L16.83 21.76 M16.00 18.27L15.38 20.78 M15.08 18.19L13.91 21.03 M14.20 17.95L12.34 21.00 M13.37 17.56L11.57 19.42 M12.61 17.04L10.17 18.91 M11.96 16.39L8.83 18.10 M11.44 15.64L8.95 16.35 M11.05 14.80L8.00 15.21 M10.81 13.92L7.24 13.83 M10.73 13.00L8.22 12.38 M10.81 12.08L7.97 10.91 M11.05 11.20L8.00 9.34 M11.44 10.36L9.58 8.57 M11.96 9.61L10.09 7.17 M12.61 8.96L10.90 5.83 M13.36 8.44L12.65 5.95 M14.20 8.05L13.79 5.00 M15.08 7.81L15.17 4.24 M16.00 7.73L16.62 5.22 M16.92 7.81L18.09 4.97 M17.80 8.05L19.66 5.00 M18.63 8.44L20.43 6.58 M19.39 8.96L21.83 7.09 M20.04 9.61L23.17 7.90 M20.56 10.37L23.05 9.65 M20.95 11.20L24.00 10.79 M21.19 12.08L24.76 12.17"/>
+  <path android:fillColor="#FFE0A030" android:pathData="M12.6 13a1.1 0.8 0 1 0 2.2 0a1.1 0.8 0 1 0 -2.2 0Z M17.2 13a1.1 0.8 0 1 0 2.2 0a1.1 0.8 0 1 0 -2.2 0Z"/>
+  <path android:fillColor="#FFFFB3D9" android:pathData="M5 5.5l0.5 1 1 0.5 -1 0.5 -0.5 1 -0.5 -1 -1 -0.5 1 -0.5Z M26.5 21l0.5 1 1 0.5 -1 0.5 -0.5 1 -0.5 -1 -1 -0.5 1 -0.5Z"/>
+  </group>
+</vector>
