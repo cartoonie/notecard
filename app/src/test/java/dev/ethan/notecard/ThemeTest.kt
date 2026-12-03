@@ -57,6 +57,10 @@ class ThemeTest {
         assertEquals(C.LIMINAL, byName["Backrooms"]?.style)
         assertEquals(C.PLAID, byName["Ludicrous Speed"]?.style)
         assertEquals(4, Plaid.SPEEDS.size)
+        assertEquals(C.TERM, byName["Riced"]?.style)
+        assertEquals(C.MMO, byName["Old School"]?.style)
+        assertEquals(C.DIG, byName["Deep Dig"]?.style)
+        assertEquals(C.DUAL, byName["Dual Screen"]?.style)
         assertEquals(7, Personality.AERO_SKY.size)
     }
 
@@ -78,6 +82,15 @@ class ThemeTest {
         for (c in Personality.LASERS) assertTrue(c, Regex("#[0-9a-fA-F]{6}").matches(c))
         assertEquals(Personality.TIMER_MINUTES.sorted(), Personality.TIMER_MINUTES)
         assertTrue(DarkSide.LORE.size >= 5)
+    }
+
+    @Test fun xpCurveMatchesTheClassicTable() {
+        assertEquals(0L, XpCurve.xpFor(1))
+        assertEquals(83L, XpCurve.xpFor(2))
+        assertEquals(1154L, XpCurve.xpFor(10))
+        assertEquals(13034431L, XpCurve.xpFor(99))
+        assertEquals(99, XpCurve.levelOf(13034431L))
+        assertEquals(1, XpCurve.levelOf(82L))
     }
 
     @Test fun achievementKeysAreUnique() {

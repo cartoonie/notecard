@@ -25,7 +25,11 @@ object C {
      *  LIMINAL: the Backrooms. Mono-yellow wallpaper, flickering fluorescent lights, an endless
      *  hallway, a fluorescent-tube meter, and a maze to noclip into.
      *  PLAID: Ludicrous Speed, a space-parody tribute. Warp stars, a speedometer, a flying camper
-     *  van, an air gauge, and a cockpit behind a very obvious combination. */
+     *  van, an air gauge, and a cockpit behind a very obvious combination.
+     *  TERM: a riced tiling desktop. Gradient window borders, a status bar, fastfetch and a shell.
+     *  MMO: an old-school fantasy MMO. Stone panels, yellow text, XP drops, skills and woodcutting.
+     *  DIG: space dwarves mining. A dark cave with glowing crystals, flares and a mining run.
+     *  DUAL: a dual-screen handheld. Pixel art on the top screen, a stylus doodle pad. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -36,6 +40,10 @@ object C {
     const val AERO = 7
     const val LIMINAL = 8
     const val PLAID = 9
+    const val TERM = 10
+    const val MMO = 11
+    const val DIG = 12
+    const val DUAL = 13
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -56,6 +64,10 @@ object C {
     var liminal = false
     /** The current theme is Ludicrous Speed (plaid). */
     var plaid = false
+    var term = false
+    var mmo = false
+    var dig = false
+    var dual = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -94,6 +106,10 @@ object C {
         aero = t.style == AERO
         liminal = t.style == LIMINAL
         plaid = t.style == PLAID
+        term = t.style == TERM
+        mmo = t.style == MMO
+        dig = t.style == DIG
+        dual = t.style == DUAL
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")

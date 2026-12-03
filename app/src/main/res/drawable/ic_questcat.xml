@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+  <!-- An original mark: a cat's face on a round wooden shield -->
+  <path android:fillColor="#FF0E0B06" android:pathData="M2 16a14 14 0 1 0 28 0a14 14 0 1 0 -28 0Z"/>
+  <path android:fillColor="#FF8A6A3A" android:pathData="M3.4000000000000004 16a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF6B4F2A" android:strokeWidth="1.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M16 3.6V28.4 M3.6 16H28.4"/>
+  <path android:fillColor="#FFB9A15C" android:pathData="M13 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/>
+  <path android:fillColor="#FF14100A" android:pathData="M8.5 14L9.5 6.5L13.5 10.5Q16 9.6 18.5 10.5L22.5 6.5L23.5 14Q24.8 17 23.5 20Q21.5 24.5 16 24.5Q10.5 24.5 8.5 20Q7.2 17 8.5 14Z"/>
+  <path android:fillColor="#FFFFFF00" android:pathData="M10.5 16.2a2 1.4 0 1 0 4 0a2 1.4 0 1 0 -4 0Z M17.5 16.2a2 1.4 0 1 0 4 0a2 1.4 0 1 0 -4 0Z"/>
+  <path android:fillColor="#FF14100A" android:pathData="M12.2 15H12.8V17.4H12.2Z M19.2 15H19.8V17.4H19.2Z"/>
+</vector>

@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <!-- A glowing crystal cluster -->
+  <path android:fillColor="#3364E3FF" android:pathData="M2 13a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z"/>
+  <path android:fillColor="#FF64E3FF" android:pathData="M9 21L12 3L15 21Z"/>
+  <path android:fillColor="#FFB6F2FF" android:pathData="M12 3L15 21H12Z"/>
+  <path android:fillColor="#FFC46BFF" android:pathData="M4.5 21L7 10L10 21Z"/>
+  <path android:fillColor="#FF5DFF9B" android:pathData="M14 21L17.5 8.5L20 21Z"/>
+</vector>

@@ -14,4 +14,8 @@
     <color name="ic_bg_cosmic">#07070f</color>
     <color name="ic_bg_backrooms">#d9c773</color>
     <color name="ic_bg_plaid">#0d0f1e</color>
+    <color name="ic_bg_term">#1e1e2e</color>
+    <color name="ic_bg_mmo">#2e281d</color>
+    <color name="ic_bg_dig">#14110f</color>
+    <color name="ic_bg_dual">#e9ecf1</color>
 </resources>

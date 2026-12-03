@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <!-- A pixel star -->
+  <path android:fillColor="#FFFFC21A" android:pathData="M10 3h2v2h-2Z M12 3h2v2h-2Z M10 5h2v2h-2Z M12 5h2v2h-2Z M8 7h2v2h-2Z M10 7h2v2h-2Z M12 7h2v2h-2Z M14 7h2v2h-2Z M2 9h2v2h-2Z M4 9h2v2h-2Z M6 9h2v2h-2Z M8 9h2v2h-2Z M10 9h2v2h-2Z M12 9h2v2h-2Z M14 9h2v2h-2Z M16 9h2v2h-2Z M18 9h2v2h-2Z M20 9h2v2h-2Z M4 11h2v2h-2Z M6 11h2v2h-2Z M8 11h2v2h-2Z M10 11h2v2h-2Z M12 11h2v2h-2Z M14 11h2v2h-2Z M16 11h2v2h-2Z M18 11h2v2h-2Z M6 13h2v2h-2Z M8 13h2v2h-2Z M10 13h2v2h-2Z M12 13h2v2h-2Z M14 13h2v2h-2Z M16 13h2v2h-2Z M6 15h2v2h-2Z M8 15h2v2h-2Z M10 15h2v2h-2Z M12 15h2v2h-2Z M14 15h2v2h-2Z M16 15h2v2h-2Z M4 17h2v2h-2Z M6 17h2v2h-2Z M8 17h2v2h-2Z M14 17h2v2h-2Z M16 17h2v2h-2Z M18 17h2v2h-2Z M4 19h2v2h-2Z M6 19h2v2h-2Z M16 19h2v2h-2Z M18 19h2v2h-2Z"/>
+</vector>
