@@ -61,6 +61,9 @@ class ThemeTest {
         assertEquals(C.MMO, byName["Old School"]?.style)
         assertEquals(C.DIG, byName["Deep Dig"]?.style)
         assertEquals(C.DUAL, byName["Dual Screen"]?.style)
+        assertEquals(C.VINTAGE, byName["Vintage"]?.style)
+        assertEquals(C.FUNNIES, byName["Sunday Funnies"]?.style)
+        assertEquals(C.KAWAII, byName["Kawaii"]?.style)
         assertEquals(7, Personality.AERO_SKY.size)
     }
 

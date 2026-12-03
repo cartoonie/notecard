@@ -42,6 +42,7 @@ You can edit it right on GitHub (open the file, tap the pencil). Committing star
 | `Purr.java` | NoteCard's own compression for short notes. Frozen: changing it would stop saved cards opening | Never, unless you add a new version beside it |
 | `LauncherIcon.kt` | Swaps the home-screen icon to match the theme (one launcher entry per theme in the manifest) | When you add a theme: add its key here and an alias + icon |
 | `Altar.kt` | Worship's altar screen: the candles, tonight's offering, the album checklist and the lore | Add lore lines or a new album |
+| `Vintage.kt`, `Funnies.kt`, `Kawaii.kt` | Vintage (film grain, typewriter, telegraph), Sunday Funnies (inked panels, the comic strips) and Kawaii (cherry blossom, Mochi, fortune slips) | Add strips, Mochi's phrases or fortunes |
 | `Rice.kt`, `Quest.kt`, `Dig.kt`, `Dual.kt` | Riced (window frames, status bar, fastfetch, the shell), Old School (stone panels, XP and skills, minimap, woodcutting), Deep Dig (cave, flares, mining runs) and Dual Screen (pixel top screen, doodle pad) | Add shell commands, skills, or pixel art |
 | `Ludicrous.kt` | Ludicrous Speed: the warp stars and plaid (`WarpField`), the speedometer, the flying camper van, the air meter, the air-shield keypad and the cockpit | Change the speeds or the combination |
 | `Backrooms.kt` | Backrooms: the wallpaper and its flicker, the fluorescent light, the endless hallway, the tube meter, and the noclip maze (a small raycaster) | Change the level colours, make the maze bigger |

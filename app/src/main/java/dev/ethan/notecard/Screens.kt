@@ -110,6 +110,19 @@ private fun MainActivity.noCard() {
     } else if (C.dual) {
         // Dual Screen: the pixel top screen and the hinge; the rest of the app is the touch screen
         content.addView(topScreen(), lpm(4, 14))
+    } else if (C.funnies) {
+        // Sunday Funnies: today's strip, with a title like a newspaper's
+        content.addView(tv(Personality.Say.STRIP_TITLE, 26f, C.TEXT, bold = true).apply { typeface = Funnies.LETTERING; gravity = Gravity.CENTER }, lpm(4, 0))
+        content.addView(caption(Personality.Say.STRIP_BYLINE).apply { gravity = Gravity.CENTER }, lpm(0, 8))
+        val strip = ComicStrip(this)
+        strip.onNext = { i ->
+            achieve("panel")
+            if (Funnies.markRead(this, i) >= Funnies.STRIPS.size) achieve("sunday_edition")
+        }
+        content.addView(strip, lin(-1, dp(190)).apply { setMargins(0, 0, 0, dp(18)) })
+    } else if (C.kawaii) {
+        // Kawaii: Mochi the mascot
+        content.addView(mascotHero(), lin(-1, dp(220)).apply { setMargins(0, dp(8), 0, dp(10)) })
     } else if (Personality.CAT_EYES) {
         val hero = FrameLayout(this)
         if (C.ritual) {
@@ -151,6 +164,11 @@ private fun MainActivity.noCard() {
                 goPlaidNow()
             }
             hero.addView(gauge, FrameLayout.LayoutParams(-1, -1))
+        } else if (C.vintage) {
+            // Vintage: a typewriter, typing to you; the cat peeks over the paper
+            val tw = Typewriter(this)
+            tw.onDing = { achieve("ding") }
+            hero.addView(tw, FrameLayout.LayoutParams(-1, -1))
         } else if (C.mmo) {
             // Old School: the minimap, the cat in the middle of it
             hero.addView(Minimap(this), FrameLayout.LayoutParams(dp(210), dp(210), Gravity.CENTER))
@@ -170,10 +188,10 @@ private fun MainActivity.noCard() {
             bubble.onPop = { poppedHero() }
             hero.addView(bubble, FrameLayout.LayoutParams(dp(220), dp(220), Gravity.CENTER))
         }
-        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(if (C.mmo) 110 else if (C.dig) 130 else if (C.liminal) 96 else if (C.aero) 170 else if (C.plaid) 150 else 240), dp(if (C.pop || C.festive || C.glam || C.aero) 120 else if (C.plaid) 70 else 110),
-            if (C.glam || C.plaid) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else Gravity.CENTER))
+        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(if (C.vintage) 90 else if (C.mmo) 110 else if (C.dig) 130 else if (C.liminal) 96 else if (C.aero) 170 else if (C.plaid) 150 else 240), dp(if (C.pop || C.festive || C.glam || C.aero) 120 else if (C.plaid) 70 else 110),
+            if (C.glam || C.plaid) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else if (C.vintage) Gravity.CENTER_HORIZONTAL or Gravity.TOP else Gravity.CENTER))
         if (C.liminal || C.dig) { hero.background = flat(Color.BLACK, T.R_CARD); hero.clipToOutline = true }
-        content.addView(hero, lin(-1, dp(if (C.aero) 226 else if (C.liminal) 200 else if (C.plaid) 190 else if (C.mmo) 220 else if (C.dig) 210 else if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
+        content.addView(hero, lin(-1, dp(if (C.aero) 226 else if (C.liminal) 200 else if (C.plaid) 190 else if (C.mmo) 220 else if (C.dig) 210 else if (C.vintage) 220 else if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
         if (C.pop) {
             // The sign on the wall
             content.addView(streetSign(Personality.Say.STREET, Personality.Say.STREET_DISTRICT),
@@ -198,6 +216,8 @@ private fun MainActivity.noCard() {
     if (C.mmo) content.addView(skillTiles(), lpm(-4, 16))
     if (C.dig) themePill(Personality.Say.MINE, R.drawable.ic_flame) { openMine() }
     if (C.dual) themePill(Personality.Say.DOODLE, R.drawable.ic_pencil) { openDoodle() }
+    if (C.vintage) themePill(Personality.Say.TELEGRAPH, R.drawable.ic_bold) { openTelegraph() }
+    if (C.kawaii) themePill(Personality.Say.OMIKUJI, R.drawable.ic_sparkle) { openOmikuji() }
     if (C.plaid) {
         val lock = pill(Personality.Say.AIR_SHIELD, C.GEM, iconRes = R.drawable.ic_lock)
         lock.asButton(Personality.Say.AIR_SHIELD)
@@ -411,11 +431,12 @@ private fun MainActivity.notesList() {
         content.addView(e, lpm(40, 24))
     }
     if (pinned.isNotEmpty()) {
-        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal || C.plaid || C.mmo || C.dig || C.dual) {
+        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal || C.plaid || C.mmo || C.dig || C.dual || C.vintage || C.funnies || C.kawaii) {
             val lr = row()
             lr.addView(icon(if (C.glam) R.drawable.ic_cherry else if (C.cosmic) R.drawable.ic_diamond else if (C.aero) R.drawable.ic_droplet
                 else if (C.liminal) R.drawable.ic_exitsign else if (C.plaid) R.drawable.ic_aircan else if (C.mmo) R.drawable.ic_coins
-                else if (C.dig) R.drawable.ic_crystal else if (C.dual) R.drawable.ic_pixelstar else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
+                else if (C.dig) R.drawable.ic_crystal else if (C.dual) R.drawable.ic_pixelstar else if (C.vintage) R.drawable.ic_stamp
+                else if (C.funnies) R.drawable.ic_pow else if (C.kawaii) R.drawable.ic_onigiri else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
             lr.addView(label(Personality.Say.PINNED))
             content.addView(lr, lpm(8, 8))
         } else content.addView(label(Personality.Say.PINNED), lpm(8, 8))
@@ -484,6 +505,12 @@ private fun MainActivity.meter() {
         content.addView(OreBin(this, f), lpm(0, 6).apply { height = dp(14) })
     } else if (C.dual) {
         content.addView(PixelMeter(this, f), lpm(0, 6).apply { height = dp(12) })
+    } else if (C.vintage) {
+        content.addView(RulerMeter(this, f, color != C.GEM), lpm(0, 6).apply { height = dp(16) })
+    } else if (C.funnies) {
+        content.addView(PanelMeter(this, f), lpm(0, 6).apply { height = dp(14) })
+    } else if (C.kawaii) {
+        content.addView(BentoMeter(this, f), lpm(0, 6).apply { height = dp(18) })
     } else if (C.plaid) {
         // Ludicrous Speed: how much air is left
         content.addView(AirMeter(this, f), lpm(0, 6).apply { height = dp(12) })
@@ -523,6 +550,7 @@ private fun MainActivity.noteCard(n: Note): View {
         else if (C.cosmic) icon(R.drawable.ic_diamond, 18, null) else if (C.aero) icon(R.drawable.ic_droplet, 18, null)
         else if (C.liminal) icon(R.drawable.ic_exitsign, 18, null) else if (C.plaid) icon(R.drawable.ic_aircan, 18, null)
         else if (C.mmo) icon(R.drawable.ic_coins, 18, null) else if (C.dig) icon(R.drawable.ic_crystal, 18, null) else if (C.dual) icon(R.drawable.ic_pixelstar, 18, null)
+        else if (C.vintage) icon(R.drawable.ic_stamp, 18, null) else if (C.funnies) icon(R.drawable.ic_pow, 18, null) else if (C.kawaii) icon(R.drawable.ic_onigiri, 18, null)
         else icon(R.drawable.ic_pin, 18, C.AMBER),
         lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     b.addView(top)
@@ -720,6 +748,8 @@ internal fun MainActivity.searchTab() {
             if (C.liminal) results.addView(icon(R.drawable.ic_backcat, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.dig) results.addView(icon(R.drawable.ic_crystal, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.dual) results.addView(icon(R.drawable.ic_dualcat, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
+            if (C.funnies) results.addView(icon(R.drawable.ic_pow, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
+            if (C.kawaii) results.addView(icon(R.drawable.ic_onigiri, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.plaid) results.addView(icon(R.drawable.ic_comb, 48, null), lin(dp(64), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             results.addView(tv(Personality.Say.SEARCH_NONE.format(q), 15f, C.SUBTEXT), lpm(4, 0))
             return
@@ -954,6 +984,14 @@ internal fun MainActivity.settingsTab() {
         if (C.mmo) chevronItem(R.drawable.ic_trophy, Personality.Say.SKILLS) { openSkills() }
         if (C.dig) chevronItem(R.drawable.ic_flame, Personality.Say.MINE) { openMine() }
         if (C.dual) chevronItem(R.drawable.ic_pencil, Personality.Say.DOODLE) { openDoodle() }
+        if (C.vintage) chevronItem(R.drawable.ic_bold, Personality.Say.TELEGRAPH) { openTelegraph() }
+        if (C.kawaii) {
+            switchItem(R.drawable.ic_sparkle, "Cherry blossom", prefs.getBoolean("sakura", true)) { _, on ->
+                prefs.edit().putBoolean("sakura", on).apply()
+                updateSnow()
+            }
+            chevronItem(R.drawable.ic_sparkle, Personality.Say.OMIKUJI) { openOmikuji() }
+        }
         if (C.plaid) {
             switchItem(R.drawable.ic_sparkle, "Warp stars", prefs.getBoolean("warp", true)) { _, on ->
                 prefs.edit().putBoolean("warp", on).apply()

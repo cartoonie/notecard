@@ -76,8 +76,8 @@ val LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
 val POSTER: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC)
 /** Furtiger Aero: a clean, friendly humanist sans. */
 val AERO_FACE: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> Typeface.DEFAULT_BOLD; C.plaid -> POSTER; C.mmo -> Typeface.DEFAULT_BOLD; C.dig -> POP_BOLD; C.dual -> MONO_BOLD; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> MEDIUM; C.plaid -> POP_TAG; C.term || C.dual -> Typeface.MONOSPACE; C.mmo -> MEDIUM; C.dig -> POP_TAG; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> Typeface.DEFAULT_BOLD; C.plaid -> POSTER; C.mmo -> Typeface.DEFAULT_BOLD; C.dig -> POP_BOLD; C.dual -> MONO_BOLD; C.vintage -> Old.TYPE_BOLD; C.funnies -> Funnies.LETTERING; C.kawaii -> Kawaii.ROUND; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> MEDIUM; C.plaid -> POP_TAG; C.term || C.dual -> Typeface.MONOSPACE; C.mmo -> MEDIUM; C.dig -> POP_TAG; C.vintage -> Old.TYPE; C.funnies -> Funnies.LETTERING; C.kawaii -> Kawaii.ROUND; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
 val TERMINAL: Boolean get() = Personality.MONO && (C.style == C.NORMAL || C.term)
@@ -89,6 +89,7 @@ fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0): 
         C.term -> Rice.frame(this, color, r)
         C.mmo -> Quest.panel(this, color, r)
         C.dual -> Dual.panel(this, color, r)
+        C.funnies -> Funnies.panel(this, color, r, strokeColor, strokeDp)
         else -> null
     } ?: flat(color, r, strokeColor, strokeDp)
 
@@ -181,7 +182,7 @@ fun Context.tv(
     textSize = size
     setTextColor(color)
     typeface = when {
-        C.paper -> if (bold || medium) SERIF_BOLD else Typeface.SERIF
+        C.paper || C.vintage -> if (bold || medium) SERIF_BOLD else Typeface.SERIF
         bold -> Typeface.DEFAULT_BOLD
         medium -> MEDIUM
         else -> typeface

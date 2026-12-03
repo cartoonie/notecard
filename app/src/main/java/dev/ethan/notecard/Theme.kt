@@ -29,7 +29,10 @@ object C {
      *  TERM: a riced tiling desktop. Gradient window borders, a status bar, fastfetch and a shell.
      *  MMO: an old-school fantasy MMO. Stone panels, yellow text, XP drops, skills and woodcutting.
      *  DIG: space dwarves mining. A dark cave with glowing crystals, flares and a mining run.
-     *  DUAL: a dual-screen handheld. Pixel art on the top screen, a stylus doodle pad. */
+     *  DUAL: a dual-screen handheld. Pixel art on the top screen, a stylus doodle pad.
+     *  VINTAGE: sepia and typewriters. Film grain, a typing typewriter, a telegraph key.
+     *  FUNNIES: the Sunday comics. Inked panels, halftone newsprint, a daily three-panel strip.
+     *  KAWAII: pastel and cherry blossom, Mochi the mascot, and a daily fortune slip. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -44,6 +47,9 @@ object C {
     const val MMO = 11
     const val DIG = 12
     const val DUAL = 13
+    const val VINTAGE = 14
+    const val FUNNIES = 15
+    const val KAWAII = 16
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -68,6 +74,9 @@ object C {
     var mmo = false
     var dig = false
     var dual = false
+    var vintage = false
+    var funnies = false
+    var kawaii = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -110,6 +119,9 @@ object C {
         mmo = t.style == MMO
         dig = t.style == DIG
         dual = t.style == DUAL
+        vintage = t.style == VINTAGE
+        funnies = t.style == FUNNIES
+        kawaii = t.style == KAWAII
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")
