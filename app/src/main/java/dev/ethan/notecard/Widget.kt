@@ -168,6 +168,12 @@ class CatWidget : AppWidgetProvider() {
                     cv.drawCircle(rr.nextFloat() * w, rr.nextFloat() * h, (1f + rr.nextFloat() * 1.6f) * d, sp)
                 }
             }
+            if (C.liminal) {
+                // mono-yellow wallpaper
+                val sp = Paint(Paint.ANTI_ALIAS_FLAG)
+                sp.shader = android.graphics.BitmapShader(Liminal.wallpaper(d), android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+                cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, sp)
+            }
             if (C.aero) {
                 // a little sky under glass: the gradient, a gloss over the top and a few bubbles
                 val sp = Paint(Paint.ANTI_ALIAS_FLAG)

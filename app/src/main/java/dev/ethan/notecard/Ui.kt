@@ -74,8 +74,8 @@ val POP_TAG: Typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
 val LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
 /** Furtiger Aero: a clean, friendly humanist sans. */
 val AERO_FACE: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
-val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
+val HEAD: Typeface get() = when { C.glam -> SCRIPT_BOLD; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> Typeface.DEFAULT_BOLD; C.ritual || C.paper || C.festive -> SERIF_BOLD; C.pop -> POP_BOLD; Personality.MONO -> MONO_BOLD; else -> Typeface.DEFAULT_BOLD }
+val TAG_FONT: Typeface get() = when { C.festive || C.glam -> SERIF_ITALIC; C.cosmic -> LIGHT; C.aero -> AERO_FACE; C.liminal -> MEDIUM; C.ritual || C.paper -> Typeface.SERIF; C.pop -> POP_TAG; Personality.MONO -> Typeface.MONOSPACE; else -> MEDIUM }
 
 /** Monospace titles are on, and the theme isn't using a style of its own. */
 val TERMINAL: Boolean get() = Personality.MONO && C.style == C.NORMAL

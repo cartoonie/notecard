@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Twelve themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Thirteen themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **56 achievements**, with themed names in several themes.
+- **62 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -105,6 +105,7 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Disco, Occasionally** | A light disco-pop theme: a turning disco ball, glitter, a cat with one pink eye and one blue in a feather boa, a convertible cruising past, and saves sealed with a kiss. |
 | **Shine On** | A 70s space-rock theme: deep space with drifting stars and the odd shooting star, thin wide type, cat eyes that drift through every colour, a moon behind the cat, a pig balloon floating by, diamond pins and a wall of bricks for the storage meter. The moon keeps a secret: find the **dark side** for a laser light show, a focus timer and liner notes. |
 | **Furtiger Aero** | A full glass-and-gloss rework of the interface in the spirit of mid-2000s design: a sky behind every screen (clouds, ribbons of light, rising bubbles and a green hill), frosted-glass panels, glossy capsule buttons that glow from below, a glass tab bar, the cat in a soap bubble with orb eyes reflected in a glossy floor, a liquid storage tube, droplet pins, and an **aquarium** with fish you can feed, bubbles to pop, lights to switch off and a desktop-gadget clock. |
+| **Backrooms** | Endless yellow office rooms: mono-yellow wallpaper behind everything with damp stains and lights that flicker, a buzzing fluorescent fixture under every title (tap it), the cat waiting at the dark end of a hallway that never stops, exit-sign pins and a fluorescent-tube meter. Tap the hallway enough and you **noclip** into first-person rooms you can walk through, with a map that fills in, looking for the exit to the next level. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -227,6 +228,7 @@ app/src/main/java/dev/ethan/notecard/
   Altar.kt          the Worship theme's altar screen
   Cosmic.kt         the Shine On theme's stars, moon, pig, brick meter and its secret screen
   Aero.kt           the Furtiger Aero theme: glass drawing, the sky, bubbles, fish and the aquarium
+  Backrooms.kt      the Backrooms theme: wallpaper, flickering lights, the hallway and the noclip maze
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme

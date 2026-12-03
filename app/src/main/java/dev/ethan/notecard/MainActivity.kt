@@ -56,7 +56,7 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
@@ -152,13 +152,14 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             C.glam && prefs.getBoolean("glitter", Personality.GLITTER) -> "glitter"
             C.cosmic && prefs.getBoolean("stars", Personality.STARS) -> "stars"
             C.aero -> "aero"
+            C.liminal -> "wallpaper"
             else -> null
         }
         if (want == snow?.tag) return
         snow?.let { stage.removeView(it) }
         snow = null
         if (want != null) {
-            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); else -> Glitter(this) }
+            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); "wallpaper" -> Wallpaper(this); else -> Glitter(this) }
             v.tag = want
             stage.addView(v, 0, FrameLayout.LayoutParams(-1, -1))
             snow = v
@@ -379,6 +380,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.ALTAR -> leaveAltar()
             screen == Screen.DARK -> leaveDarkSide()
             screen == Screen.AQUA -> leaveAquarium()
+            screen == Screen.NOCLIP -> leaveNoclip()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -1018,6 +1020,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         if (C.cosmic) achieve("crazy_diamond")
         if (C.aero) achieve("glass_act")
+        if (C.liminal) achieve("damp_carpet")
         if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
         val d = java.time.LocalDate.now()
         if (d.monthValue == 12 && d.dayOfMonth == 24) achieve("eve")
@@ -1462,6 +1465,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.ALTAR -> altarScreen()
             Screen.DARK -> darkSideScreen()
             Screen.AQUA -> aquariumScreen()
+            Screen.NOCLIP -> noclipScreen()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()
@@ -1471,9 +1475,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         bar.visibility = if (bar.childCount == 0) View.GONE else View.VISIBLE
         // Snow only drifts behind the main tabs, never behind the editor where you're typing
-        snow?.visibility = if (C.aero || screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
+        snow?.visibility = if (C.aero || C.liminal || screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
         // Aero's sky stays behind every screen, but holds still behind the editor (or when motion is off)
         (snow as? AeroBackdrop)?.calm = screen == Screen.EDIT || !prefs.getBoolean("aero_motion", Personality.AERO_MOTION)
+        // Backrooms: the wallpaper's always there; its lights don't flicker while you type
+        (snow as? Wallpaper)?.calm = screen == Screen.EDIT || !prefs.getBoolean("flicker", Personality.FLICKER)
         if (screen == Screen.TAB) { tabs.visibility = View.VISIBLE; tabBar() } else tabs.visibility = View.GONE
         updateUnsavedBar()
         updateFab()
@@ -1602,6 +1608,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 C.glam -> setImageResource(R.drawable.ic_discocat)
                 C.cosmic -> setImageResource(R.drawable.ic_mooncat)
                 C.aero -> setImageResource(R.drawable.ic_aerocat)
+                C.liminal -> setImageResource(R.drawable.ic_backcat)
                 C.paper -> {
                     // Ink on paper: the usual mark in greyscale
                     setImageResource(R.drawable.ic_ear_mark)
@@ -1615,7 +1622,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (Personality.TITLE_CURSOR && TERMINAL) h.addView(BlinkCursor(this), lin(dp(11), dp(22)).apply { setMargins(dp(4), 0, 0, 0) })
         h.addView(View(this), lin(0, 1, 1f))
         right.forEach { h.addView(it, lin(-2, -2).apply { setMargins(dp(6), 0, 0, 0) }) }
-        content.addView(h, lpm(4, if (C.festive) 6 else 20))
+        content.addView(h, lpm(4, if (C.festive || C.liminal) 6 else 20))
+        if (C.liminal) content.addView(tubeUnderTitle(), lin(-1, dp(24)).apply { setMargins(0, 0, 0, dp(14)) })
         if (C.festive) {
             val lights = FairyLights(this)
             lights.onTwinkle = { achieve("all_bright") }
