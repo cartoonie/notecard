@@ -147,10 +147,21 @@ internal fun MainActivity.leaveFriends() { screen = MainActivity.Screen.TAB; tab
 
 private fun MainActivity.themeName(i: Int) = if (i == Profile.HIDDEN || i !in C.THEMES.indices) null else C.THEMES[i].name
 
+/** A friend's face: the logo of the theme they use, or a plain cat if they keep it to themselves. */
+internal fun MainActivity.friendFace(theme: Int, sizeDp: Int): View {
+    val t = C.THEMES.getOrNull(theme)?.takeIf { theme != Profile.HIDDEN }
+    if (t != null) return icon(logoForStyle(t.style), sizeDp, logoTint(t))
+    val face = FrameLayout(this).apply { background = oval(Color.parseColor("#141018")) }
+    val eyes = row().apply { gravity = Gravity.CENTER }
+    repeat(2) { eyes.addView(View(this).apply { background = oval(C.AMBER) }, lin(dp(sizeDp / 5), dp(sizeDp / 7)).apply { setMargins(dp(2), 0, dp(2), 0) }) }
+    face.addView(eyes, FrameLayout.LayoutParams(-1, -1))
+    return face
+}
+
 internal fun MainActivity.friendsScreen() {
     val head = row()
     head.addView(iconBtn(R.drawable.ic_back, "Back", C.TEXT) { leaveFriends() })
-    head.addView(screenTitle("friends").apply { textSize = 24f }, lin(0, -2, 1f))
+    head.addView(screenTitle(friendsWord()).apply { textSize = 24f }, lin(0, -2, 1f))
     content.addView(head, lpm(0, 8))
     if (!Friends.on(this)) { friendsIntro(); return }
 
@@ -194,12 +205,7 @@ internal fun MainActivity.friendsScreen() {
         val r = row()
         r.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
         r.setPadding(dp(14), dp(10), dp(12), dp(10))
-        val eye = themeName(f.theme)?.let { n -> C.THEMES.firstOrNull { it.name == n }?.eye }?.let { Color.parseColor(it) } ?: C.AMBER
-        val face = FrameLayout(this).apply { background = oval(Color.parseColor("#141018")) }
-        val eyes = row().apply { gravity = Gravity.CENTER }
-        repeat(2) { eyes.addView(View(this).apply { background = oval(eye) }, lin(dp(7), dp(5)).apply { setMargins(dp(2), 0, dp(2), 0) }) }
-        face.addView(eyes, FrameLayout.LayoutParams(-1, -1))
-        r.addView(face, lin(dp(36), dp(36)).apply { setMargins(0, 0, dp(12), 0) })
+        r.addView(friendFace(f.theme, 36), lin(dp(36), dp(36)).apply { setMargins(0, 0, dp(12), 0) })
         val words = col()
         words.addView(tv(f.name, T.BODY_SP, C.TEXT, bold = true))
         val bits = listOfNotNull(themeName(f.theme), if (f.ach != Profile.HIDDEN) "${f.ach} achievements" else null, "code ${FriendCrypto.code(f.key)}")
@@ -294,7 +300,10 @@ internal fun MainActivity.addFriendSheet() {
 
 private fun MainActivity.friendSheet(f: Friends.Friend) {
     val s = newSheet()
-    s.add(tv(f.name, 20f, C.TEXT, bold = true))
+    val top = row()
+    top.addView(friendFace(f.theme, 48), lin(dp(48), dp(48)).apply { setMargins(0, 0, dp(14), 0) })
+    top.addView(tv(f.name, 20f, C.TEXT, bold = true), lin(0, -2, 1f))
+    s.add(top)
     val since = java.time.Instant.ofEpochMilli(f.added).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
         .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy"))
     s.add(tv(listOfNotNull(themeName(f.theme)?.let { "Uses $it" }, if (f.ach != Profile.HIDDEN) "${f.ach} achievements" else null, "friends since $since").joinToString(" · "), 14f, C.SUBTEXT), 4, 4)
@@ -389,11 +398,16 @@ internal fun MainActivity.cardMail(): Pair<String, String?>? {
 }
 
 internal fun MainActivity.mailBanner() {
-    val (who, _) = cardMail() ?: return
+    val m = cardMail()
+    if (m == null) { if (cardState == 3 && Friends.isMine(this, cardExt?.profile?.key)) WidgetData.mail(this, null); return }
+    val who = m.first
+    WidgetData.mail(this, who)
+    val sender = cardExt?.mail?.let { Friends.byFp(this, FriendCrypto.sender(it)) }
     val r = row()
     r.background = ripple(shape(C.SURFACE2, T.R_CARD, C.GEM, 1), T.R_CARD)
     r.setPadding(dp(14), dp(12), dp(12), dp(12))
-    r.addView(icon(R.drawable.ic_friends, 22, C.GEM), lin(dp(22), dp(22)).apply { setMargins(0, 0, dp(12), 0) })
+    if (sender != null) r.addView(friendFace(sender.theme, 28), lin(dp(28), dp(28)).apply { setMargins(0, 0, dp(12), 0) })
+    else r.addView(icon(R.drawable.ic_friends, 22, C.GEM), lin(dp(22), dp(22)).apply { setMargins(0, 0, dp(12), 0) })
     val w = col()
     w.addView(tv("A note from $who", T.BODY_SP, C.TEXT, bold = true))
     w.addView(caption("Tap to read it"))
@@ -408,13 +422,13 @@ private fun MainActivity.mailSheet() {
     val s = newSheet()
     s.add(tv("From $who", 20f, C.TEXT, bold = true))
     when {
-        text != null -> { s.add(tv(text, 17f, C.TEXT).apply { setLineSpacing(0f, 1.2f); setTextIsSelectable(true) }, 10, 16); achieve("mail_read") }
+        text != null -> { s.add(tv(text, 17f, C.TEXT).apply { setLineSpacing(0f, 1.2f); setTextIsSelectable(true) }, 10, 16); achieve("mail_read"); WidgetData.mail(this, null) }
         who.startsWith("Someone") -> s.add(tv("It's sealed for you, but it's from someone who isn't in your friends list, so it can't be opened yet. Add them by tapping their card, then come back.", 14f, C.SUBTEXT), 8, 16)
         else -> s.add(tv("This note couldn't be opened. It may have been damaged, or written for someone else.", 14f, C.SUBTEXT), 8, 16)
     }
     val bytes = (cardExt?.mail?.size ?: 0) + 2
     s.add(Btn(this, "Clear it from the card", Btn.QUIET).tap {
-        s.dismiss(); mailGone = true
+        s.dismiss(); mailGone = true; WidgetData.mail(this, null)
         snack("It comes off the card (freeing $bytes bytes) the next time you save.")
         render()
     }, 0, 8)

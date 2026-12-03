@@ -63,6 +63,9 @@ object Looks {
     /** The current theme's Look, if it has one. */
     val cur: Look? get() = if (C.style < C.GEODE) null else all[C.style]
 
+    /** Any theme style's Look, current or not. */
+    fun forStyle(style: Int): Look? = if (style < C.GEODE) null else all[style]
+
     fun say(key: String): String? {
         val l = cur ?: return null
         if (key == "HOME_SUB" && l.hello.size == 4) {

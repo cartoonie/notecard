@@ -163,27 +163,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     internal fun warp(): WarpField? = snow as? WarpField
 
     internal fun updateSnow() {
-        val want: String? = when {
-            Looks.cur?.backdrop != null -> "look${C.style}"
-            C.festive && prefs.getBoolean("snow", Personality.SNOW) -> "snow"
-            C.glam && prefs.getBoolean("glitter", Personality.GLITTER) -> "glitter"
-            C.cosmic && prefs.getBoolean("stars", Personality.STARS) -> "stars"
-            C.aero -> "aero"
-            C.liminal -> "wallpaper"
-            C.plaid -> "warp"
-            C.dig -> "cave"
-            C.vintage -> "film"
-            C.other -> "damask"
-            C.lab -> "labwall"
-            C.drop -> "stickers"
-            C.kawaii && prefs.getBoolean("sakura", true) -> "sakura"
-            else -> null
-        }
+        val want: String? = backdropKey(this)
         if (want == snow?.tag) return
         snow?.let { stage.removeView(it) }
         snow = null
         if (want != null) {
-            val v: View = if (want.startsWith("look")) Looks.cur!!.backdrop!!(this) else when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); "wallpaper" -> Wallpaper(this); "warp" -> WarpField(this).apply { speed = Plaid.speed }; "cave" -> CaveWall(this); "film" -> FilmGrain(this); "damask" -> Damask(this); "labwall" -> LabWall(this); "stickers" -> Stickers(this); "sakura" -> Sakura(this); else -> Glitter(this) }
+            val v: View = makeBackdrop(this, want)
             v.tag = want
             stage.addView(v, 0, FrameLayout.LayoutParams(-1, -1))
             snow = v
@@ -469,14 +454,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     /** The window's backdrop: the theme colour, or Aero's sky. */
     internal fun paintRoot() {
-        when {
-            Looks.cur?.root != null -> root.background = Looks.cur!!.root!!(this)
-            C.aero -> root.background = Aero.Sky()
-            C.term -> root.background = Rice.Wall()
-            C.funnies -> root.background = Funnies.Newsprint(resources.displayMetrics.density)
-            C.meta -> root.background = Meta.Quilt(resources.displayMetrics.density)
-            else -> root.setBackgroundColor(C.BG)
-        }
+        val d = rootDrawable(this)
+        if (d != null) root.background = d else root.setBackgroundColor(C.BG)
     }
 
     internal fun applyTheme(i: Int) {

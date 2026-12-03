@@ -139,6 +139,12 @@ abstract class Ticking(ctx: Context, private val frameMs: Long = 33L) : View(ctx
     /** One frame: [s] seconds since the last. */
     protected open fun tick(s: Float) { invalidate() }
 
+    /** Runs [sec] seconds of frames at once, without a window: for drawing a still (the widget). */
+    fun advance(sec: Float, step: Float = 0.05f) {
+        var x = 0f
+        while (x < sec) { t += step; tick(step); x += step }
+    }
+
     private fun sync() {
         if (isAttachedToWindow && isShown && windowVisibility == View.VISIBLE) {
             if (anim == null) anim = TimeAnimator().apply {
