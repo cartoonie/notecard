@@ -135,6 +135,16 @@ private fun MainActivity.noCard() {
             val moon = MoonView(this)
             moon.onSecret = { openDarkSide() }
             hero.addView(moon, FrameLayout.LayoutParams(dp(210), dp(210), Gravity.CENTER))
+        } else if (C.plaid) {
+            // A speedometer behind the cat: tap it to go faster. Past ridiculous, everything goes plaid.
+            val gauge = SpeedGauge(this)
+            gauge.onSpeed = { lvl -> warp()?.speed = lvl }
+            gauge.onLudicrous = {
+                achieve("ludicrous")
+                if (Achievements.bump(this, "plaid") >= 5) achieve("plaid")
+                goPlaidNow()
+            }
+            hero.addView(gauge, FrameLayout.LayoutParams(-1, -1))
         } else if (C.liminal) {
             // A hallway that never ends, the cat waiting where it fades into the dark
             val hall = Hallway(this)
@@ -146,9 +156,10 @@ private fun MainActivity.noCard() {
             bubble.onPop = { poppedHero() }
             hero.addView(bubble, FrameLayout.LayoutParams(dp(220), dp(220), Gravity.CENTER))
         }
-        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(if (C.liminal) 96 else if (C.aero) 170 else 240), dp(if (C.pop || C.festive || C.glam || C.aero) 120 else 110), if (C.glam) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else Gravity.CENTER))
+        hero.addView(petEyes(CatEyes.WATCH), FrameLayout.LayoutParams(dp(if (C.liminal) 96 else if (C.aero) 170 else if (C.plaid) 150 else 240), dp(if (C.pop || C.festive || C.glam || C.aero) 120 else if (C.plaid) 70 else 110),
+            if (C.glam || C.plaid) Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM else Gravity.CENTER))
         if (C.liminal) { hero.background = shape(Color.BLACK, T.R_CARD); hero.clipToOutline = true }
-        content.addView(hero, lin(-1, dp(if (C.aero) 226 else if (C.liminal) 200 else if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
+        content.addView(hero, lin(-1, dp(if (C.aero) 226 else if (C.liminal) 200 else if (C.plaid) 190 else if (C.ritual || C.pop || C.glam || C.cosmic) 210 else 140)).apply { setMargins(0, dp(20), 0, dp(if (C.pop) 4 else 16)) })
         if (C.pop) {
             // The sign on the wall
             content.addView(streetSign(Personality.Say.STREET, Personality.Say.STREET_DISTRICT),
@@ -168,6 +179,13 @@ private fun MainActivity.noCard() {
     }
     if (C.cosmic) {
         content.addView(FlyingPig(this).apply { onWave = { achieve("pigs") } }, lin(-1, dp(64)).apply { setMargins(0, 0, 0, dp(16)) })
+    }
+    if (C.plaid) {
+        val lock = pill(Personality.Say.AIR_SHIELD, C.GEM, iconRes = R.drawable.ic_lock)
+        lock.asButton(Personality.Say.AIR_SHIELD)
+        lock.onTap { if (prefs.getBoolean("cockpit_found", false)) openCockpit() else airShieldSheet() }
+        content.addView(lock, lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(8), 0, dp(14)) })
+        content.addView(FlyingRV(this).apply { onWave = { achieve("road_trip") } }, lin(-1, dp(56)).apply { setMargins(0, 0, 0, dp(16)) })
     }
     if (C.aero) {
         content.addView(aquariumPill(), lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(8), 0, dp(14)) })
@@ -375,10 +393,10 @@ private fun MainActivity.notesList() {
         content.addView(e, lpm(40, 24))
     }
     if (pinned.isNotEmpty()) {
-        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal) {
+        if (C.pop || C.glam || C.cosmic || C.aero || C.liminal || C.plaid) {
             val lr = row()
             lr.addView(icon(if (C.glam) R.drawable.ic_cherry else if (C.cosmic) R.drawable.ic_diamond else if (C.aero) R.drawable.ic_droplet
-                else if (C.liminal) R.drawable.ic_exitsign else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
+                else if (C.liminal) R.drawable.ic_exitsign else if (C.plaid) R.drawable.ic_aircan else R.drawable.ic_strawberry, 16, null), lin(dp(16), dp(16)).apply { setMargins(0, 0, dp(6), 0) })
             lr.addView(label(Personality.Say.PINNED))
             content.addView(lr, lpm(8, 8))
         } else content.addView(label(Personality.Say.PINNED), lpm(8, 8))
@@ -431,6 +449,9 @@ private fun MainActivity.meter() {
     if (C.glam) {
         // A slice of watermelon: the flesh is the part of the card in use
         content.addView(MelonMeter(this, f, if (color == C.GEM) Color.parseColor("#e8476e") else color), lpm(0, 6).apply { height = dp(12) })
+    } else if (C.plaid) {
+        // Ludicrous Speed: how much air is left
+        content.addView(AirMeter(this, f), lpm(0, 6).apply { height = dp(12) })
     } else if (C.liminal) {
         // Backrooms: a fluorescent tube, lit as far as the card is full
         content.addView(TubeMeter(this, f, if (color == C.GEM) null else color), lpm(0, 6).apply { height = dp(14) })
@@ -465,7 +486,7 @@ private fun MainActivity.noteCard(n: Note): View {
     if (n.pinned && has('p')) top.addView(
         if (C.pop) icon(R.drawable.ic_strawberry, 18, null) else if (C.glam) icon(R.drawable.ic_cherry, 18, null)
         else if (C.cosmic) icon(R.drawable.ic_diamond, 18, null) else if (C.aero) icon(R.drawable.ic_droplet, 18, null)
-        else if (C.liminal) icon(R.drawable.ic_exitsign, 18, null) else icon(R.drawable.ic_pin, 18, C.AMBER),
+        else if (C.liminal) icon(R.drawable.ic_exitsign, 18, null) else if (C.plaid) icon(R.drawable.ic_aircan, 18, null) else icon(R.drawable.ic_pin, 18, C.AMBER),
         lin(dp(18), dp(18)).apply { setMargins(dp(8), 0, 0, 0) })
     b.addView(top)
     if (burn) {
@@ -660,6 +681,7 @@ internal fun MainActivity.searchTab() {
             if (C.cosmic) results.addView(icon(R.drawable.ic_pig, 48, null), lin(dp(72), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.aero) results.addView(icon(R.drawable.ic_fish, 48, null), lin(dp(64), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.liminal) results.addView(icon(R.drawable.ic_backcat, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
+            if (C.plaid) results.addView(icon(R.drawable.ic_comb, 48, null), lin(dp(64), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             results.addView(tv(Personality.Say.SEARCH_NONE.format(q), 15f, C.SUBTEXT), lpm(4, 0))
             return
         }
@@ -888,6 +910,13 @@ internal fun MainActivity.settingsTab() {
             }
             // Only once you've found it
             if (Noclip.found(ctx)) chevronItem(R.drawable.ic_cards, Personality.Say.NOCLIP) { openNoclip() }
+        }
+        if (C.plaid) {
+            switchItem(R.drawable.ic_sparkle, "Warp stars", prefs.getBoolean("warp", true)) { _, on ->
+                prefs.edit().putBoolean("warp", on).apply()
+                render()
+            }
+            chevronItem(R.drawable.ic_lock, Personality.Say.AIR_SHIELD) { if (prefs.getBoolean("cockpit_found", false)) openCockpit() else airShieldSheet() }
         }
     }
     group("Editor") {
