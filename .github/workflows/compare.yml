@@ -1,5 +1,7 @@
 name: Compare NoteCard APK with the last release
-on: workflow_dispatch
+on:
+  push:
+    branches: [tmp-apk-compare]
 permissions:
   contents: read
 jobs:
