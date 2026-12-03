@@ -109,7 +109,7 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
             "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
-        assertEquals(200, Personality.ACHIEVEMENTS.size)
+        assertEquals(223, Personality.ACHIEVEMENTS.size)
     }
 
     @Test
@@ -117,5 +117,32 @@ class LooksTest {
         assertEquals(8, Mom.TRIGGERS.size)
         assertTrue(Mom.LINES.size >= 10 && Mom.COMMENTS.size >= 6)
         assertTrue(Mom.LINES.all { it == it.lowercase() || it.contains("NFC") })
+    }
+
+    @Test
+    fun everyThemeHasADescriptionAndOneGroup() {
+        for (t in Personality.THEMES) {
+            assertTrue(t.name, !Personality.THEME_DESC[t.name].isNullOrBlank())
+            assertEquals(t.name, 1, Personality.THEME_GROUPS.count { t.name in it.second })
+        }
+        val names = Personality.THEMES.map { it.name }.toSet()
+        assertTrue(Personality.THEME_DESC.keys.all { it in names })
+        assertTrue(Personality.THEME_GROUPS.all { g -> g.second.all { it in names } })
+    }
+
+    @Test
+    fun theOtherHouseHasThreeDecoys() {
+        assertEquals(3, OtherHouse.DECOYS.size)
+        assertTrue(OtherHouse.LINES.size >= 6)
+    }
+
+    @Test
+    fun brickColoursAndPicksLineUp() {
+        assertEquals(Brick.COLORS.size, Brick.NAMES.size)
+        assertEquals(4, Voxel.PICKS.size)
+        assertEquals(8, Voxel.NAMES.size)
+        // a better pick is needed for better ore, and bedrock can't be mined
+        assertTrue(Voxel.TIER[Voxel.DIAMOND] > Voxel.TIER[Voxel.STONE])
+        assertTrue(Voxel.TIER[Voxel.BEDROCK] > 3)
     }
 }

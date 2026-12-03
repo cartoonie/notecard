@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="22.0" android:translateY="22.0" android:scaleX="2.0000" android:scaleY="2.0000">
+  <path android:fillColor="#FF79B8FF" android:pathData="M2 2H30V30H2Z"/>
+  <path android:fillColor="#FF8A5A3A" android:pathData="M2 17H30V30H2Z"/>
+  <path android:fillColor="#FF5AA83A" android:pathData="M2 17H30V21H2Z"/>
+  <path android:fillColor="#FF6CC04A" android:pathData="M2 21H4V22.5H2Z M7 21H9V23H7Z M13 21H15V22H13Z M20 21H22V23H20Z M26 21H28V22.5H26Z"/>
+  <path android:fillColor="#FF6B4428" android:pathData="M4 24H6V26H4Z M17 26H19V28H17Z M24 25H26V27H24Z M10 27H12V29H10Z"/>
+  <path android:fillColor="#FFFFE24A" android:pathData="M24 4H28V8H24Z"/>
+  <path android:fillColor="#FF141414" android:pathData="M9.0 5.0h1.5v1.5h-1.5Z M18.0 5.0h1.5v1.5h-1.5Z M9.0 6.5h1.5v1.5h-1.5Z M10.5 6.5h1.5v1.5h-1.5Z M16.5 6.5h1.5v1.5h-1.5Z M18.0 6.5h1.5v1.5h-1.5Z M9.0 8.0h1.5v1.5h-1.5Z M10.5 8.0h1.5v1.5h-1.5Z M12.0 8.0h1.5v1.5h-1.5Z M13.5 8.0h1.5v1.5h-1.5Z M15.0 8.0h1.5v1.5h-1.5Z M16.5 8.0h1.5v1.5h-1.5Z M18.0 8.0h1.5v1.5h-1.5Z M9.0 9.5h1.5v1.5h-1.5Z M12.0 9.5h1.5v1.5h-1.5Z M13.5 9.5h1.5v1.5h-1.5Z M15.0 9.5h1.5v1.5h-1.5Z M18.0 9.5h1.5v1.5h-1.5Z M9.0 11.0h1.5v1.5h-1.5Z M10.5 11.0h1.5v1.5h-1.5Z M12.0 11.0h1.5v1.5h-1.5Z M13.5 11.0h1.5v1.5h-1.5Z M15.0 11.0h1.5v1.5h-1.5Z M16.5 11.0h1.5v1.5h-1.5Z M18.0 11.0h1.5v1.5h-1.5Z M9.0 12.5h1.5v1.5h-1.5Z M10.5 12.5h1.5v1.5h-1.5Z M12.0 12.5h1.5v1.5h-1.5Z M13.5 12.5h1.5v1.5h-1.5Z M15.0 12.5h1.5v1.5h-1.5Z M16.5 12.5h1.5v1.5h-1.5Z M18.0 12.5h1.5v1.5h-1.5Z M19.5 12.5h1.5v1.5h-1.5Z M10.5 14.0h1.5v1.5h-1.5Z M12.0 14.0h1.5v1.5h-1.5Z M13.5 14.0h1.5v1.5h-1.5Z M15.0 14.0h1.5v1.5h-1.5Z M16.5 14.0h1.5v1.5h-1.5Z M18.0 14.0h1.5v1.5h-1.5Z M10.5 15.5h1.5v1.5h-1.5Z M13.5 15.5h1.5v1.5h-1.5Z M16.5 15.5h1.5v1.5h-1.5Z M18.0 15.5h1.5v1.5h-1.5Z"/>
+  <path android:fillColor="#FFFFD84A" android:pathData="M10.5 9.5h1.5v1.5h-1.5Z M16.5 9.5h1.5v1.5h-1.5Z"/>
+  </group>
+</vector>
