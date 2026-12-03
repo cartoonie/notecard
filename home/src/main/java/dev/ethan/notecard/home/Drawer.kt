@@ -251,8 +251,11 @@ class Drawer(private val a: HomeActivity) : FrameLayout(a) {
 
     fun focusSearch() {
         search.requestFocus()
-        val imm = a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        search.post { imm.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT) }
+        search.post {
+            val c = search.windowInsetsController
+            if (c != null) c.show(android.view.WindowInsets.Type.ime())
+            else (a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(search, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 
     // Swipe down from the top of the list closes it.

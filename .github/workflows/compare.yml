@@ -1,0 +1,35 @@
+name: Compare NoteCard APK with the last release
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: '8.9' }
+      - run: gradle :app:assembleDebug --no-daemon -q
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download v4.2.67 -p 'NoteCard-*.apk' -O old.apk
+      - name: Compare
+        run: |
+          AA=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | head -1)/apkanalyzer
+          NEW=app/build/outputs/apk/debug/app-debug.apk
+          for f in old.apk $NEW; do echo "$f $(stat -c%s $f)"; done
+          $AA manifest print old.apk | grep -v 'versionCode\|versionName' > m-old.xml
+          $AA manifest print $NEW | grep -v 'versionCode\|versionName' > m-new.xml
+          echo "=== MANIFEST DIFF"; diff m-old.xml m-new.xml && echo "(identical)"
+          $AA dex packages --defined-only old.apk | awk '{$2="";$3="";$4="";$5=""; print}' | grep -v '\.R\$\|\.R$\|\.core\.R' | sort > d-old.txt
+          $AA dex packages --defined-only $NEW | awk '{$2="";$3="";$4="";$5=""; print}' | grep -v '\.R\$\|\.R$\|\.core\.R' | sort > d-new.txt
+          echo "classes/methods/fields old: $(wc -l < d-old.txt) new: $(wc -l < d-new.txt)"
+          echo "=== DEX DIFF (R classes excluded)"; diff d-old.txt d-new.txt && echo "(identical)"
+          unzip -Z1 old.apk | sort > f-old.txt; unzip -Z1 $NEW | sort > f-new.txt
+          echo "=== FILE LIST DIFF"; diff f-old.txt f-new.txt && echo "(identical)"
+          $AA resources names --type drawable old.apk | sort > r-old.txt; $AA resources names --type drawable $NEW | sort > r-new.txt
+          echo "=== DRAWABLE NAMES DIFF"; diff r-old.txt r-new.txt && echo "(identical)"
+          for t in mipmap layout xml color; do $AA resources names --type $t old.apk | sort > a; $AA resources names --type $t $NEW | sort > b; echo "=== $t"; diff a b && echo "(identical)"; done
+          unzip -p old.apk 'dev/ethan/notecard/purr.gz' | sha256sum; unzip -p $NEW 'dev/ethan/notecard/purr.gz' | sha256sum
+          echo "=== SIGNER"; $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs old.apk | grep SHA-256; $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs $NEW | grep SHA-256

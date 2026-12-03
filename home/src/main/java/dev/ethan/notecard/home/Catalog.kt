@@ -30,6 +30,7 @@ class Catalog(private val c: Context) {
         fun onPackageAdded(pkg: String, user: Long)
         fun onPackageRemoved(pkg: String, user: Long)
         fun onShortcutsChanged(pkg: String, user: Long, shortcuts: List<ShortcutInfo>)
+        fun onPackageChanged(pkg: String) {}
     }
 
     val launcher: LauncherApps = c.getSystemService(LauncherApps::class.java)
@@ -96,8 +97,10 @@ class Catalog(private val c: Context) {
             val s = serialOf(user)
             refresh { listener?.onPackageAdded(packageName, s) }
         }
-        override fun onPackageChanged(packageName: String, user: UserHandle) { refresh() }
-        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) { refresh() }
+        override fun onPackageChanged(packageName: String, user: UserHandle) { refresh { listener?.onPackageChanged(packageName) } }
+        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
+            refresh { packageNames.forEach { listener?.onPackageChanged(it) } }
+        }
         override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) { refresh() }
         override fun onPackagesSuspended(packageNames: Array<out String>?, user: UserHandle?) { refresh() }
         override fun onPackagesUnsuspended(packageNames: Array<out String>?, user: UserHandle?) { refresh() }

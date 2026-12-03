@@ -1,6 +1,23 @@
 # Changelog
 
-All notable changes to NoteCard. Versions match `versionName` in `app/build.gradle.kts`.
+All notable changes to NoteCard. Versions match `versionName` in `app/build.gradle.kts` (NoteCard) and `home/build.gradle.kts` (NoteCard Home).
+
+## [Unreleased]
+
+### NoteCard Home 0.1 (new, milestone 1)
+- **A new, optional app: NoteCard Home**, a home-screen launcher for people who use NoteCard every day. Separate package and APK (`NoteCardHome-<version>.apk`, attached to every release), no internet permission, no accounts, no analytics.
+- A 4-column home screen with pages, a dock of four, the date at the top (plus a city if you set one), folders with round Pixel-style previews, and the wallpaper behind everything (live wallpapers scroll with the pages).
+- Long-press menus with the app's own shortcuts, App info, Rename, Remove, Add to dock and Uninstall; long-press empty space for Wallpaper and style and Home settings.
+- Drag and drop: move icons, make folders by dropping one icon on another, add to the dock, drag to another page, or drop on Remove / App info / Uninstall.
+- Swipe up anywhere for the app drawer: every app A to Z with a letter scroller, a search box, and suggestions from how often you open things (counted on the phone only).
+- Search matches apps and settings shortcuts; Enter or "Search Brave" opens Brave Search in the Brave browser, or offers your default browser if Brave isn't installed.
+- "Add to home screen" from other apps (pinned shortcuts) works.
+- The layout is kept on the phone, backed up automatically whenever NoteCard Home updates, and can be exported, imported, restored or started over from Home settings.
+- Built not to fall over: every icon, panel and menu is guarded, and if the home screen can't start, a plain searchable list of your apps appears instead.
+
+### Changed
+- NoteCard's code moved into a shared `core` module that NoteCard and NoteCard Home both use. Nothing changes for NoteCard: the same package, class names, settings, achievements, card format and fingerprint unlock. All existing tests moved with the code and pass.
+- Releases now carry both APKs. Obtainium users: set NoteCard's APK filter to `^NoteCard-` if it asks which APK to use.
 
 ## [4.2] - 2026-12-01
 

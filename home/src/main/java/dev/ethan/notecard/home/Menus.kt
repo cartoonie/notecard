@@ -102,7 +102,7 @@ fun HomeActivity.itemMenu(v: IconView, onHome: Boolean) {
             } else if (!layout.contains(app.ref)) {
                 actions.add(MenuAction(R.drawable.ic_plus, "Add to home") { addToHome(app) })
             }
-            if (canUninstall(app)) actions.add(MenuAction(R.drawable.ic_trash, "Uninstall") { uninstall(app) })
+            if (canUninstall(app) && !app.isWork) actions.add(MenuAction(R.drawable.ic_trash, "Uninstall") { uninstall(app) })
         }
         item != null -> actions.add(MenuAction(R.drawable.ic_close, "Remove") { removeItem(item.id) })
     }

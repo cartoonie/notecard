@@ -103,7 +103,7 @@ class HomeActivity : Activity(), Catalog.Listener {
         window.navigationBarColor = Color.TRANSPARENT
         window.isNavigationBarContrastEnforced = false
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         lightBars(look.darkTextOnWallpaper)
 
         root = HomeRoot()
@@ -120,6 +120,7 @@ class HomeActivity : Activity(), Catalog.Listener {
             when (e.action) {
                 android.view.DragEvent.ACTION_DRAG_STARTED -> e.localState is DragPayload
                 android.view.DragEvent.ACTION_DRAG_ENDED -> { finishDrag(); true }
+                android.view.DragEvent.ACTION_DROP -> false // dropped somewhere that isn't a spot: it goes back
                 else -> true
             }
         }
@@ -206,6 +207,10 @@ class HomeActivity : Activity(), Catalog.Listener {
         if (added.isEmpty()) return
         for (a in added) layout.addApp(a.ref, fromPage = 0)
         Home.changed()
+    }
+
+    override fun onPackageChanged(pkg: String) {
+        icons.forget(pkg) // an update may have changed its icon or name
     }
 
     override fun onPackageRemoved(pkg: String, user: Long) {
@@ -575,7 +580,9 @@ class HomeActivity : Activity(), Catalog.Listener {
                     val dy = downY - e.rawY
                     if (!swiping && dy > slop && dy > abs(e.rawX - downX) * 1.2f) {
                         swiping = true
-                        drawerDrag(MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_DOWN }, fromHome = true)
+                        val start = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_DOWN }
+                        drawerDrag(start, fromHome = true)
+                        start.recycle()
                     }
                 }
             }
@@ -890,7 +897,7 @@ class HomeActivity : Activity(), Catalog.Listener {
                 android.view.DragEvent.ACTION_DRAG_STARTED -> true
                 android.view.DragEvent.ACTION_DRAG_ENTERED -> { v.background = Look.round(Look.withAlpha(look.accent, 0.85f), dp(24).toFloat()); true }
                 android.view.DragEvent.ACTION_DRAG_EXITED -> { v.background = Look.round(Look.withAlpha(Color.BLACK, 0.35f), dp(24).toFloat()); true }
-                android.view.DragEvent.ACTION_DROP -> { Guard.guard("drop action", Unit) { go() }; true }
+                android.view.DragEvent.ACTION_DROP -> { root.post { Guard.guard("drop action", Unit) { go() } }; true }
                 else -> true
             }
         }
