@@ -85,12 +85,12 @@ class ThemeTest {
     }
 
     @Test fun xpCurveMatchesTheClassicTable() {
-        assertEquals(0L, Quest.xpFor(1))
-        assertEquals(83L, Quest.xpFor(2))
-        assertEquals(1154L, Quest.xpFor(10))
-        assertEquals(13034431L, Quest.xpFor(99))
-        assertEquals(99, Quest.levelOf(13034431L))
-        assertEquals(1, Quest.levelOf(82L))
+        assertEquals(0L, XpCurve.xpFor(1))
+        assertEquals(83L, XpCurve.xpFor(2))
+        assertEquals(1154L, XpCurve.xpFor(10))
+        assertEquals(13034431L, XpCurve.xpFor(99))
+        assertEquals(99, XpCurve.levelOf(13034431L))
+        assertEquals(1, XpCurve.levelOf(82L))
     }
 
     @Test fun achievementKeysAreUnique() {

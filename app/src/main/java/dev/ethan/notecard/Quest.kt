@@ -23,8 +23,9 @@ import android.widget.TextView
  * hard shadows, a minimap, XP drops when you save, skills that level to 99 on the classic curve,
  * and a tree to chop while you wait. Original art and wording; no game's names, logos or assets.
  */
-object Quest {
-    /** XP needed for a level, using the classic curve: level 99 needs about 13 million. */
+/** The classic XP curve, in plain Kotlin (no Android) so it can be unit-tested. */
+object XpCurve {
+    /** XP needed for a level: level 99 needs about 13 million. */
     fun xpFor(level: Int): Long {
         var pts = 0.0
         for (l in 1 until level) pts += Math.floor(l + 300.0 * Math.pow(2.0, l / 7.0))
@@ -32,6 +33,11 @@ object Quest {
     }
     private val table = LongArray(100) { if (it == 0) 0 else xpFor(it) }
     fun levelOf(xp: Long): Int { var l = 1; while (l < 99 && xp >= table[l + 1]) l++; return l }
+}
+
+object Quest {
+    fun xpFor(level: Int) = XpCurve.xpFor(level)
+    fun levelOf(xp: Long) = XpCurve.levelOf(xp)
 
     class Skill(val key: String, val name: String, val glyph: String, val color: Int, val xp: (Context) -> Long)
 
