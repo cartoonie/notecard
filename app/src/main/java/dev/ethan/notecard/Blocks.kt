@@ -256,7 +256,7 @@ internal fun MainActivity.mineSlice() {
         craft.removeAllViews()
         fun recipe(label: String, can: Boolean, done: Boolean, go: () -> Unit) {
             val b = Btn(this, if (done) "$label ✓" else label, Btn.QUIET); b.setOn(can && !done)
-            b.tap { if (can && !done) { go(); performHapticFeedback(HapticFeedbackConstants.CONFIRM); refresh() } }
+            b.tap { if (can && !done) { go(); root.buzz(HapticFeedbackConstants.CONFIRM); refresh() } }
             craft.addView(b, lpm(0, 6))
         }
         recipe("Torch (1 coal): light up the deep", i[Voxel.COAL] >= 1, MineSlice.torch) { i[Voxel.COAL]--; MineSlice.torch = true; achieve("torch_lit") }
