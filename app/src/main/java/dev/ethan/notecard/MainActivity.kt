@@ -43,7 +43,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
 
 /** A card that arrived while the tutorial was showing. */
-internal class Arrived(val p: ByteArray?, val foreign: Boolean, val id: String?)
+internal class Arrived(val p: ByteArray?, val foreign: Boolean, val id: String?, val ext: ByteArray? = null)
 
 /** What was sealed for the current save, so the result can be applied safely. */
 internal class Prepared(
@@ -56,10 +56,12 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP, COCKPIT, TERM, SKILLS, MINE, DOODLE, TELEGRAPH, OMIKUJI, TEST, DESIGN, META, SNAKE, LOOK }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA, NOCLIP, COCKPIT, TERM, SKILLS, MINE, DOODLE, TELEGRAPH, OMIKUJI, TEST, DESIGN, META, SNAKE, LOOK, FRIENDS }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
+        /** mailDone's word for "they already have a note waiting". */
+        const val MAIL_OCCUPIED = "occupied"
         // Save sheet states
         internal const val PREPARING = 0
         internal const val WAITING = 1
@@ -128,6 +130,17 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     private var wrongInRow = 0
     internal var pendingCard: Arrived? = null
     internal var nfcState = 0                 // 0 ok, 1 off, 2 no NFC
+    /** The friends record on the current card (a profile and maybe a note), as last read or written. */
+    internal var cardExt: ExtData? = null
+    /** The note from a friend was cleared; it comes off the card at the next save. */
+    internal var mailGone = false
+    /** Mode 5: what to do with a friend's card. Mode 6: the note to leave on one. */
+    @Volatile internal var friendScan: ((Profile?, Boolean) -> Unit)? = null
+    @Volatile internal var mailJob: MailJob? = null
+    internal var mailDone: ((String?) -> Unit)? = null
+    /** The friends record going onto the card with the save being prepared, and what had to be left off. */
+    @Volatile private var pendingExt: ByteArray? = null
+    private var extLeftOff: String? = null
     private var nfc: NfcAdapter? = null
     private val nfcBusy = AtomicBoolean(false)
     internal val worker: ExecutorService = Executors.newSingleThreadExecutor()
@@ -306,6 +319,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         // Build the compression model now, off the main thread, so the first size check is instant.
         worker.execute { Vault.warmUp() }
         render()
+        // People who used the app before friends existed hear about it once. New people meet it in the tour.
+        if (pa.getBoolean("seen_tut", false) && !pa.getBoolean("seen_friends_news", false) && savedInstanceState == null)
+            root.postDelayed({ if (!isDestroyed && sheets.isEmpty() && screen == Screen.TAB) friendsNews() }, 900)
         // Only a fresh start handles the launch intent. After a restart it would replay an old card.
         if (savedInstanceState == null) root.post { handleIntent(intent) }
     }
@@ -379,7 +395,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         // getMaxSize() needs no connect()
         val cap = try { tag?.let { Ndef.get(it)?.maxSize } } catch (e: Exception) { null }
         val p = extract(m) ?: return
-        onCardArrived(p, false, cap, Cards.idOf(tag?.id))
+        onCardArrived(p, false, cap, Cards.idOf(tag?.id), extractExt(m))
     }
 
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
@@ -404,6 +420,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.META -> leaveMeta()
             screen == Screen.SNAKE -> leaveSnake()
             screen == Screen.LOOK -> leaveLookPage()
+            screen == Screen.FRIENDS -> leaveFriends()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -554,6 +571,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             1 -> writeTag(tag)
             2 -> wipeTag(tag)
             4 -> backupTag(tag)
+            5 -> friendCardTag(tag)
+            6 -> mailTag(tag)
             0 -> readTag(tag)
             else -> { }
         }
@@ -562,18 +581,100 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     private fun extract(m: NdefMessage?): ByteArray? =
         m?.records?.firstOrNull { it.tnf == NdefRecord.TNF_MIME_MEDIA && String(it.type) == Vault.MIME }?.payload
 
+    /** The friends record, if the card has one: a typeless record after the notes. */
+    private fun extractExt(m: NdefMessage?): ByteArray? =
+        m?.records?.firstOrNull { it.tnf == NdefRecord.TNF_UNKNOWN && Ext.isExt(it.payload) }?.payload
+
+    private fun extRecord(b: ByteArray) = NdefRecord(NdefRecord.TNF_UNKNOWN, null, null, b)
+
+    /** The notes record, plus the friends record when there is one. */
+    private fun cardMessage(data: ByteArray, ext: ByteArray?) =
+        if (ext == null) NdefMessage(NdefRecord.createMime(Vault.MIME, data)) else NdefMessage(NdefRecord.createMime(Vault.MIME, data), extRecord(ext))
+
+    /** Mode 5: read just the profile off a friend's card. */
+    private fun friendCardTag(tag: Tag) {
+        try {
+            val ndef = Ndef.get(tag)
+            var ext: ByteArray? = null
+            var notes = false
+            if (ndef != null) {
+                ndef.connect()
+                try {
+                    val m = ndef.ndefMessage ?: ndef.cachedNdefMessage
+                    ext = extractExt(m); notes = extract(m) != null
+                } finally { try { ndef.close() } catch (e: Exception) { } }
+            }
+            val prof = Ext.decode(ext)?.profile
+            val hasNotes = notes
+            runOnUiThread { friendScan?.invoke(prof, hasNotes) }
+        } catch (e: Exception) {
+            runOnUiThread { root.buzz(HapticFeedbackConstants.REJECT); snack(Personality.Say.READ_FAILED, error = true) }
+        }
+    }
+
+    /** Mode 6: put a sealed note on a friend's card, leaving everything else on it exactly as it was. */
+    private fun mailTag(tag: Tag) {
+        val job = mailJob ?: return
+        if (!nfcBusy.compareAndSet(false, true)) return
+        var err: String? = null
+        try {
+            val ndef = Ndef.get(tag)
+            if (ndef == null) err = "That card has nothing for friends on it."
+            else {
+                ndef.connect()
+                try {
+                    val m: NdefMessage? = ndef.ndefMessage ?: ndef.cachedNdefMessage
+                    val cur: ExtData? = Ext.decode(extractExt(m))
+                    val prof: Profile? = cur?.profile
+                    err = if (m == null || prof == null) "That card has no profile on it, so a note can't be sealed for it."
+                    else if (!prof.key.contentEquals(job.key)) "That's not ${job.name}'s card. It belongs to ${prof.name}."
+                    else if (cur?.mail != null && !job.replace) MAIL_OCCUPIED
+                    else if (!ndef.isWritable) "That card is read-only."
+                    else {
+                        val ext = Ext.encode(ExtData(prof, job.box))!!
+                        val recs = m.records.filterNot { it.tnf == NdefRecord.TNF_UNKNOWN && Ext.isExt(it.payload) } + extRecord(ext)
+                        val nm = NdefMessage(recs.toTypedArray())
+                        if (nm.toByteArray().size > ndef.maxSize) "Their card is too full for that note. Try a shorter one."
+                        else { ndef.writeNdefMessage(nm); null }
+                    }
+                } finally { try { ndef.close() } catch (e: Exception) { } }
+            }
+        } catch (e: Exception) {
+            err = "Writing the note failed. Hold the card steady and try again."
+        } finally {
+            nfcBusy.set(false)
+        }
+        val e = err
+        runOnUiThread { mailDone?.invoke(e) }
+    }
+
+    /** The friends record this save should carry: my profile (or the card owner's, if it isn't mine) and any note still waiting. */
+    internal fun buildExt(dropMail: Boolean = false, dropProfile: Boolean = false): ByteArray? {
+        val cur = cardExt
+        val curProf = cur?.profile
+        val prof = when {
+            dropProfile -> null
+            curProf != null && !Friends.isMine(this, curProf.key) -> curProf
+            else -> Friends.myProfile(this, prefs.getInt("theme", 0))
+        }
+        val mail = if (dropMail || mailGone || prof == null || curProf == null || !curProf.key.contentEquals(prof.key)) null else cur?.mail
+        return Ext.encode(ExtData(prof, mail))
+    }
+
     private fun readTag(tag: Tag) {
         try {
             val ndef = Ndef.get(tag)
             var p: ByteArray? = null
             var f = false
             var cap: Int? = null
+            var ext: ByteArray? = null
             if (ndef != null) {
                 ndef.connect()
                 try {
                     cap = ndef.maxSize
                     val m = ndef.ndefMessage ?: ndef.cachedNdefMessage
                     p = extract(m)
+                    ext = extractExt(m)
                     f = p == null && m != null && m.records.any { it.tnf != NdefRecord.TNF_EMPTY }
                 } finally {
                     try { ndef.close() } catch (e: Exception) { }
@@ -583,7 +684,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             val rf = f
             val rc = cap
             val id = Cards.idOf(tag.id)
-            runOnUiThread { onCardArrived(rp, rf, rc, id) }
+            val re = ext
+            runOnUiThread { onCardArrived(rp, rf, rc, id, re) }
         } catch (e: Exception) {
             runOnUiThread {
                 root.buzz(HapticFeedbackConstants.REJECT)
@@ -626,10 +728,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val known = payload
         val old = oldPass
         val cap = maxSize
+        val ext = pendingExt
         if (!nfcBusy.compareAndSet(false, true)) return
         try {
             runOnUiThread { if (gen == saveGen && mode == 1) setSaveState(WRITING) }
-            val m = NdefMessage(NdefRecord.createMime(Vault.MIME, data))
+            val m = cardMessage(data, ext)
             val r = put(tag, m, cap) { existing ->
                 when {
                     existing == null -> null                                  // blank or foreign card
@@ -639,9 +742,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 }
             }
             val tid = Cards.idOf(tag.id)
-            runOnUiThread { onWriteDone(gen, data, r.err, r.capacity, tid) }
+            runOnUiThread { onWriteDone(gen, data, r.err, r.capacity, tid, ext) }
         } catch (e: Exception) {
-            runOnUiThread { onWriteDone(gen, data, "Write failed. Hold the card steady and try again.", null, null) }
+            runOnUiThread { onWriteDone(gen, data, "Write failed. Hold the card steady and try again.", null, null, ext) }
         } finally {
             nfcBusy.set(false)
         }
@@ -666,16 +769,22 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     // ================================================================ card arrival (main thread)
     /** Every card arrival (reader mode and the NDEF intent) comes through here. */
-    internal fun onCardArrived(p: ByteArray?, foreign: Boolean, capacity: Int?, id: String?) {
+    internal fun onCardArrived(p: ByteArray?, foreign: Boolean, capacity: Int?, id: String?, ext: ByteArray? = null) {
         if (isFinishing || isDestroyed || mode != 0) return
         if (capacity != null && capacity > 0) maxSize = capacity
         root.buzz(HapticFeedbackConstants.CLOCK_TICK)
         if (screen == Screen.TUTORIAL) {
-            pendingCard = Arrived(p, foreign, id)
+            pendingCard = Arrived(p, foreign, id, ext)
             snack(Personality.Say.CARD_DURING_TOUR)
             return
         }
         val same = p != null && payload != null && p.contentEquals(payload)
+        if (same && (cardState == 2 || cardState == 3)) {
+            // Same notes, but a friend may have left a note on it since.
+            val e = Ext.decode(ext)
+            if (!(e?.mail ?: ByteArray(0)).contentEquals(cardExt?.mail ?: ByteArray(0))) { cardExt = e; mailGone = false; render() }
+            else cardExt = e
+        }
         if (cardState == 3 && same) {
             snack(Personality.Say.SAME_CARD_OPEN)
             return
@@ -685,15 +794,17 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             return
         }
         if (hasUnsaved()) {
-            showUnsavedSheet(p, foreign, id)
+            showUnsavedSheet(p, foreign, id, ext)
             return
         }
-        gotCard(p, foreign, id)
+        gotCard(p, foreign, id, ext)
     }
 
-    internal fun gotCard(p: ByteArray?, foreign: Boolean, id: String?) {
+    internal fun gotCard(p: ByteArray?, foreign: Boolean, id: String?, ext: ByteArray? = null) {
         closeSheets()
         cardId = id
+        cardExt = Ext.decode(ext)
+        mailGone = false
         wrongInRow = 0
         cardGen++
         unlocking = false
@@ -750,7 +861,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     internal fun usedBytes() = Vault.estimate(Codec.encode(notes.toList(), plugins.toSet(), cardPet()))
 
-    private fun showUnsavedSheet(p: ByteArray?, foreign: Boolean, id: String?) {
+    private fun showUnsavedSheet(p: ByteArray?, foreign: Boolean, id: String?, ext: ByteArray?) {
         closeSheets()
         val s = newSheet()
         val same = p != null && payload != null && p.contentEquals(payload)
@@ -795,7 +906,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         s.add(Btn(this, "Discard and open new card", Btn.DANGER).tap {
             s.dismiss()
             editing = null; editField = null; burnNote = null
-            gotCard(p, foreign, id)
+            gotCard(p, foreign, id, ext)
         }, 0, 8)
         s.add(Btn(this, "Cancel", Btn.QUIET).tap { s.dismiss() })
         s.show()
@@ -1117,6 +1228,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val pwChanged = passChanged
         val wasNew = oldPass == null
         val cap = maxSize
+        // The friends record rides along if there's room. Notes always come first: the note from a
+        // friend is left off before the profile, and the profile before the notes.
+        val extFull = buildExt()
+        val extNoMail = buildExt(dropMail = true)
         showSaveSheet(KIND_SAVE)
         saveGen++
         val gen = saveGen
@@ -1127,12 +1242,24 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         worker.execute {
             var data: ByteArray? = null
             var size = 0
+            var ext: ByteArray? = null
+            var leftOff: String? = null
             try {
                 data = Vault.seal(Codec.encode(snapNotes, snapPlugs, snapPet), p)
-                size = NdefMessage(NdefRecord.createMime(Vault.MIME, data)).toByteArray().size
+                size = cardMessage(data, null).toByteArray().size
+                val tries = mutableListOf<Pair<ByteArray?, String?>>()
+                if (extFull != null) tries.add(extFull to null)
+                if (extNoMail != null && !extNoMail.contentEquals(extFull)) tries.add(extNoMail to "The note from your friend was left off to make room.")
+                for ((cand, why) in tries) {
+                    val sz2 = cardMessage(data, cand).toByteArray().size
+                    if (sz2 <= cap) { ext = cand; size = sz2; leftOff = why; break }
+                }
+                if (ext == null && extFull != null) leftOff = "Your friends profile was left off to make room."
             } catch (e: Exception) { }
             val d = data
             val sz = size
+            val dExt = ext
+            val dLeft = leftOff
             runOnUiThread {
                 if (isDestroyed || gen != saveGen || saveSheet == null) return@runOnUiThread
                 if (d == null) {
@@ -1149,6 +1276,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     return@runOnUiThread
                 }
                 prepared = Prepared(gen, snapNotes.map { Codec.encodeNote(it) }, snapPlugs, p, pwChanged, d, wasNew, snapPetEnc)
+                pendingExt = dExt
+                extLeftOff = dLeft
                 pendingWrite = d
                 mode = 1
                 setSaveState(WAITING)
@@ -1156,7 +1285,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
     }
 
-    private fun onWriteDone(gen: Int, data: ByteArray, err: String?, cap: Int?, tid: String?) {
+    private fun onWriteDone(gen: Int, data: ByteArray, err: String?, cap: Int?, tid: String?, ext: ByteArray? = null) {
         if (isDestroyed) return
         if (cap != null && cap > 0) maxSize = cap
         if (err != null) {
@@ -1170,6 +1299,11 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val pr = prepared
         if (pr == null || pr.gen != gen || !pr.data.contentEquals(data)) return
         payload = data
+        cardExt = Ext.decode(ext)
+        if (cardExt?.mail == null) mailGone = false
+        if (cardExt?.profile != null && Friends.isMine(this, cardExt?.profile?.key)) achieve("profile_on")
+        extLeftOff?.let { why -> main.postDelayed({ if (!isDestroyed) snack(why) }, 1800) }
+        extLeftOff = null
         oldPass = pr.pass
         baseline = pr.noteItems
         basePlugins = pr.plugins
@@ -1229,6 +1363,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         mode = 0
         cardGen++
+        cardExt = null; mailGone = false
         unlocking = false
         if (tid != null) {
             Cards.forget(this, tid)
@@ -1522,6 +1657,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.META -> metaScreen()
             Screen.SNAKE -> snakeScreen()
             Screen.LOOK -> lookPage()
+            Screen.FRIENDS -> friendsScreen()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()

@@ -60,7 +60,8 @@ internal val STEPS = listOf(
     Step(R.drawable.ic_lock, "Pick a password", "A new card asks for a password, and everything on it is encrypted with that. Pick one you'll remember."),
     Step(R.drawable.ic_fingerprint, "Unlock with your fingerprint", "After your first unlock, turn on fingerprint unlock in Settings so you stop retyping the password."),
     Step(R.drawable.ic_pencil, "Write your way", "Tap + to insert tasks, headings and links. Press Enter to continue a list."),
-    Step(R.drawable.ic_nfc, "Save to the card", "Edits stay on your phone until you tap Save and touch the card again. The bar at the bottom shows what isn't on the card yet.")
+    Step(R.drawable.ic_nfc, "Save to the card", "Edits stay on your phone until you tap Save and touch the card again. The bar at the bottom shows what isn't on the card yet."),
+    Step(R.drawable.ic_friends, "Friends, if you want", "Optional, and off until you turn it on in Settings → Friends. Add friends by tapping their card and leave each other sealed notes on your cards. All offline: no account, nothing online, and your notes stay locked.")
 )
 
 // ==================================================================== notes tab
@@ -446,6 +447,7 @@ private fun MainActivity.notesList() {
     cardRow()
     meter()
     petCard()
+    mailBanner()
     val allTags = notes.filter { !isBurn(it) }.flatMap { it.tags }.distinct().sorted()
     if (has('t') && allTags.isNotEmpty()) {
         val chips = mutableListOf<View>()
@@ -1060,6 +1062,10 @@ internal fun MainActivity.settingsTab() {
             chevronItem(R.drawable.ic_lock, Personality.Say.AIR_SHIELD) { if (prefs.getBoolean("cockpit_found", false)) openCockpit() else airShieldSheet() }
         }
     }
+    group("Friends") {
+        val n = Friends.list(ctx).size
+        chevronItem(R.drawable.ic_friends, "Friends", value = ctx.caption(if (!Friends.on(ctx)) "Off" else if (n == 1) "1 friend" else "$n friends")) { openFriends() }
+    }
     group("Editor") {
         switchItem(R.drawable.ic_keyboard, "Keyboard suggestions", suggestOn()) { _, on ->
             prefs.edit().putBoolean("suggest", on).apply()
@@ -1311,13 +1317,13 @@ internal fun MainActivity.tutorial() {
 }
 
 internal fun MainActivity.finishTutorial() {
-    prefs.edit().putBoolean("seen_tut", true).apply()
+    prefs.edit().putBoolean("seen_tut", true).putBoolean("seen_friends_news", true).apply()
     screen = MainActivity.Screen.TAB
     tab = MainActivity.Tab.NOTES
     render()
     val pc = pendingCard
     pendingCard = null
-    if (pc != null) onCardArrived(pc.p, pc.foreign, null, pc.id)
+    if (pc != null) onCardArrived(pc.p, pc.foreign, null, pc.id, pc.ext)
 }
 
 // ==================================================================== flashcards

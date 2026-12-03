@@ -9,6 +9,7 @@ JVM tests live in `app/src/test/java/dev/ethan/notecard/` and run on every build
 | `VaultTest` | v3 round trip, wrong password, `estimate` against the real NDEF size, legacy v1 and v2 cards, a legacy card whose salt starts with `0x03` |
 | `ModelTest` | `Codec` round trip (pinned, burn, repeat, plugins), tags vs hex colours, titles, plain-URL matching, the Markdown-stripping preview |
 | `FeaturesTest` | Kanban moves across three columns, list continuation on Enter, checkbox markers, flashcards skip burn notes, password strength |
+| `FriendsTest` | Key compression, sealed notes (only the recipient opens them, the sender can't be faked, any changed byte is caught), note and profile sizes, the friends record round trip, damaged records, name trimming, HKDF against RFC 5869 |
 | `LooksTest` | The Toolpath G-code reader (samples, relative moves, arcs and full circles, skipped codes, M30), the café menu, the dive's depths and zones, full-width mixtape titles, garden growth and plurals, and the new achievements |
 
 Run them locally with:
@@ -86,4 +87,13 @@ Run through this on a real phone before tagging a release.
 56. Little Door: wallpaper and dust behind the app; home: tap to open the door (tunnel glows, the cat walks in), tap to close. The dragonfly glows when tapped. The other side: drag the flashlight, tap keys (chime) and decoys ("Just a thimble"); three keys open the door and record a best time.
 57. Bricks: studded panels and faint studs behind; the brick cat builds, tap knocks it over and it rebuilds; the car falls apart when tapped. Building plate: bricks drop and snap onto the highest brick under them; undo and clear.
 58. Blocks: square stars and a grass strip behind; home cycles day and night, tap mines a block. The mine: only blocks next to air can be mined, iron needs a stone pick, gold and diamond an iron pick; below six layers it's dark until a torch; bedrock can't be broken.
+59. Friends (two phones and two cards):
+    - Updating from an older version shows "New: friends (optional)" once; a fresh install shows it in the tour instead.
+    - Settings → Friends starts off. Turn it on with a name; save to your card; the save size grows by about 44 bytes.
+    - On the other phone: Add a friend, tap your card: added, with the matching friend code. Tapping a card with no profile, or your own card, says so.
+    - Leave a note: it seals, then tap the friend's card. Tapping the wrong card names whose card it is. A second note asks before replacing.
+    - Unlock the card on its owner's phone: the note banner appears; it opens; Clear it, save, and it's gone from the card (size drops).
+    - Older app version: the card still opens and saves normally (the friends record is dropped by the old version's save).
+    - A nearly full card: saving drops the friend's note, then the profile, with a message, and never the notes.
+    - Turn off and Forget everything work; nothing friends-related is written while it's off.
 

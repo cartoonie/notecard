@@ -87,7 +87,8 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **223 achievements**, with themed names in several themes.
+- **229 achievements**, with themed names in several themes.
+- **Friends, optional and offline**: add friends by tapping their card, and leave each other short sealed notes on your cards. No account and nothing online; off until you turn it on. See [Friends](#friends).
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -292,6 +293,18 @@ docs/                                    code tour, testing guide, banner
 Nearly everything about NoteCard's look and voice lives in one file, [`Personality.kt`](app/src/main/java/dev/ethan/notecard/Personality.kt): corner shapes, fonts, the cat's eyes, every theme's colours, the Paper and Christmas effects, and nearly every message the app shows. Change a value, and the next build picks it up. The [code tour](docs/CODE_TOUR.md) explains the rest of the code in plain English.
 
 Two things must never change once released: `Purr.java` and its primer (cards compressed with them have to keep opening), and the card format in `Vault.kt`. Add new versions alongside them instead.
+
+## Friends
+
+Friends are optional and off by default (Settings → Friends). Nothing goes online.
+
+- **Your identity** is a P-256 key pair made on your phone the first time you turn friends on. The private half is wrapped by the phone's keystore and never leaves it.
+- **Your profile** (a name you choose, and if you like your theme and achievement count) goes onto the cards you save to, in a small record after the notes: 44 bytes for a five-letter name. Older versions of the app ignore it. Your notes stay encrypted as before; friends only ever read the profile.
+- **Adding a friend**: Settings → Friends → Add a friend, then hold their card to your phone. Their profile goes into your friends list, which stays on your phone.
+- **Leaving a note**: pick a friend, write up to 140 characters, and tap their card. The note is sealed with a key only the two of you can work out (ECDH, HKDF-SHA256, AES-256-GCM), so only they can open it and only you could have written it. It takes 26 bytes plus the (compressed) text. Their notes are copied back untouched. A card holds one note at a time, and you're asked before replacing one.
+- **Reading a note**: it appears at the top of your notes when you unlock the card, and comes off the card the next time you save if you clear it. It's never stored on the phone.
+- **Room**: notes always come first. If a save doesn't fit, a friend's note is left off before your profile, and your profile before any notes.
+- **Off switches**: stop putting your profile on cards, hide your theme or achievements, turn friends off, or forget everything (your identity and friends list).
 
 ## Credits and notices
 

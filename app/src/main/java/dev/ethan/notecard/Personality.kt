@@ -1022,6 +1022,13 @@ object Personality {
         Ach("iron_age", "Iron Age", "Craft an iron pick (Blocks)."),
         Ach("diamonds", "Diamonds!", "Find a diamond (Blocks)."),
         Ach("diamond_pick", "Overkill", "Craft a diamond pick (Blocks)."),
-        Ach("rock_bottom", "Rock Bottom", "Dig down to bedrock (Blocks).")
+        Ach("rock_bottom", "Rock Bottom", "Dig down to bedrock (Blocks)."),
+        // Friends
+        Ach("friends_on", "Open Door", "Turn on friends."),
+        Ach("profile_on", "Name Tag", "Put your friends profile on a card."),
+        Ach("friend_1", "Plus One", "Add a friend by tapping their card."),
+        Ach("friend_5", "Friend Group", "Have five friends."),
+        Ach("mail_sent", "Passing Notes", "Leave a note on a friend's card."),
+        Ach("mail_read", "You've Got a Note", "Read a note a friend left on your card.")
     )
 }
