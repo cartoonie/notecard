@@ -56,7 +56,8 @@ class Ach(
     private val ritual: String? = null,
     private val festive: String? = null,
     private val glam: String? = null,
-    private val cosmic: String? = null
+    private val cosmic: String? = null,
+    private val aero: String? = null
 ) {
     /** The title to show: Merseybeat, Worship, Christmas, Disco, Occasionally and Shine On swap in their own when there is one. */
     val shown: String get() = when {
@@ -65,6 +66,7 @@ class Ach(
         C.festive && festive != null -> festive
         C.glam && glam != null -> glam
         C.cosmic && cosmic != null -> cosmic
+        C.aero && aero != null -> aero
         else -> title
     }
 }
@@ -91,6 +93,9 @@ object Achievements {
         prefs(c).edit().putInt("n_$counter", n).apply()
         return n
     }
+
+    /** A counter's current value. */
+    fun count(c: Context, counter: String): Int = prefs(c).getInt("n_$counter", 0)
 
     fun reset(c: Context, counter: String) { prefs(c).edit().putInt("n_$counter", 0).apply() }
 

@@ -70,7 +70,7 @@ internal fun MainActivity.editScreen() {
         setPadding(0, dp(8), 0, dp(8))
         inputType = editorType()
         highlightColor = C.alpha(C.GEM, 0.35f)
-        textCursorDrawable = shape(C.GEM, 1).apply { setSize(dp(2), dp(20)) }
+        textCursorDrawable = flat(C.GEM, 1).apply { setSize(dp(2), dp(20)) }
     }
     editField = ef
     repaint(ef)
@@ -89,7 +89,7 @@ internal fun MainActivity.editScreen() {
     content.addView(links, lpm(0, 24))
 
     // ---- editor bar (sits above the keyboard)
-    bar.setBackgroundColor(C.MANTLE)
+    if (C.aero) bar.background = shape(C.MANTLE, 0) else bar.setBackgroundColor(C.MANTLE)
     bar.addView(hairline())
     val r = row()
     r.minimumHeight = dp(52)
@@ -281,6 +281,7 @@ private fun pinLook(v: ImageView, pinned: Boolean) {
     if (C.pop && pinned) { v.setImageResource(R.drawable.ic_strawberry); v.clearColorFilter() }
     else if (C.glam && pinned) { v.setImageResource(R.drawable.ic_cherry); v.clearColorFilter() }
     else if (C.cosmic && pinned) { v.setImageResource(R.drawable.ic_diamond); v.clearColorFilter() }
+    else if (C.aero && pinned) { v.setImageResource(R.drawable.ic_droplet); v.clearColorFilter() }
     else { v.setImageResource(R.drawable.ic_pin); v.setColorFilter(if (pinned) C.AMBER else C.SUBTEXT) }
 }
 

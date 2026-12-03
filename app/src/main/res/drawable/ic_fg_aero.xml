@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="22.0" android:translateY="22.0" android:scaleX="2.0000" android:scaleY="2.0000">
+  <!-- An original mark: a glossy aqua orb with cat ears -->
+  <path android:pathData="M6.2 13L7 3.2L13.2 8.2Z M25.8 13L25 3.2L18.8 8.2Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="16" android:startY="3" android:endX="16" android:endY="13"><item android:offset="0" android:color="#FF7FD8FA"/><item android:offset="1" android:color="#FF1272BC"/></gradient></aapt:attr></path>
+  <path android:fillColor="#80FFFFFF" android:pathData="M8.2 10.6L8.6 5.6L11.6 8.2Z M23.8 10.6L23.4 5.6L20.4 8.2Z"/>
+  <path android:pathData="M4 18.5a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="13" android:centerY="13" android:gradientRadius="17"><item android:offset="0" android:color="#FFC8F6FF"/><item android:offset="0.55" android:color="#FF36B2EC"/><item android:offset="1" android:color="#FF0B66AE"/></gradient></aapt:attr></path>
+  <group>
+    <clip-path android:pathData="M4 18.5a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/>
+  <path android:pathData="M8 26a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="16" android:centerY="30.5" android:gradientRadius="9"><item android:offset="0" android:color="#B0C9FBFF"/><item android:offset="1" android:color="#00C9FBFF"/></gradient></aapt:attr></path>
+  </group>
+  <path android:fillColor="#FFEFFFFF" android:pathData="M8.899999999999999 19.6a2.7 1.8 0 1 0 5.4 0a2.7 1.8 0 1 0 -5.4 0Z M17.7 19.6a2.7 1.8 0 1 0 5.4 0a2.7 1.8 0 1 0 -5.4 0Z"/>
+  <path android:fillColor="#FF0A2540" android:pathData="M11.3 18H11.9V21.2H11.3Z M20.1 18H20.7V21.2H20.1Z"/>
+  <path android:pathData="M7.199999999999999 12.4a8.8 5.4 0 1 0 17.6 0a8.8 5.4 0 1 0 -17.6 0Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="16" android:startY="7" android:endX="16" android:endY="17.8"><item android:offset="0" android:color="#E6FFFFFF"/><item android:offset="1" android:color="#14FFFFFF"/></gradient></aapt:attr></path>
+  <path android:fillColor="#FFFFFFFF" android:pathData="M27.5 2.6L28.2 4.7L30.3 5.4L28.2 6.1L27.5 8.2L26.8 6.1L24.7 5.4L26.8 4.7Z"/>
+  </group>
+</vector>

@@ -56,7 +56,7 @@ private class PutResult(val err: String?, val capacity: Int?)
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
-    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK }
+    internal enum class Screen { TAB, EDIT, TUTORIAL, CARDS, BOARD, ALTAR, DARK, AQUA }
     internal enum class Tab { NOTES, SEARCH, PLUGINS, SETTINGS }
 
     companion object {
@@ -151,13 +151,14 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             C.festive && prefs.getBoolean("snow", Personality.SNOW) -> "snow"
             C.glam && prefs.getBoolean("glitter", Personality.GLITTER) -> "glitter"
             C.cosmic && prefs.getBoolean("stars", Personality.STARS) -> "stars"
+            C.aero -> "aero"
             else -> null
         }
         if (want == snow?.tag) return
         snow?.let { stage.removeView(it) }
         snow = null
         if (want != null) {
-            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); else -> Glitter(this) }
+            val v: View = when (want) { "snow" -> Snowfall(this); "stars" -> Starfield(this); "aero" -> AeroBackdrop(this); else -> Glitter(this) }
             v.tag = want
             stage.addView(v, 0, FrameLayout.LayoutParams(-1, -1))
             snow = v
@@ -242,8 +243,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         paintWindow()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(C.BG)
         }
+        paintRoot()
         root.setOnApplyWindowInsetsListener { v, ins ->
             val s = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
             v.setPadding(s.left, s.top, s.right, s.bottom)
@@ -377,6 +378,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             screen == Screen.CARDS -> { screen = Screen.TAB; render() }
             screen == Screen.ALTAR -> leaveAltar()
             screen == Screen.DARK -> leaveDarkSide()
+            screen == Screen.AQUA -> leaveAquarium()
             screen == Screen.BOARD -> boardNote?.let { openNote(it) } ?: run { screen = Screen.TAB; render() }
             tab != Tab.NOTES -> { tab = Tab.NOTES; render() }
             else -> super.onBackPressed()
@@ -385,8 +387,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     // ================================================================ window / privacy
     internal fun paintWindow() {
-        window.statusBarColor = C.BG
-        window.navigationBarColor = C.MANTLE
+        window.statusBarColor = if (C.aero) Aero.SKY.first() else C.BG
+        window.navigationBarColor = if (C.aero) Aero.SKY.last() else C.MANTLE
         // Dark status and navigation icons on light themes, light icons on dark ones.
         val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
             android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
@@ -414,13 +416,18 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     /** Re-colours the views that live across renders (after a theme or config change). */
     internal fun restyleChrome() {
-        root.setBackgroundColor(C.BG)
+        paintRoot()
         EInk.dress(root)
         updateSnow()
         fab.background = ripple(shape(C.GEM, T.R_BTN), T.R_BTN)
         fab.setColorFilter(C.CRUST)
         buildUnsavedBar()
         lastTab = null
+    }
+
+    /** The window's backdrop: the theme colour, or Aero's sky. */
+    internal fun paintRoot() {
+        if (C.aero) root.background = Aero.Sky() else root.setBackgroundColor(C.BG)
     }
 
     internal fun applyTheme(i: Int) {
@@ -438,9 +445,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (Achievements.triedTheme(this, i) >= C.THEMES.size) achieve("themes")
         if (C.glam) achieve("aperture")
         CatWidget.refresh(this)
-        ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
+        if (!C.aero) ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
             duration = 200
-            addUpdateListener { root.setBackgroundColor(it.animatedValue as Int) }
+            addUpdateListener { if (!C.aero) root.setBackgroundColor(it.animatedValue as Int) }
             start()
         }
     }
@@ -1010,6 +1017,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             if (n >= 25) achieve("kiss")
         }
         if (C.cosmic) achieve("crazy_diamond")
+        if (C.aero) achieve("glass_act")
         if (C.pop && Achievements.bump(this, "pop_saves") >= 10) achieve("abbey_road")
         val d = java.time.LocalDate.now()
         if (d.monthValue == 12 && d.dayOfMonth == 24) achieve("eve")
@@ -1453,6 +1461,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             Screen.BOARD -> boardScreen()
             Screen.ALTAR -> altarScreen()
             Screen.DARK -> darkSideScreen()
+            Screen.AQUA -> aquariumScreen()
             Screen.TAB -> when (tab) {
                 Tab.NOTES -> notesTab()
                 Tab.SEARCH -> searchTab()
@@ -1462,7 +1471,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         bar.visibility = if (bar.childCount == 0) View.GONE else View.VISIBLE
         // Snow only drifts behind the main tabs, never behind the editor where you're typing
-        snow?.visibility = if (screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
+        snow?.visibility = if (C.aero || screen == Screen.TAB || screen == Screen.TUTORIAL || screen == Screen.DARK) View.VISIBLE else View.GONE
+        // Aero's sky stays behind every screen, but holds still behind the editor (or when motion is off)
+        (snow as? AeroBackdrop)?.calm = screen == Screen.EDIT || !prefs.getBoolean("aero_motion", Personality.AERO_MOTION)
         if (screen == Screen.TAB) { tabs.visibility = View.VISIBLE; tabBar() } else tabs.visibility = View.GONE
         updateUnsavedBar()
         updateFab()
@@ -1481,7 +1492,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     private fun tabBar() {
         tabs.removeAllViews()
-        tabs.setBackgroundColor(C.MANTLE)
+        if (C.aero) tabs.background = shape(C.MANTLE, 0) else tabs.setBackgroundColor(C.MANTLE)
         tabs.addView(hairline())
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val items = listOf(
@@ -1498,8 +1509,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 background = borderlessRipple()
             }
             val ind = FrameLayout(this)
-            if (on) ind.background = shape(C.alpha(C.GEM, 0.18f), T.R_PILL)
-            ind.addView(icon(ic, 24, if (on) C.GEM else C.MUTED), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            // Aero: the selected tab is a glossy capsule with a white glyph
+            if (on) ind.background = if (C.aero) shape(C.GEM, T.R_PILL) else shape(C.alpha(C.GEM, 0.18f), T.R_PILL)
+            ind.addView(icon(ic, 24, when { on && C.aero -> C.CRUST; on -> C.GEM; C.aero -> C.SUBTEXT; else -> C.MUTED }), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
             c.addView(ind, lin(dp(64), dp(32)))
             if (on) c.addView(tv(name.lowercase(), 12f, C.GEM, bold = true).apply { typeface = HEAD }, lin(-2, -2).apply { setMargins(0, dp(2), 0, 0) })
             c.asButton(if (on) "$name tab, selected" else "$name tab")
@@ -1524,7 +1536,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         u.removeAllViews()
         u.orientation = LinearLayout.HORIZONTAL
         u.gravity = Gravity.CENTER_VERTICAL
-        u.setBackgroundColor(C.SURFACE)
+        if (C.aero) u.background = shape(C.SURFACE, 0) else u.setBackgroundColor(C.SURFACE)
         u.minimumHeight = dp(56)
         u.setPadding(0, 0, dp(12), 0)
         u.addView(View(this).apply { setBackgroundColor(C.GEM) }, lin(dp(2), dp(56)))
@@ -1589,6 +1601,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                 C.festive -> setImageResource(R.drawable.ic_ornament)
                 C.glam -> setImageResource(R.drawable.ic_discocat)
                 C.cosmic -> setImageResource(R.drawable.ic_mooncat)
+                C.aero -> setImageResource(R.drawable.ic_aerocat)
                 C.paper -> {
                     // Ink on paper: the usual mark in greyscale
                     setImageResource(R.drawable.ic_ear_mark)
