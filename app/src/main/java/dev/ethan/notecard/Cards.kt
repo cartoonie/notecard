@@ -57,7 +57,8 @@ class Ach(
     private val festive: String? = null,
     private val glam: String? = null,
     private val cosmic: String? = null,
-    private val aero: String? = null
+    private val aero: String? = null,
+    private val liminal: String? = null
 ) {
     /** The title to show: Merseybeat, Worship, Christmas, Disco, Occasionally and Shine On swap in their own when there is one. */
     val shown: String get() = when {
@@ -67,6 +68,7 @@ class Ach(
         C.glam && glam != null -> glam
         C.cosmic && cosmic != null -> cosmic
         C.aero && aero != null -> aero
+        C.liminal && liminal != null -> liminal
         else -> title
     }
 }

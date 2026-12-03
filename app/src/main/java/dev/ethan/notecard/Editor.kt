@@ -282,6 +282,7 @@ private fun pinLook(v: ImageView, pinned: Boolean) {
     else if (C.glam && pinned) { v.setImageResource(R.drawable.ic_cherry); v.clearColorFilter() }
     else if (C.cosmic && pinned) { v.setImageResource(R.drawable.ic_diamond); v.clearColorFilter() }
     else if (C.aero && pinned) { v.setImageResource(R.drawable.ic_droplet); v.clearColorFilter() }
+    else if (C.liminal && pinned) { v.setImageResource(R.drawable.ic_exitsign); v.clearColorFilter() }
     else { v.setImageResource(R.drawable.ic_pin); v.setColorFilter(if (pinned) C.AMBER else C.SUBTEXT) }
 }
 

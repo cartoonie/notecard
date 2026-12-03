@@ -14,7 +14,7 @@ import android.content.pm.PackageManager
  */
 object LauncherIcon {
     /** One per theme, in the same order as Personality.THEMES (alias names .Icon<Key>). */
-    val KEYS = listOf("Amber", "Green", "Blue", "Copper", "Yellow", "Worship", "Mersey", "Paper", "Xmas", "Disco", "Cosmic", "Aero")
+    val KEYS = listOf("Amber", "Green", "Blue", "Copper", "Yellow", "Worship", "Mersey", "Paper", "Xmas", "Disco", "Cosmic", "Aero", "Backrooms")
 
     /**
      * Whether icon matching starts on. Samsung's launcher can leave a dead shortcut behind when the

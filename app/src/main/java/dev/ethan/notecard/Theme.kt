@@ -21,7 +21,9 @@ object C {
      *  COSMIC: 70s space rock. Thin wide type, stars, a moon, a flying pig, eyes that drift through
      *  every colour, a wall of bricks for the meter and a secret screen on the dark side.
      *  AERO: mid-2000s glossy optimism. A sky gradient with clouds, light ribbons and rising
-     *  bubbles, glass panels, glossy capsule buttons, an orb cat with a reflection, an aquarium. */
+     *  bubbles, glass panels, glossy capsule buttons, an orb cat with a reflection, an aquarium.
+     *  LIMINAL: the Backrooms. Mono-yellow wallpaper, flickering fluorescent lights, an endless
+     *  hallway, a fluorescent-tube meter, and a maze to noclip into. */
     const val NORMAL = 0
     const val RITUAL = 1
     const val POP = 2
@@ -30,6 +32,7 @@ object C {
     const val GLAM = 5
     const val COSMIC = 6
     const val AERO = 7
+    const val LIMINAL = 8
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
@@ -46,6 +49,8 @@ object C {
     var cosmic = false
     /** The current theme is Furtiger Aero (glass and gloss). */
     var aero = false
+    /** The current theme is Backrooms (liminal). */
+    var liminal = false
     /** The current theme has a light background (dark status-bar icons). */
     var light = false
 
@@ -82,6 +87,7 @@ object C {
         glam = t.style == GLAM
         cosmic = t.style == COSMIC
         aero = t.style == AERO
+        liminal = t.style == LIMINAL
         light = Color.luminance(BG) > 0.5f
         GREEN = Color.parseColor(t.green ?: "#8bd5a0")
         RED = Color.parseColor(t.red ?: "#f27d9a")

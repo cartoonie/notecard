@@ -42,6 +42,7 @@ You can edit it right on GitHub (open the file, tap the pencil). Committing star
 | `Purr.java` | NoteCard's own compression for short notes. Frozen: changing it would stop saved cards opening | Never, unless you add a new version beside it |
 | `LauncherIcon.kt` | Swaps the home-screen icon to match the theme (one launcher entry per theme in the manifest) | When you add a theme: add its key here and an alias + icon |
 | `Altar.kt` | Worship's altar screen: the candles, tonight's offering, the album checklist and the lore | Add lore lines or a new album |
+| `Backrooms.kt` | Backrooms: the wallpaper and its flicker, the fluorescent light, the endless hallway, the tube meter, and the noclip maze (a small raycaster) | Change the level colours, make the maze bigger |
 | `Aero.kt` | Furtiger Aero: the `Glass` drawable every panel and button becomes, the sky (`Aero.Sky`, `AeroBackdrop`), bubbles, fish, the liquid meter, and the aquarium screen | Change the gloss, add fish |
 | `Cosmic.kt` | Shine On's pieces: the stars (`Starfield`), the moon, the flying pig, the brick meter, and the secret dark side screen with its laser show and focus timer | Add liner notes, change the timer |
 | `Theme.kt` | Turns the chosen theme into colour values (`C.BG`, `C.GEM`…) and sizes (`T.SIDE`…) | Rarely; use `Personality.kt` instead |

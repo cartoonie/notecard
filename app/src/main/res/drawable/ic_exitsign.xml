@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <!-- A green exit sign: a doorway and an arrow -->
+  <path android:fillColor="#FF1F9A4A" android:pathData="M2.5 6.5H21.5V17.5H2.5Z"/>
+  <path android:fillColor="#FFE9FFEF" android:pathData="M5 8.5H10.5V15.5H5Z"/>
+  <path android:fillColor="#FF1F9A4A" android:pathData="M6.2 9.8H9.3V15.5H6.2Z"/>
+  <path android:fillColor="#FFE9FFEF" android:pathData="M12 11.2H16.5V9.2L20 12L16.5 14.8V12.8H12Z"/>
+  <path android:fillColor="#FF4A4A44" android:pathData="M11.4 4H12.6V6.5H11.4Z"/>
+</vector>
