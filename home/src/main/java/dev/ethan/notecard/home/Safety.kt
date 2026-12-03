@@ -119,6 +119,12 @@ class FallbackHome(private val a: HomeActivity, reason: String?) : LinearLayout(
         setBackgroundColor(a.look.surface)
         val pad = a.dp(16)
         setPadding(0, a.insetTop + pad, 0, a.insetBottom)
+        setOnApplyWindowInsetsListener { _, ins ->
+            val s = ins.getInsets(android.view.WindowInsets.Type.systemBars())
+            val ime = ins.getInsets(android.view.WindowInsets.Type.ime())
+            setPadding(0, s.top + pad, 0, maxOf(s.bottom, ime.bottom))
+            ins
+        }
         addView(TextView(a).apply {
             text = "Simple home screen"
             textSize = 22f; typeface = Typeface.DEFAULT_BOLD; setTextColor(a.look.onSurface)

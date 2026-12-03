@@ -40,6 +40,8 @@ There's no account, no cloud and no network permission. The app can't send your 
 - [Building from source](#building-from-source)
 - [Project structure](#project-structure)
 - [Customising](#customising)
+- [Friends](#friends)
+- [NoteCard Home (launcher)](#notecard-home-launcher)
 - [Credits and notices](#credits-and-notices)
 - [License](#license)
 
@@ -51,6 +53,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
 - **Forty-one themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **NoteCard Home**, an optional launcher built on the same code, for people who open NoteCard every day. It's early: see [below](#notecard-home-launcher).
 
 ## Features
 
@@ -219,6 +222,8 @@ NoteCard works with any card Android can read and write as NDEF, and reads each 
 1. Download `NoteCard-<version>.apk` from the [latest release](https://github.com/cartoonie/notecard/releases/latest).
 2. Open it, and allow installs from your browser or file manager if Android asks.
 
+The same release also has `NoteCardHome-<version>.apk`, the optional launcher. It's a separate app: install it only if you want it.
+
 Every release is signed with the same key and has a higher version code, so a newer APK installs over an older one and keeps your settings. Notes live on your cards either way.
 
 ## Updates
@@ -230,6 +235,8 @@ Every change merged into `main` is built, tested and published on the [Releases]
 3. Tap **Install** on NoteCard once (it installs over your current copy).
 4. Turn on background updates in Obtainium's settings. On Android 12 and newer, updates then install by themselves.
 
+Each release carries two APKs, NoteCard and NoteCard Home. If Obtainium asks which one to use, set NoteCard's **APK filter** to `^NoteCard-`. To get NoteCard Home too, add the same address a second time with the filter `^NoteCardHome-`.
+
 NoteCard itself still has no internet access; Obtainium does the checking.
 
 ## Building from source
@@ -237,18 +244,24 @@ NoteCard itself still has no internet access; Obtainium does the checking.
 Requirements: JDK 17, Gradle 8.9 and the Android SDK (API 34).
 
 ```bash
-gradle testDebugUnitTest   # unit tests
-gradle assembleDebug       # APK in app/build/outputs/apk/debug/
+gradle testDebugUnitTest   # unit tests (core and home)
+gradle assembleDebug       # NoteCard in app/build/outputs/apk/debug/, NoteCard Home in home/build/outputs/apk/debug/
 ```
 
-GitHub Actions runs the tests and builds the APK for every push and pull request. Pushes to `main` are also published as a release, numbered `4.2.<build>`. Release builds are signed with the key in the `NOTECARD_KEYSTORE` and `NOTECARD_KEY_PASSWORD` repository secrets when those are set, and with `app/notecard.keystore` otherwise.
+GitHub Actions runs the tests and builds both APKs for every push and pull request. Pushes to `main` are also published as a release, numbered `4.2.<build>`, with both APKs attached. Release builds are signed with the key in the `NOTECARD_KEYSTORE` and `NOTECARD_KEY_PASSWORD` repository secrets when those are set, and with `app/notecard.keystore` otherwise.
 
-The app has no dependencies beyond the Android SDK: every view is built in code, with no AndroidX or Compose.
+Neither app has dependencies beyond the Android SDK: every view is built in code, with no AndroidX or Compose.
 
 ## Project structure
 
+Three Gradle modules:
+
+- **`core`**: everything NoteCard is made of (card format and encryption, notes, themes, friends, achievements and the screens). An Android library shared by both apps. Its code keeps the `dev.ethan.notecard` package, so class names and everything stored on the phone are the same as before the split.
+- **`app`**: the NoteCard app itself: its manifest, launcher icons, version and signing.
+- **`home`**: NoteCard Home, the launcher (`dev.ethan.notecard.home`).
+
 ```
-app/src/main/java/dev/ethan/notecard/
+core/src/main/java/dev/ethan/notecard/
   Personality.kt    colours, themes, wording, achievements: the place to start
   MainActivity.kt   state, lifecycle, NFC, unlock, save and wipe
   Screens.kt        Notes, Search, Plugins, Settings, tutorial, flashcards, kanban
@@ -283,14 +296,29 @@ app/src/main/java/dev/ethan/notecard/
   PassVault.kt      Keystore-protected passwords for fingerprint unlock
   Live.kt           live Markdown preview
   LiveEdit.kt       the editor view
-app/src/main/resources/.../purr.gz      Purr's primer (frozen)
-app/src/test/java/dev/ethan/notecard/   JVM unit tests
+core/src/main/resources/.../purr.gz     Purr's primer (frozen)
+core/src/test/java/dev/ethan/notecard/  JVM unit tests for the shared code
+app/src/main/                           NoteCard's manifest and icons
+home/src/main/java/dev/ethan/notecard/home/
+  HomeActivity.kt   the home screen: pages, dock, glance, gestures, drag and drop, search
+  Drawer.kt         the swipe-up app drawer and search results
+  Menus.kt          long-press menus, folders and dialogs
+  Views.kt          icons, the cell grid, the pager and page dots
+  Catalog.kt        installed apps and shortcuts (LauncherApps)
+  Icons.kt          off-thread icon loading and the icon cache
+  Store.kt          layout file, backups, settings, usage counts
+  Home.kt           the shared launcher state and the first-run layout
+  Safety.kt         Guard (catch per icon and panel) and the fallback home screen
+  HomeSettingsActivity.kt   Home settings, set-as-default, export, import and restore
+  Receivers.kt      backup on update, "Add to home screen" from other apps
+  model/            layout, layout file, Brave search, matching, usage    (pure Kotlin)
+home/src/test/java/.../home/model/      JVM unit tests for the launcher
 docs/                                    code tour, testing guide, banner
 ```
 
 ## Customising
 
-Nearly everything about NoteCard's look and voice lives in one file, [`Personality.kt`](app/src/main/java/dev/ethan/notecard/Personality.kt): corner shapes, fonts, the cat's eyes, every theme's colours, the Paper and Christmas effects, and nearly every message the app shows. Change a value, and the next build picks it up. The [code tour](docs/CODE_TOUR.md) explains the rest of the code in plain English.
+Nearly everything about NoteCard's look and voice lives in one file, [`Personality.kt`](core/src/main/java/dev/ethan/notecard/Personality.kt): corner shapes, fonts, the cat's eyes, every theme's colours, the Paper and Christmas effects, and nearly every message the app shows. Change a value, and the next build picks it up. The [code tour](docs/CODE_TOUR.md) explains the rest of the code in plain English.
 
 Two things must never change once released: `Purr.java` and its primer (cards compressed with them have to keep opening), and the card format in `Vault.kt`. Add new versions alongside them instead.
 
@@ -305,6 +333,21 @@ Friends are optional and off by default (Settings → Friends). Nothing goes onl
 - **Reading a note**: it appears at the top of your notes when you unlock the card, and comes off the card the next time you save if you clear it. It's never stored on the phone.
 - **Room**: notes always come first. If a save doesn't fit, a friend's note is left off before your profile, and your profile before any notes.
 - **Off switches**: stop putting your profile on cards, hide your theme or achievements, turn friends off, or forget everything (your identity and friends list).
+
+## NoteCard Home (launcher)
+
+NoteCard Home is an optional home-screen app for people who use NoteCard every day. It's a separate app with its own APK, built on the same code as NoteCard, and like NoteCard it has **no internet permission, no accounts and no analytics**. It's being built in milestones:
+
+1. **The launcher itself (this release).** A 4-column home screen with pages, a dock of four, the date at the top (with your city, if you want it; there's no weather because it never goes online), folders with round previews, and long-press menus with app shortcuts, App info, Rename, Remove and Uninstall. Drag icons to move them, drop one on another to make a folder, and drag to the dock. Swipe up anywhere for every app A to Z, with a search box and a row of suggestions from how often you open things (counted on the phone only). Search matches apps and settings; press Enter or tap "Search Brave" to open Brave Search in the Brave browser, or your default browser if Brave isn't installed. Pinned shortcuts from other apps ("Add to home screen") work too.
+2. **Widgets and notification dots** (milestone 1.5).
+3. **Cards on the home screen**: hold a card to the phone on the home screen and it opens right there in a panel, with the same screens as NoteCard, a notes widget and auto-lock.
+4. **NoteCard's themes everywhere** and **custom icons** (icon packs, theme logos, your own pictures, themed icons).
+
+**Setting it up:** install `NoteCardHome-<version>.apk`, open **NoteCard Home** from your current launcher and tap **Make it my home app**. To go back, pick Pixel Launcher (or any other) in Settings → Apps → Default apps → Home app.
+
+**Your layout** is kept on the phone, in NoteCard Home's own storage. It's backed up automatically whenever NoteCard Home updates, and Home settings can export it to a file, import one, restore a backup or start over. The layout file holds app names and positions only: nothing from a card is ever stored by the launcher.
+
+**If something breaks**, the broken part is left out instead of the whole screen. If the home screen itself still can't start, you get a plain list of every app with a search box, so you can always open things.
 
 ## Credits and notices
 

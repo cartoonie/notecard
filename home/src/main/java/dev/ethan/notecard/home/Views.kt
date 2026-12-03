@@ -401,7 +401,6 @@ class Workspace(private val a: HomeActivity) : ViewGroup(a) {
                         else -> (scrollX + w / 2) / w
                     }
                     snapTo(target)
-                    if (target.coerceIn(0, childCount - 1) == page) { /* snapTo already reported */ }
                 }
                 dragging = false
                 velocity?.recycle(); velocity = null
