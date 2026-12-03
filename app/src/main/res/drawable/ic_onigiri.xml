@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <!-- An onigiri (rice ball) -->
+  <path android:fillColor="#FFFFFFFF" android:pathData="M12 3Q14 3 16 6.5L20.5 15Q22.5 20 17 21H7Q1.5 20 3.5 15L8 6.5Q10 3 12 3Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FFD9A8B8" android:strokeWidth="1" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12 3Q14 3 16 6.5L20.5 15Q22.5 20 17 21H7Q1.5 20 3.5 15L8 6.5Q10 3 12 3Z"/>
+  <path android:fillColor="#FF1F3D2B" android:pathData="M8.5 14H15.5V21H8.5Z"/>
+  <path android:fillColor="#FF3B2A33" android:pathData="M9.9 11a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0Z M12.9 11a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0Z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF3B2A33" android:strokeWidth="0.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M11 12.4Q12 13.2 13 12.4"/>
+</vector>

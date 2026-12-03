@@ -287,6 +287,9 @@ private fun pinLook(v: ImageView, pinned: Boolean) {
     else if (C.mmo && pinned) { v.setImageResource(R.drawable.ic_coins); v.clearColorFilter() }
     else if (C.dig && pinned) { v.setImageResource(R.drawable.ic_crystal); v.clearColorFilter() }
     else if (C.dual && pinned) { v.setImageResource(R.drawable.ic_pixelstar); v.clearColorFilter() }
+    else if (C.vintage && pinned) { v.setImageResource(R.drawable.ic_stamp); v.clearColorFilter() }
+    else if (C.funnies && pinned) { v.setImageResource(R.drawable.ic_pow); v.clearColorFilter() }
+    else if (C.kawaii && pinned) { v.setImageResource(R.drawable.ic_onigiri); v.clearColorFilter() }
     else { v.setImageResource(R.drawable.ic_pin); v.setColorFilter(if (pinned) C.AMBER else C.SUBTEXT) }
 }
 

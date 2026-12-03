@@ -63,7 +63,10 @@ class Ach(
     private val term: String? = null,
     private val mmo: String? = null,
     private val dig: String? = null,
-    private val dual: String? = null
+    private val dual: String? = null,
+    private val vintage: String? = null,
+    private val funnies: String? = null,
+    private val kawaii: String? = null
 ) {
     /** The title to show: Merseybeat, Worship, Christmas, Disco, Occasionally and Shine On swap in their own when there is one. */
     val shown: String get() = when {
@@ -79,6 +82,9 @@ class Ach(
         C.mmo && mmo != null -> mmo
         C.dig && dig != null -> dig
         C.dual && dual != null -> dual
+        C.vintage && vintage != null -> vintage
+        C.funnies && funnies != null -> funnies
+        C.kawaii && kawaii != null -> kawaii
         else -> title
     }
 }

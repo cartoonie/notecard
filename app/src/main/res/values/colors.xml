@@ -18,4 +18,7 @@
     <color name="ic_bg_mmo">#2e281d</color>
     <color name="ic_bg_dig">#14110f</color>
     <color name="ic_bg_dual">#e9ecf1</color>
+    <color name="ic_bg_vintage">#efe4cc</color>
+    <color name="ic_bg_funnies">#f4f0e6</color>
+    <color name="ic_bg_kawaii">#fff4f6</color>
 </resources>
