@@ -1,6 +1,6 @@
 # Code tour
 
-A plain-English walk through NoteCard's code, so you can find your way around and change things yourself. All the app's code is in `app/src/main/java/dev/ethan/notecard/`.
+A plain-English walk through NoteCard's code, so you can find your way around and change things yourself. All the app's code is in `core/src/main/java/dev/ethan/notecard/` (the shared `core` module, which NoteCard Home also uses). The `app` module only holds NoteCard's manifest, icons, version and signing, and `home` is the launcher (see the README).
 
 ## The big picture
 
@@ -80,7 +80,7 @@ A good way to learn the code is to follow one thing all the way through:
 - **`snack("…")`** shows a short message at the bottom of the screen.
 - **`newSheet()`** makes a panel that slides up from the bottom. Add things with `s.add(view)`, then `s.show()`.
 - **`has('t')`** checks whether a plugin is on (letters are listed at the top of `Screens.kt`).
-- Files marked "pure Kotlin" (`Model.kt`, `Features.kt`, `Vault.kt`) don't use Android at all, which is why the unit tests in `app/src/test/` can check them on GitHub without a phone.
+- Files marked "pure Kotlin" (`Model.kt`, `Features.kt`, `Vault.kt`) don't use Android at all, which is why the unit tests in `core/src/test/` can check them on GitHub without a phone.
 
 ## How updates install
 
