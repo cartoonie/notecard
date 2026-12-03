@@ -73,8 +73,9 @@ class ThemeTest {
         assertEquals(C.ARCADE, byName["Arcade"]?.style)
         assertEquals(C.RAINY, byName["Rainy Day"]?.style)
         assertEquals(C.BEACH, byName["Long Beach"]?.style)
+        assertEquals(C.ASMR, byName["ASMR Mom"]?.style)
         // The Looks themes are numbered after the hand-wired ones, with no gaps
-        assertEquals((C.GEODE..C.BEACH).toList(), Personality.THEMES.map { it.style }.filter { it >= C.GEODE })
+        assertEquals((C.GEODE..C.ASMR).toList(), Personality.THEMES.map { it.style }.filter { it >= C.GEODE })
         assertEquals(7, Personality.AERO_SKY.size)
     }
 

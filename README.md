@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Thirty-seven themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Thirty-eight themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **192 achievements**, with themed names in several themes.
+- **200 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -130,6 +130,7 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Cottage Garden** | Watercolour greens, butterflies, soft rounded panels, a potted plant that grows with your saves, a little pink snail taking its time, and a **garden bed**: nine plots that grow in real time (even while you're away), to water and pick. |
 | **Rainy Day** | Rain on the glass (as hard as you like), the odd flash of lightning, a steaming mug and the cat on the windowsill, a paper boat in a puddle, and a **foggy window** to draw on while it rains, with the sound of rain and thunder. |
 | **Long Beach** | A nod to 90s Long Beach ska-punk and dub: sand and a sunset sea behind the app, two-tone checkered panels, a sunset beach with a pier and a dalmatian that plays fetch (tap to throw the ball), the cat kickflipping along the boardwalk, song-title nods throughout, and a **sound system**: an original one-drop riddim on four channels, with echo, siren and drop pads to hold. |
+| **ASMR Mom** | A parody of whispery ASMR videos, starring a doting mom: soft pinks and drifting bokeh, stitched panels, everything in lowercase whispers ("saved… good job, sweetie…", "you never call…"), pins that go on the fridge, a ring-light set where the cat is the fluffy microphone, a cloud that says shhh, and a **tingle board**: eight triggers made in code (tapping, crinkles, brushing, shhh, page turns, rain stick, wood blocks, water drops), captions, a Subscribe button and a comment section. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -265,6 +266,7 @@ app/src/main/java/dev/ethan/notecard/
   Looks.kt          themes that describe themselves (Geode onwards): the registry and their words
   Looks2.kt to Looks5.kt   their drawings, drifting scenes, panels, the little synthesiser, and their screens
   Beach.kt          the Long Beach theme: the beach, the dalmatian, the skating cat and the sound system
+  Asmr.kt           the ASMR Mom theme: the mic-cat, the whispers and the tingle board
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme
