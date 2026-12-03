@@ -505,8 +505,12 @@ class ArcadeHero(ctx: Context) : TapHero(ctx, Personality.Say.ARCADE_DESC, 100L)
 }
 
 /** Snake: swipe (or use the arrows) to turn; eat the fish; don't bite yourself. */
-class SnakeGame(ctx: Context) : Ticking(ctx, 33L) {
+class SnakeGame(ctx: Context) : SoundView(ctx, 33L) {
     var onScore: ((Int) -> Unit)? = null
+    var onGold: (() -> Unit)? = null
+    var paused = false
+    private var gold = -1
+    private var goldT = 0f
     var onOver: ((Int) -> Unit)? = null
     val cols = 16; val rows = 20
     private val body = ArrayList<Int>()
@@ -525,13 +529,14 @@ class SnakeGame(ctx: Context) : Ticking(ctx, 33L) {
 
     fun reset() {
         body.clear(); for (k in 0 until 4) body.add((rows / 2) * cols + 4 - k)
-        dir = 1; next = 1; score = 0; over = false; place()
+        dir = 1; next = 1; score = 0; over = false; paused = false; gold = -1; place()
     }
     private fun place() { do { food = rnd.nextInt(cols * rows) } while (food in body) }
+    private fun placeGold() { do { gold = rnd.nextInt(cols * rows) } while (gold in body || gold == food); goldT = 5f }
     /** 0 up, 1 right, 2 down, 3 left. */
     fun turn(to: Int) { if ((to + 2) % 4 != dir) next = to; if (over) reset() }
 
-    override fun performClick(): Boolean { super.performClick(); if (over) reset(); return true }
+    override fun performClick(): Boolean { super.performClick(); if (over) reset() else { paused = !paused; invalidate() }; return true }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; parent?.requestDisallowInterceptTouchEvent(true) }
@@ -546,7 +551,8 @@ class SnakeGame(ctx: Context) : Ticking(ctx, 33L) {
     }
 
     override fun tick(s: Float) {
-        if (over) { invalidate(); return }
+        if (over || paused) { invalidate(); return }
+        if (gold >= 0) { goldT -= s; if (goldT <= 0f) gold = -1 }
         acc += s
         val speed = maxOf(0.07f, 0.16f - score * 0.003f)
         if (acc < speed) return
@@ -557,10 +563,15 @@ class SnakeGame(ctx: Context) : Ticking(ctx, 33L) {
         val nx = hx + when (dir) { 1 -> 1; 3 -> -1; else -> 0 }; val ny = hy + when (dir) { 2 -> 1; 0 -> -1; else -> 0 }
         val nh = ny * cols + nx
         if (nx !in 0 until cols || ny !in 0 until rows || nh in body.dropLast(1)) {
-            over = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); onOver?.invoke(score); invalidate(); return
+            over = true; gold = -1; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); synth.play(Sounds.kick, 0.6f); onOver?.invoke(score); invalidate(); return
         }
         body.add(0, nh)
-        if (nh == food) { score++; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); onScore?.invoke(score); place() } else body.removeAt(body.size - 1)
+        if (nh == food) {
+            score++; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); synth.play(Sounds.pop, 0.4f); onScore?.invoke(score); place()
+            if (score >= 3 && gold < 0 && rnd.nextFloat() < 0.25f) placeGold()
+        } else if (nh == gold) {
+            score += 3; gold = -1; performHapticFeedback(HapticFeedbackConstants.CONFIRM); synth.play(Sounds.blip, 0.5f); onGold?.invoke(); onScore?.invoke(score)
+        } else body.removeAt(body.size - 1)
         invalidate()
     }
 
@@ -580,6 +591,16 @@ class SnakeGame(ctx: Context) : Ticking(ctx, 33L) {
         }
         txt.textSize = 14 * d; txt.color = col("#ffe14a")
         canvas.drawText("SCORE %03d".format(score), width / 2f, oy + 18 * d, txt)
+        if (gold >= 0) {
+            val gx = ox + (gold % cols) * cs; val gy = oy + (gold / cols) * cs
+            val sh = (Math.sin(t * 10.0) * 0.5 + 0.5).toFloat()
+            p.color = mixC(col("#ffd54a"), Color.WHITE, sh * 0.5f)
+            canvas.drawOval(gx + cs * 0.1f, gy + cs * 0.25f, gx + cs * 0.75f, gy + cs * 0.75f, p)
+            canvas.drawRect(gx + cs * 0.7f, gy + cs * 0.3f, gx + cs * 0.95f, gy + cs * 0.7f, p)
+            p.color = C.alpha(col("#ffd54a"), 0.8f); canvas.drawRect(ox, oy + cs * rows - 3 * d, ox + cs * cols * (goldT / 5f), oy + cs * rows, p)
+        }
+        if (paused && !over) { txt.textSize = 22 * d; txt.color = Color.WHITE; canvas.drawText("PAUSED", width / 2f, height / 2f, txt)
+            txt.textSize = 12 * d; canvas.drawText("TAP TO GO ON", width / 2f, height / 2f + 22 * d, txt) }
         if (over) { txt.textSize = 22 * d; txt.color = Color.WHITE; canvas.drawText("GAME OVER", width / 2f, height / 2f, txt)
             txt.textSize = 12 * d; canvas.drawText("TAP TO PLAY AGAIN", width / 2f, height / 2f + 22 * d, txt) }
     }
@@ -597,7 +618,8 @@ internal fun MainActivity.snakeScreen() {
     val info = caption(Personality.Say.SNAKE_SUB.format(best))
     content.addView(info, lpm(0, 10))
     val game = SnakeGame(this)
-    game.onScore = { s -> if (s >= 10) achieve("snake10"); if (s >= 25) achieve("snake25") }
+    game.onScore = { s -> if (s >= 10) achieve("snake10"); if (s >= 25) achieve("snake25"); if (s >= 50) achieve("snake50") }
+    game.onGold = { achieve("golden_fish") }
     game.onOver = { s ->
         if (s > Achievements.count(this, "snake_best")) { while (Achievements.count(this, "snake_best") < s) Achievements.bump(this, "snake_best") }
         info.text = Personality.Say.SNAKE_SUB.format(Achievements.count(this, "snake_best"))
@@ -689,18 +711,20 @@ class Rain(ctx: Context) : Ticking(ctx, 40L), Calm {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rnd = java.util.Random()
     private var flash = 0f
+    init { RainLevel.load(ctx) }
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
     override fun tick(s: Float) {
         if (calm) return
-        if (flash > 0f) flash -= s * 2f else if (rnd.nextFloat() < 0.002f) flash = 1f
+        val lv = RainLevel.level
+        if (flash > 0f) flash -= s * 2f else if (rnd.nextFloat() < floatArrayOf(0f, 0.002f, 0.004f, 0.012f)[lv]) flash = 1f
         invalidate()
     }
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat(); val h = height.toFloat(); val d = resources.displayMetrics.density
         val r = java.util.Random(21)
         p.strokeWidth = d; p.strokeCap = Paint.Cap.ROUND
-        repeat(70) {
-            val x = r.nextFloat() * w; val sp = (300 + r.nextFloat() * 300) * d
+        repeat(intArrayOf(20, 70, 110, 160)[RainLevel.level]) {
+            val x = r.nextFloat() * w; val sp = (300 + r.nextFloat() * 300) * d * (if (RainLevel.level == 3) 1.4f else 1f)
             val y = (r.nextFloat() * h + t * sp) % (h + 40 * d) - 20 * d
             p.color = C.alpha(col("#9fb6d8"), 0.25f)
             canvas.drawLine(x, y, x - 2 * d, y + 14 * d, p)

@@ -9,6 +9,7 @@ JVM tests live in `app/src/test/java/dev/ethan/notecard/` and run on every build
 | `VaultTest` | v3 round trip, wrong password, `estimate` against the real NDEF size, legacy v1 and v2 cards, a legacy card whose salt starts with `0x03` |
 | `ModelTest` | `Codec` round trip (pinned, burn, repeat, plugins), tags vs hex colours, titles, plain-URL matching, the Markdown-stripping preview |
 | `FeaturesTest` | Kanban moves across three columns, list continuation on Enter, checkbox markers, flashcards skip burn notes, password strength |
+| `LooksTest` | The Toolpath G-code reader (samples, relative moves, arcs and full circles, skipped codes, M30), the café menu, the dive's depths and zones, full-width mixtape titles, garden growth and plurals, and the new achievements |
 
 Run them locally with:
 
@@ -68,3 +69,14 @@ Run through this on a real phone before tagging a release.
 39. Vintage: sepia paper with a vignette and moving grain (still in the editor), typewriter-style titles. Home: the typewriter types a memo, its paper sliding left; at the end it dings and starts the next (tap: carriage return, "Ding!"). Stamp pins, a ruler meter. Telegraph: short taps are dots, holds are dashes; after a pause the letter appears ("Dot Dash"); ...---... gives SOS.
 40. Sunday Funnies: halftone newsprint behind everything, black-bordered panels and buttons, condensed capital titles. Home: "CARD CAT" and a three-panel strip with the black cat and speech balloons; tap for the next strip; after all eight, "Sunday Edition". Burst pins, a panel meter.
 41. Kawaii: pink pastels, cherry blossom drifting behind the tabs (Settings → Look → Cherry blossom off stops it), a rounded font. Home: Mochi bounces; tap: it squishes and a bubble shows a Japanese phrase with its meaning; hold: it's petted. Fortune slip: draw once a day; the slip shows kanji, its name and three little fortunes; on bad luck, tie it to the tree.
+42. Looks themes, for each of the ten (Geode to Rainy Day): panels have the theme's own border (chamfered, dashed, neon, glowing…) and text stays readable; something drifts across under the greeting and under the notes (tap it: it reacts and an achievement unlocks); setup, lock, saving, backup, search, a full card and the widget use the theme's words; Settings → Achievements shows the theme's names for the standard achievements. The pill under the greeting (and Settings → Look) opens the theme's screen; Back returns.
+43. Crystal grower (Geode): tap the floor: a crystal grows in about five seconds with a chime. Tap a grown crystal: it rings (taller is lower). Three different ones quickly: "Harmonic". Twelve grown: "Crystal Garden". Ring them all plays them left to right.
+44. Barista (Coffee Shop): build the ticket's drink and Serve: a bell, the mug slides away, a new order. A wrong drink says what's missing or extra and shows the recipe. A double-double is 1 drip, 2 cream, 2 sugar.
+45. Mixtape (Vaporwave): Play: chords, bass, a beat and a melody; the reels turn and the meter moves. Slowed and Slowed + reverb drop the pitch and add echo. Leaving the screen or the app stops the sound.
+46. Jam session (Garage Rock): tap the top to count in (four hats), then hit the pads as notes cross the line: TIGHT/OK/MISS, the crowd bounces more as the bar fills. At the end: hits out of the total, "ENCORE!" at 90%.
+47. G-code sandbox (Toolpath): the cat sample runs and draws itself with a moving readout; Square, Star (relative moves) and Spiral (arcs) too. Unknown codes are listed and skipped. Feed changes the speed. The program is gone after the app closes.
+48. Marshmallows (Campfire): hold to lower it; just above the flames it browns evenly, in them it catches fire (tap it or Blow it out). Eat it: the verdict depends on the colour.
+49. Dive (Deep Sea): hold to sink faster and faster, let go to rise. Zones and depth change; creatures glow at their depths; tap one to log it (the log below fills in and is kept). At 10,900 m the floor appears.
+50. Garden bed (Cottage Garden): plant a seed, water it (ten minutes off, once every five minutes), close the app and come back later: it has grown. Pick it when it flowers; the basket counts it.
+51. Foggy window (Rainy Day): draw in the fog; it slowly fogs back up. Drizzle to Storm change the rain here, its sound and the rain behind the app; Storm brings lightning and thunder.
+52. Snake (Arcade): tap to pause; golden fish appear now and then and vanish after five seconds (worth three).

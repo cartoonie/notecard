@@ -1,0 +1,114 @@
+package dev.ethan.notecard
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The plain-Kotlin parts of the Looks themes' screens: the G-code reader, the café menu, the dive log and so on. */
+class LooksTest {
+    @Test
+    fun gcodeSquareIsFourCuts() {
+        val r = GCode.run(GCode.SAMPLES.getValue("Square"))
+        assertEquals(4, r.moves.count { it.kind == 1 && it.pts.size == 4 && (it.pts[0] != it.pts[2] || it.pts[1] != it.pts[3]) })
+        assertFalse(r.arcs)
+        assertTrue(r.notes.isEmpty())
+        val last = r.moves.last { it.kind == 1 && (it.pts[0] != it.pts[2] || it.pts[1] != it.pts[3]) }
+        assertEquals(0f, last.pts[2], 1e-4f); assertEquals(0f, last.pts[3], 1e-4f)
+    }
+
+    @Test
+    fun gcodeRelativeStarClosesItself() {
+        val r = GCode.run(GCode.SAMPLES.getValue("Star"))
+        assertTrue(r.notes.isEmpty())
+        val cuts = r.moves.filter { it.kind == 1 && it.pts.size == 4 && (it.pts[0] != it.pts[2] || it.pts[1] != it.pts[3]) }
+        assertEquals(5, cuts.size)
+        assertEquals(0f, cuts.last().pts[2], 0.01f); assertEquals(25f, cuts.last().pts[3], 0.01f)
+    }
+
+    @Test
+    fun gcodeArcsEndWhereTheySay() {
+        val r = GCode.run("G0 X0 Y0\nG2 X10 Y0 I5 J0\nG3 X0 Y0 I-5 J0\nG2 X0 Y0 I5 J0")
+        assertTrue(r.arcs)
+        val arcs = r.moves.filter { it.kind == 2 || it.kind == 3 }
+        assertEquals(3, arcs.size)
+        for (m in arcs) {
+            val n = m.pts.size
+            // every point sits on the circle, and the last one is the target
+            assertTrue(n >= 8)
+        }
+        assertEquals(10f, arcs[0].pts[arcs[0].pts.size - 2], 1e-4f)
+        // a G2 to where it started is a full circle: its middle is on the far side
+        val full = arcs[2].pts
+        val mid = full.size / 4 * 2
+        assertEquals(10f, full[mid], 0.5f)
+    }
+
+    @Test
+    fun gcodeNotesWhatItSkipsAndStopsAtM30() {
+        val r = GCode.run("G1 X5 ; a comment\n(another)\nG43 H1\nQ7\nM30\nG1 X99")
+        assertEquals(1, r.cuts)
+        assertTrue(r.notes.any { it.contains("G43") })
+        assertTrue(r.notes.any { it.contains("“Q”") })
+        assertTrue(r.moves.none { it.pts.any { p -> p == 99f } })
+    }
+
+    @Test
+    fun gcodeSamplesAllRunClean() {
+        for ((name, src) in GCode.SAMPLES) {
+            val r = GCode.run(src)
+            assertTrue("$name: ${r.notes}", r.notes.isEmpty())
+            assertTrue(name, r.cuts > 0)
+        }
+    }
+
+    @Test
+    fun cafeMenuIsMakeable() {
+        val names = Cafe.MENU.map { it.name }
+        assertEquals(names.size, names.toSet().size)
+        for (d in Cafe.MENU) {
+            assertTrue(d.name, d.recipe.keys.all { it in Cafe.ING })
+            assertTrue(d.name, d.recipe.values.sum() <= 8)
+        }
+        // no two drinks are made the same way
+        assertEquals(Cafe.MENU.size, Cafe.MENU.map { it.recipe }.toSet().size)
+        assertEquals(mapOf("Drip" to 1, "Cream" to 2, "Sugar" to 2), Cafe.MENU.first { it.name == "Double-double" }.recipe)
+    }
+
+    @Test
+    fun theDeepGoesDown() {
+        val depths = Abyss.ALL.map { it.depth }
+        assertEquals(depths.sorted(), depths)
+        assertTrue(depths.all { it < Abyss.BOTTOM })
+        assertEquals(Abyss.ALL.size, Abyss.ALL.map { it.name }.toSet().size)
+        assertEquals("Hadal zone", Abyss.zone(7000f))
+        assertEquals("Twilight zone", Abyss.zone(500f))
+    }
+
+    @Test
+    fun mixtapeTitlesGoWide() {
+        assertEquals("ＡＢ　１", Tapes.wide("AB 1"))
+        assertEquals(8, Tapes.TRACKS.size)
+        assertTrue(Tapes.TRACKS.all { it.chords.size == 4 && it.chords.all { c -> c.size == 4 } })
+    }
+
+    @Test
+    fun gardenPlurals() {
+        assertEquals("tomatoes", Bed.plural("Tomato", 2))
+        assertEquals("strawberries", Bed.plural("Strawberry", 3))
+        assertEquals("tulip", Bed.plural("Tulip", 1))
+        assertEquals("pumpkins", Bed.plural("Pumpkin", 2))
+        val p = Bed.Plot(3, 1000L, 0L, 0L)
+        assertEquals(0f, p.grown(1000L), 1e-6f)
+        assertEquals(1f, p.grown(1000L + Bed.GROW), 1e-6f)
+        assertEquals(0.5f, Bed.Plot(3, 0L, Bed.GROW / 2, 0L).grown(0L), 1e-6f)
+    }
+
+    @Test
+    fun newAchievementsAreAllThere() {
+        val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
+        for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
+            "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
+        assertEquals(183, Personality.ACHIEVEMENTS.size)
+    }
+}

@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **143 achievements**, with themed names in several themes.
+- **183 achievements**, with themed names in several themes.
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
 
@@ -119,16 +119,16 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Limited Drop** | A loud merch shop: a sticker-bombed background, today's shirt on a hanger with a countdown until it's gone forever (midnight), a stock meter that empties as the card fills, and a **design lab** to make your own shirt. |
 | **64-Bit** | The first 3D era: a low-poly cat head spinning in real 3D over a foggy checkerboard (drag to turn it), scanlines, a 123-page save meter, faceted star pins, and a cartridge to blow on when it glitches. |
 | **Yet Another Theme** | The theme about there being too many themes: a quilt of every theme's colours, a logo borrowed from a random theme, a **theme slot machine** (three of a kind switches you to that theme), and settings for this theme's settings, which do nothing, on purpose. |
-| **Geode** | Dark amethyst: glowing shards at the edges and a faceted crystal turning in the light, breaking it into rays (tap to ring it). |
-| **Coffee Shop** | Latte colours and a cup from above with foam art (a cat, a heart, a leaf: tap to change) and steam. |
-| **Vaporwave** | A striped sunset over a scrolling pink grid, a wireframe cube over big katakana, full-width text. |
-| **Garage Rock** | An amp stack with bouncing VU needles (tap for a power chord) and song-title nods to 90s alt-rock. |
-| **Toolpath** | A blueprint grid and a machine engraving the cat's outline while its G-code scrolls by (tap for a feed override). |
-| **Campfire** | Night woods with fireflies, and a campfire that sparks when you poke it. |
-| **Deep Sea** | Marine snow, a glowing jellyfish, and the cat's eyes in the dark under a swinging lure. |
-| **Arcade** | A high-score board built from your stats, and a playable **Snake** game. |
-| **Cottage Garden** | Watercolour greens, butterflies, and a potted plant that grows with your saves until it flowers. |
-| **Rainy Day** | Rain on the glass, the odd flash of lightning, a steaming mug and the cat on the windowsill. |
+| **Geode** | Dark amethyst: glowing shards at the edges, chamfered crystal-edged panels, a faceted crystal turning in the light (tap to ring it), a crystal cluster floating by, and a **crystal grower**: plant seed crystals on a cave floor, watch them grow, and ring them like chimes. |
+| **Coffee Shop** | Latte colours, dashed menu-card panels, a cup from above with foam art (tap to change), a mug sliding down the counter, and a **barista shift**: read the ticket, build the drink layer by layer (shots, milk, foam, ice, cream, sugar…) and serve it. |
+| **Vaporwave** | A striped sunset over a scrolling pink grid, neon-edged panels, a wireframe cube over big katakana, full-width text, a chrome dolphin leaping by, and a **mixtape**: a cassette that really plays eight made-up-on-the-spot tracks, with slowed and slowed + reverb speeds. |
+| **Garage Rock** | An amp stack with bouncing VU needles (tap for a power chord), gaffer-tape-gold panels, the band's van rolling by, song-title nods to 90s alt-rock everywhere, and a **jam session**: four pads (kick, snare, hats, chord), notes falling toward them, and a crowd that gets louder the tighter you play. |
+| **Toolpath** | A blueprint grid, square-cornered panels, a machine engraving the cat's outline (tap for a feed override), a gantry cutting a line along the bottom, and a **G-code sandbox**: write G0/G1/G2/G3 (with G90/G91 and G20/G21) and watch the tool run it, with a readout. |
+| **Campfire** | Night woods with fireflies, bark-brown panels, a campfire that sparks when you poke it, the cat paddling a canoe across the lake, and **marshmallows**: hold one over a crackling fire and pull it out at golden brown (or set it on fire). |
+| **Deep Sea** | Marine snow, glowing panels, a jellyfish and the cat's eyes under a swinging lure, a whale drifting past, and a **dive**: hold to sink through the zones to the bottom of the deepest trench and log nine real deep-sea creatures. |
+| **Arcade** | Neon cabinet panels, a high-score board built from your stats, a pixel UFO, and **Snake** with sound, pausing and golden fish. |
+| **Cottage Garden** | Watercolour greens, butterflies, soft rounded panels, a potted plant that grows with your saves, a little pink snail taking its time, and a **garden bed**: nine plots that grow in real time (even while you're away), to water and pick. |
+| **Rainy Day** | Rain on the glass (as hard as you like), the odd flash of lightning, a steaming mug and the cat on the windowsill, a paper boat in a puddle, and a **foggy window** to draw on while it rains, with the sound of rain and thunder. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -261,7 +261,8 @@ app/src/main/java/dev/ethan/notecard/
   Funnies.kt        the Sunday Funnies theme: inked panels, newsprint and the comic strips
   Kawaii.kt         the Kawaii theme: cherry blossom, Mochi the mascot, the bento meter and fortune slips
   OtherSide.kt, TestChamber.kt, Drop.kt, Bit64.kt, Meta.kt   five more themes (see the table above)
-  Looks.kt, Looks2.kt   themes that describe themselves (Geode onwards): a registry and their drawings
+  Looks.kt          themes that describe themselves (Geode onwards): the registry and their words
+  Looks2.kt to Looks5.kt   their drawings, drifting scenes, panels, the little synthesiser, and their screens
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme

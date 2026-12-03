@@ -85,6 +85,7 @@ val TERMINAL: Boolean get() = Personality.MONO && (C.style == C.NORMAL || C.term
 /** A rounded shape in [color]. In Furtiger Aero, panel and accent colours come back as glass. */
 fun Context.shape(color: Int, r: Int, strokeColor: Int = 0, strokeDp: Int = 0): Drawable =
     when {
+        Looks.cur?.panel != null -> Looks.cur!!.panel!!(this, color, r)
         C.aero -> Aero.glass(this, color, r, strokeColor, strokeDp)
         C.term -> Rice.frame(this, color, r)
         C.mmo -> Quest.panel(this, color, r)

@@ -232,6 +232,7 @@ private fun MainActivity.noCard() {
     if (C.cosmic) {
         content.addView(FlyingPig(this).apply { onWave = { achieve("pigs") } }, lin(-1, dp(64)).apply { setMargins(0, 0, 0, dp(16)) })
     }
+    Looks.cur?.strip?.let { st -> content.addView(st(this), lin(-1, dp(Looks.cur!!.stripDp)).apply { setMargins(0, 0, 0, dp(16)) }) }
     Looks.cur?.pill?.let { pl -> themePill(pl.label, pl.icon) { pl.go(this) } }
     if (C.term) themePill("Open terminal", R.drawable.ic_keyboard) { openTerminal() }
     if (C.mmo) content.addView(skillTiles(), lpm(-4, 16))
@@ -510,6 +511,10 @@ private fun MainActivity.notesList() {
     if (C.cosmic) {
         // A pig floats by under the last note
         content.addView(FlyingPig(this).apply { onWave = { achieve("pigs") } }, lin(-1, dp(64)).apply { setMargins(0, dp(16), 0, 0) })
+    }
+    Looks.cur?.strip?.let { st ->
+        // A Look's little scene drifts by under the last note
+        content.addView(st(this), lin(-1, dp(Looks.cur!!.stripDp)).apply { setMargins(0, dp(16), 0, 0) })
     }
     content.addView(space(88))
 }
@@ -801,6 +806,7 @@ internal fun MainActivity.searchTab() {
             if (C.funnies) results.addView(icon(R.drawable.ic_pow, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.kawaii) results.addView(icon(R.drawable.ic_onigiri, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
             if (C.plaid) results.addView(icon(R.drawable.ic_comb, 48, null), lin(dp(64), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) })
+            Looks.cur?.let { results.addView(icon(it.logo, 48, null), lin(dp(48), dp(48)).apply { setMargins(0, dp(12), 0, dp(4)) }) }
             results.addView(tv(Personality.Say.SEARCH_NONE.format(q), 15f, C.SUBTEXT), lpm(4, 0))
             return
         }
