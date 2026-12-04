@@ -7,6 +7,11 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 ### Added
 - A home bridge for NoteCard Home, the optional launcher: it can wear NoteCard's theme (change it in either app and both follow) and show your streak, saves, achievements and card cat. Only apps signed with NoteCard's own key can use it, and it never shares anything from a card. Nothing changes if you don't use the launcher.
 
+## [Unreleased]
+
+### Added
+- NoteCard can run inside NoteCard Home, the optional launcher: hold a card to the phone on the launcher's NoteCard page and NoteCard's own screens open right there. The two share achievements, card names, stats, the card cat, settings and theme-game progress through the home bridge. Never shared: saved passwords (each app keeps its own fingerprint copy), friends (they open in the NoteCard app, which holds your friend key) and backups (also done in the NoteCard app). Nothing changes if you don't use the launcher.
+
 ## [4.2] - 2026-12-01
 
 ### Fixed

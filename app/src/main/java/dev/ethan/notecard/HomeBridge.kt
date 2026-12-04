@@ -18,6 +18,10 @@ import java.time.LocalDate
  *   content://dev.ethan.notecard.bridge/theme     read: the theme number. update: change it.
  *   content://dev.ethan.notecard.bridge/summary   read: streak, saves, achievements, the card cat,
  *                                                  the last card's name, who left a friend's note.
+ *   content://dev.ethan.notecard.bridge/prefs/NAME read: the shared settings in one prefs file
+ *                                                  (see PrefSync). update: apply changes made in
+ *                                                  the launcher, so both apps keep one set of
+ *                                                  achievements, card names, stats and the card cat.
  *
  * Without the launcher installed nothing ever asks, and NoteCard works exactly as before.
  */
@@ -40,12 +44,29 @@ class HomeBridge : ContentProvider() {
         return when (MATCH.match(uri)) {
             M_THEME -> MatrixCursor(arrayOf("theme")).apply { addRow(arrayOf<Any>(theme(c))) }
             M_SUMMARY -> summary(c)
+            M_PREFS -> {
+                val file = uri.lastPathSegment ?: return null
+                if (file !in PrefSync.FILES) return null
+                MatrixCursor(arrayOf("key", "value")).apply {
+                    for ((k, v) in PrefSync.snapshot(file, c.getSharedPreferences(file, Context.MODE_PRIVATE))) addRow(arrayOf<Any>(k, v))
+                }
+            }
             else -> null
         }
     }
 
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?): Int {
         val c = context ?: return 0
+        if (MATCH.match(uri) == M_PREFS) {
+            val file = uri.lastPathSegment ?: return 0
+            if (file !in PrefSync.FILES || values == null) return 0
+            val changes = values.keySet().mapNotNull { k -> values.getAsString(k)?.let { k to it } }.toMap()
+            val e = c.getSharedPreferences(file, Context.MODE_PRIVATE).edit()
+            PrefSync.apply(file, e, changes)
+            e.apply()
+            CatWidget.refresh(c)
+            return changes.size
+        }
         if (MATCH.match(uri) != M_THEME) return 0
         val i = values?.getAsInteger("theme") ?: return 0
         if (i !in C.THEMES.indices) return 0
@@ -85,9 +106,11 @@ class HomeBridge : ContentProvider() {
         val THEME: Uri = Uri.parse("content://$AUTHORITY/theme")
         private const val M_THEME = 1
         private const val M_SUMMARY = 2
+        private const val M_PREFS = 3
         private val MATCH = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(AUTHORITY, "theme", M_THEME)
             addURI(AUTHORITY, "summary", M_SUMMARY)
+            addURI(AUTHORITY, "prefs/*", M_PREFS)
         }
     }
 }
