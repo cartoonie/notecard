@@ -5,6 +5,12 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-feature android:name="android.hardware.nfc" android:required="true" />
 
+    <!-- NoteCard Home (the launcher) can read the theme and your stats, and change the theme.
+         Only apps signed with NoteCard's own key get this permission. -->
+    <permission
+        android:name="dev.ethan.notecard.permission.HOME_BRIDGE"
+        android:protectionLevel="signature" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -28,6 +34,14 @@
 
         <!-- One launcher entry per theme, so the app icon can match it. LauncherIcon.kt turns
              exactly one of them on; Amber is the default. -->
+        <!-- The home bridge for NoteCard Home: the theme and stats, never any notes. -->
+        <provider
+            android:name=".HomeBridge"
+            android:authorities="dev.ethan.notecard.bridge"
+            android:exported="true"
+            android:readPermission="dev.ethan.notecard.permission.HOME_BRIDGE"
+            android:writePermission="dev.ethan.notecard.permission.HOME_BRIDGE" />
+
         <activity-alias
             android:name=".IconAmber"
             android:targetActivity=".MainActivity"

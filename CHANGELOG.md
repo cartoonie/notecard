@@ -2,6 +2,11 @@
 
 All notable changes to NoteCard. Versions match `versionName` in `app/build.gradle.kts`.
 
+## [Unreleased]
+
+### Added
+- A home bridge for NoteCard Home, the optional launcher: it can wear NoteCard's theme (change it in either app and both follow) and show your streak, saves, achievements and card cat. Only apps signed with NoteCard's own key can use it, and it never shares anything from a card. Nothing changes if you don't use the launcher.
+
 ## [4.2] - 2026-12-01
 
 ### Fixed

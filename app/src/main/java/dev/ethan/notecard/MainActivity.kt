@@ -248,6 +248,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         CrashCatcher.install(this)
         val pa = prefs
         C.apply(pa.getInt("theme", 0))
+        paintedTheme = pa.getInt("theme", 0)
         pa.getString("plugins", "")?.forEach { appPlugins.add(it) }
         applySecure()
         paintWindow()
@@ -320,6 +321,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     override fun onResume() {
         super.onResume()
+        // The theme was changed from NoteCard Home while we were away: put it on.
+        val saved = prefs.getInt("theme", 0)
+        if (paintedTheme != -1 && saved != paintedTheme) applyTheme(saved)
         val a = NfcAdapter.getDefaultAdapter(this)
         nfc = a
         val st = when {
@@ -458,9 +462,13 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         if (d != null) root.background = d else root.setBackgroundColor(C.BG)
     }
 
+    /** The theme the screen is painted in (NoteCard Home can change the saved one through the bridge). */
+    private var paintedTheme = -1
+
     internal fun applyTheme(i: Int) {
         val was = C.THEMES[prefs.getInt("theme", 0).coerceIn(0, C.THEMES.lastIndex)].name
         prefs.edit().putInt("theme", i).apply()
+        paintedTheme = i
         val from = C.BG
         C.apply(i)
         val to = C.BG
