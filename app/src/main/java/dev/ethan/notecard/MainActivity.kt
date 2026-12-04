@@ -1371,6 +1371,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     /** Clones the card as it is (same encrypted bytes, same password) onto another card. */
     internal fun startBackup() {
+        NoteCardHost.hooks?.let { it.backup(this); return }
         val p = payload
         if (cardState != 3 || p == null || oldPass == null) { snack("Unlock a card first."); return }
         if (hasUnsaved()) {

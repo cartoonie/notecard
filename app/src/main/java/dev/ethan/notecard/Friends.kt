@@ -142,7 +142,10 @@ internal class MailJob(val key: ByteArray, val name: String, val box: ByteArray)
 
 // ==================================================================== the screen
 
-internal fun MainActivity.openFriends() { screen = MainActivity.Screen.FRIENDS; render() }
+internal fun MainActivity.openFriends() {
+    NoteCardHost.hooks?.let { it.friends(this); return }
+    screen = MainActivity.Screen.FRIENDS; render()
+}
 internal fun MainActivity.leaveFriends() { screen = MainActivity.Screen.TAB; tab = MainActivity.Tab.SETTINGS; render() }
 
 private fun MainActivity.themeName(i: Int) = if (i == Profile.HIDDEN || i !in C.THEMES.indices) null else C.THEMES[i].name
