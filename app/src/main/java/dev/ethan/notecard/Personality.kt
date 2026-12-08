@@ -183,10 +183,10 @@ object Personality {
             style = C.CAPE, green = "#1b6e2a", red = "#c0122c", blue = "#1d4ba3"),
         // All Smiles: a bright, surreal cheer theme (Smiles.kt)
         C.Theme("All Smiles",       "#fdf6e3", "#ffd21f", "#ffffff", "#ffffff", "#fff3b8", "#1a1405", "#4a4420", "#c9b98a", "#5f5838", "#c41e1e", "#1a1a1a",
-            style = C.SMILE, green = "#1b6e2a", red = "#b71c1c", blue = "#0d47a1")
+            style = C.SMILE, green = "#1b6e2a", red = "#b71c1c", blue = "#0d47a1"),
         // Ocarina: a fantasy adventure at twilight (Song.kt)
         C.Theme("Ocarina",          "#0e1a16", "#0a1310", "#0a1310", "#162720", "#20372d", "#f3ecd3", "#cfc6a6", "#4f6a5c", "#a9a185", "#e6b84a", "#ffd76a",
-            style = C.SONG, green = "#86d67c", red = "#ff8f7f", blue = "#8fbcff"),
+            style = C.SONG, green = "#86d67c", red = "#ff8f7f", blue = "#8fbcff")
     )
 
     /** One line about each theme, shown under its name in the picker. */
