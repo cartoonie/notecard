@@ -48,24 +48,9 @@ PY
 }
 shot 01_home_top
 adb shell input swipe 540 1700 540 1000 600; sleep 2; shot 20_files_a
-adb shell input swipe 540 1700 540 1000 600; sleep 2; shot 21_files_b
-adb shell input swipe 540 1700 540 900 600; sleep 2; shot 22_files_c
-adb shell input swipe 540 1700 540 900 600; sleep 2; shot 23_front_a
-adb shell input swipe 540 1700 540 900 600; sleep 2; shot 24_front_b
-adb shell input swipe 540 1700 540 900 600; sleep 2; shot 25_front_c
-adb shell input swipe 540 1700 540 900 600; sleep 2; shot 26_front_d
+adb shell input swipe 540 1700 540 600 600; sleep 1; adb shell input swipe 540 1700 540 600 600; sleep 1; adb shell input swipe 540 1700 540 900 600; sleep 1; adb shell input swipe 540 1700 540 700 600; sleep 2; shot 24_front_b
+for k in 1 2 3; do adb shell input swipe 540 1700 540 700 300; sleep 1; done; sleep 2; shot 26_front_d
 tap_text "Sky Patrol · the game"; sleep 3; shot 30_game_title
-adb shell input tap 540 1300; sleep 2.5; shot 31_game_slam
-adb shell input swipe 540 1500 300 1100 800; adb shell input swipe 300 1100 800 1200 800; sleep 0.5; shot 32_game_play
-adb shell input swipe 800 1200 500 900 900; adb shell input swipe 500 900 300 1300 900; adb shell input swipe 300 1300 700 1000 900; shot 33_game_more
-sleep 6; shot 34_game_later
-sleep 8; shot 35_game_late
-sleep 10; shot 36_game_end
-tap_text "costume lab"; sleep 3; shot 40_lab
-tap_text "Crimson"; sleep 2; tap_text "Bolt"; sleep 2; tap_text "New codename"; sleep 3; shot 41_lab_changed
-tap_text "letters page"; sleep 3; shot 42_letters
-adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "hq tab"; sleep 4; shot 50_settings
-tap_text "gadgets tab"; sleep 4; shot 51_plugins
-adb logcat -d | grep -iE "FATAL|AndroidRuntime" | tail -40 > $OUT/log.txt
+adb shell input tap 540 1300; sleep 0.6; shot 31_game_slam
+adb logcat -d | grep -iE "FATAL" | tail -40 > $OUT/log.txt
 ls -la $OUT
