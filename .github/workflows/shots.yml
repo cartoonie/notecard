@@ -7,7 +7,11 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [42, 0]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -29,11 +33,13 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          ram-size: 4096M
+          cores: 3
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/shots.sh
+          script: THEME=${{ matrix.theme }} bash .github/shots.sh
       - name: Commit the shots
         if: always()
         run: |
           git config user.name "shots" && git config user.email "shots@users.noreply.github.com"
-          git add -f shots && git commit -m "shots" && git push origin HEAD:shots
+          git add -f shots && git commit -m "shots ${{ matrix.theme }}" && for i in 1 2 3 4 5; do git pull --rebase origin shots && git push origin HEAD:shots && break; sleep 5; done
