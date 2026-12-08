@@ -1402,7 +1402,7 @@ class SkyPatrol(ctx: Context) : SoundView(ctx, 16L) {
         val e = when (kind) {
             K_CIV -> Ent(K_CIV, 30 * d + rnd.nextFloat() * (w - 60 * d), -30 * d, 0f, (68 + issue * 9) * d * (0.85f + rnd.nextFloat() * 0.3f))
             K_DRONE -> { val ltr = rnd.nextBoolean(); Ent(K_DRONE, if (ltr) -30 * d else w + 30 * d, height * (0.14f + rnd.nextFloat() * 0.26f), (if (ltr) 1 else -1) * (70 + issue * 5) * d, 0f).apply { fire = 1.2f } }
-            else -> Ent(K_ROCK, rnd.nextFloat() * w, -30 * d, (rnd.nextFloat() - 0.5f) * 120 * d, (120 + issue * 12) * d * (0.85f + rnd.nextFloat() * 0.35f)).apply { r = (13 + rnd.nextFloat() * 9) * d }
+            else -> Ent(K_ROCK, rnd.nextFloat() * w, -30 * d, (rnd.nextFloat() - 0.5f) * 120 * d, (120 + issue * 12) * d * (0.85f + rnd.nextFloat() * 0.35f)).apply { this.r = (13 + rnd.nextFloat() * 9) * d }
         }
         e.seed = rnd.nextInt(1000)
         ents.add(e)
@@ -1570,7 +1570,7 @@ class SkyPatrol(ctx: Context) : SoundView(ctx, 16L) {
         bossDrop -= s
         if (bossDrop <= 0f && bossY > 0f) {
             bossDrop = maxOf(1.1f, 2.4f - issue * 0.08f)
-            if (rnd.nextBoolean()) born.add(Ent(K_ROCK, bossX + (rnd.nextFloat() - 0.5f) * 60 * d, bossY + 40 * d, (rnd.nextFloat() - 0.5f) * 80 * d, (140 + issue * 8) * d).apply { r = 15 * d; seed = rnd.nextInt(1000) })
+            if (rnd.nextBoolean()) born.add(Ent(K_ROCK, bossX + (rnd.nextFloat() - 0.5f) * 60 * d, bossY + 40 * d, (rnd.nextFloat() - 0.5f) * 80 * d, (140 + issue * 8) * d).apply { this.r = 15 * d; seed = rnd.nextInt(1000) })
             else { born.add(Ent(K_BOLT, bossX - 30 * d, bossY + 40 * d, 0f, 240 * d)); born.add(Ent(K_BOLT, bossX + 30 * d, bossY + 40 * d, 0f, 240 * d)); synth.play(Bang.zap, 0.3f) }
             if (spawnLeft == 0 && rnd.nextFloat() < 0.5f) born.add(Ent(K_CIV, 30 * d + rnd.nextFloat() * (width - 60 * d), -30 * d, 0f, (70 + issue * 8) * d).apply { seed = rnd.nextInt(1000) })
         }
