@@ -1488,10 +1488,13 @@ internal fun MainActivity.curiositiesPage() {
     val have = Curios.found(this)
     content.addView(caption("${have.size} of ${Curios.ALL.size} found. The chest at camp has more."), lpm(0, 12))
     var r: LinearLayout? = null
-    for ((i, it) in Curios.ALL.withIndex()) {
+    // what you've found first, then the rest
+    val order = Curios.ALL.indices.sortedBy { if (it in have) 0 else 1 }
+    for ((i, idx) in order.withIndex()) {
+        val it = Curios.ALL[idx]
         if (i % 2 == 0) { r = row(false); content.addView(r, lpm(0, 10)) }
         val c = card()
-        val known = i in have
+        val known = idx in have
         c.addView(CurioIcon(this, if (known) it.icon else -1, it.color), lin(dp(44), dp(44)))
         c.addView(TextView(this).apply { text = if (known) it.name else "???"; textSize = 13.5f; setTextColor(if (known) GOLD else SUBT); typeface = Rune.title }, lpm(6, 2))
         c.addView(tv(if (known) it.text else "Not found yet.", 12f, C.SUBTEXT))
