@@ -1111,18 +1111,33 @@ internal fun MainActivity.songHome() {
 /** A parchment scroll, as a background: rolled ends top and bottom, darker at the edges. */
 class Scroll(private val d: Float) : Drawable() {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var edgeL: Shader? = null; private var edgeR: Shader? = null; private var vignette: Shader? = null
+    private val ends = arrayOfNulls<Shader>(2)
+    // Built once per size. The edges are two plain two-colour ramps on purpose: one four-stop ramp
+    // across the whole scroll took the emulator's software GPU down when it was redrawn every frame.
+    override fun onBoundsChange(b: Rect) {
+        val l = b.left + 6 * d; val r = b.right - 6 * d; val t = b.top + 7 * d; val bot = b.bottom - 7 * d
+        val e = (r - l) * 0.12f
+        edgeL = LinearGradient(l, 0f, l + e, 0f, PARCH_DK, PARCH, Shader.TileMode.CLAMP)
+        edgeR = LinearGradient(r - e, 0f, r, 0f, PARCH, PARCH_DK, Shader.TileMode.CLAMP)
+        vignette = RadialGradient((l + r) / 2, (t + bot) / 2, maxOf(1f, maxOf(r - l, bot - t) * 0.7f), intArrayOf(0, 0, al(0xFF8A6A3A, 0.22f)), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        for ((k, y) in floatArrayOf(t, bot).withIndex())
+            ends[k] = LinearGradient(0f, y - 7 * d, 0f, y + 7 * d, intArrayOf(argb(0xFF8A6A3A), PARCH, argb(0xFF7A5A2E)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+    }
     override fun draw(canvas: Canvas) {
         val b = bounds; val l = b.left + 6 * d; val r = b.right - 6 * d; val t = b.top + 7 * d; val bot = b.bottom - 7 * d
-        p.color = al(0xFF000000, 0.35f); canvas.drawRoundRect(l + 3 * d, t + 3 * d, r + 3 * d, bot + 3 * d, 4 * d, 4 * d, p)
-        p.shader = LinearGradient(l, 0f, r, 0f, intArrayOf(PARCH_DK, PARCH, PARCH, PARCH_DK), floatArrayOf(0f, 0.12f, 0.88f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(l, t, r, bot, p); p.shader = null
-        p.shader = RadialGradient((l + r) / 2, (t + bot) / 2, maxOf(r - l, bot - t) * 0.7f, intArrayOf(0, 0, al(0xFF8A6A3A, 0.22f)), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(l, t, r, bot, p); p.shader = null
-        for (y in floatArrayOf(t, bot)) {
-            p.shader = LinearGradient(0f, y - 7 * d, 0f, y + 7 * d, intArrayOf(argb(0xFF8A6A3A), PARCH, argb(0xFF7A5A2E)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawRoundRect(l - 6 * d, y - 7 * d, r + 6 * d, y + 7 * d, 7 * d, 7 * d, p); p.shader = null
+        if (r <= l || bot <= t) return
+        val e = (r - l) * 0.12f
+        p.shader = null; p.color = al(0xFF000000, 0.35f); canvas.drawRoundRect(l + 3 * d, t + 3 * d, r + 3 * d, bot + 3 * d, 4 * d, 4 * d, p)
+        p.color = PARCH; canvas.drawRect(l, t, r, bot, p)
+        p.shader = edgeL; canvas.drawRect(l, t, l + e, bot, p)
+        p.shader = edgeR; canvas.drawRect(r - e, t, r, bot, p)
+        p.shader = vignette; canvas.drawRect(l, t, r, bot, p)
+        for ((k, y) in floatArrayOf(t, bot).withIndex()) {
+            p.shader = ends[k]; canvas.drawRoundRect(l - 6 * d, y - 7 * d, r + 6 * d, y + 7 * d, 7 * d, 7 * d, p); p.shader = null
             p.color = argb(0xFF5A3A1A); canvas.drawCircle(l - 3 * d, y, 4 * d, p); canvas.drawCircle(r + 3 * d, y, 4 * d, p)
         }
+        p.shader = null
     }
     override fun setAlpha(alpha: Int) { p.alpha = alpha }
     override fun setColorFilter(cf: ColorFilter?) { p.colorFilter = cf }
