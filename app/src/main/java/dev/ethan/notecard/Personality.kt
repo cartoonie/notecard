@@ -177,7 +177,13 @@ object Personality {
             style = C.BRICKS, green = "#1f7436", red = "#b3121f", blue = "#0d5aa7"),
         // Blocks: a blocky voxel survival world (Blocks.kt)
         C.Theme("Blocks",           "#1c1f1a", "#161914", "#10120e", "#262b23", "#31382d", "#eef2e6", "#c9d1bd", "#5a6452", "#a6b098", "#6cc04a", "#ffd84a",
-            style = C.BLOCKS, green = "#7bd36a", red = "#ff7a6a", blue = "#7ab8ff")
+            style = C.BLOCKS, green = "#7bd36a", red = "#ff7a6a", blue = "#7ab8ff"),
+        // Issue One: a bold superhero comic (Cape.kt)
+        C.Theme("Issue One",        "#f4efe2", "#e8dfcb", "#ffffff", "#fffdf7", "#e6ddc7", "#17202e", "#394657", "#aab2bc", "#515f6e", "#c0102c", "#ffd23f",
+            style = C.CAPE, green = "#1f7436", red = "#b3121f", blue = "#0d5aa7"),
+        // All Smiles: a bright, surreal cheer theme (Smiles.kt)
+        C.Theme("All Smiles",       "#ffe24a", "#ffd92e", "#ffffff", "#fff6cf", "#ffd92e", "#1a1405", "#4a4420", "#d8c04a", "#5a5230", "#b71c1c", "#1a1a1a",
+            style = C.SMILE, green = "#1b5e20", red = "#b71c1c", blue = "#0d47a1")
     )
 
     /** One line about each theme, shown under its name in the picker. */
@@ -222,18 +228,20 @@ object Personality {
         "ASMR Mom" to "A parody of whispery ASMR videos, starring a doting mom.",
         "Little Door" to "A spooky storybook house with a small door in the wallpaper.",
         "Bricks" to "Snap-together toy bricks: a cat that builds itself, and a plate to build on.",
-        "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds."
+        "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds.",
+        "Issue One" to "A bold superhero comic: halftone skies, a caped cat, and a rescue to run.",
+        "All Smiles" to "Bright, googly-eyed and relentlessly cheerful, with a machine that says nice things."
     )
 
     /** How the picker groups the themes. Every theme is in exactly one group. */
     val THEME_GROUPS = listOf(
         "Classic" to listOf("Amber eyes", "Green eyes", "Blue eyes", "Copper eyes", "Yellow and black"),
         "Music" to listOf("Worship", "Merseybeat", "Disco, Occasionally", "Shine On", "Garage Rock", "Vaporwave", "Long Beach"),
-        "Games and toys" to listOf("Old School", "Deep Dig", "Dual Screen", "64-Bit", "Test Chamber", "Arcade", "Bricks", "Blocks"),
+        "Games and toys" to listOf("Old School", "Deep Dig", "Dual Screen", "64-Bit", "Test Chamber", "Arcade", "Bricks", "Blocks", "Issue One"),
         "Screens and tech" to listOf("Paper", "Furtiger Aero", "Riced", "Toolpath"),
         "Places and moods" to listOf("Christmas", "Vintage", "Geode", "Coffee Shop", "Campfire", "Deep Sea", "Cottage Garden", "Rainy Day"),
         "Stories and strange" to listOf("Backrooms", "Ludicrous Speed", "Sunday Funnies", "Other Side", "Little Door"),
-        "Just silly" to listOf("Kawaii", "Limited Drop", "Yet Another Theme", "ASMR Mom")
+        "Just silly" to listOf("Kawaii", "Limited Drop", "Yet Another Theme", "ASMR Mom", "All Smiles")
     )
 
     // ------------------------------------------------------------------ paper (e-ink) theme
@@ -631,6 +639,8 @@ object Personality {
         const val BRICK_DESC = "A cat built from toy bricks on a baseplate. Tap to knock it over; it builds itself again."
         const val VOXEL_DESC = "A blocky world with a pixel cat, a tree and a day that turns to night. Tap to mine a block."
         const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
+        const val CAPE_DESC = "A superhero comic: a caped cat flying over the city. Tap for an action burst."
+        const val SMILE_DESC = "A big bright smiley cat with googly eyes. Tap it and it beams, with hearts."
 
         // Other Side
         const val PILL_DESC = "A bottle of pills. Take one to see the other side for a while."
@@ -1029,6 +1039,19 @@ object Personality {
         Ach("friend_1", "Plus One", "Add a friend by tapping their card."),
         Ach("friend_5", "Friend Group", "Have five friends."),
         Ach("mail_sent", "Passing Notes", "Leave a note on a friend's card."),
-        Ach("mail_read", "You've Got a Note", "Read a note a friend left on your card.")
+        Ach("mail_read", "You've Got a Note", "Read a note a friend left on your card."),
+        // Issue One
+        Ach("cape_save", "Day Saved", "Save while the Issue One theme is on."),
+        Ach("kapow", "KA-POW", "Set off an action burst (Issue One)."),
+        Ach("cape_strip", "Loop the Loop", "Make the caped cat loop (Issue One)."),
+        Ach("rescued", "First Rescue", "Catch a falling kitten on patrol (Issue One)."),
+        Ach("hot_streak", "On a Roll", "Catch ten kittens in a row (Issue One)."),
+        Ach("city_saved", "City Saved", "Rescue twenty-five kittens in one patrol (Issue One)."),
+        // All Smiles
+        Ach("smile_save", "Saved With a Smile", "Save while the All Smiles theme is on."),
+        Ach("poked", "Boop", "Poke the big smiley (All Smiles)."),
+        Ach("smile_strip", "Hop Along", "Make the rolling smiley hop (All Smiles)."),
+        Ach("nice_machine", "Something Nice", "Hear the nice machine say something nice (All Smiles)."),
+        Ach("overflowing", "Overflowing", "Hear twenty-five nice things (All Smiles).")
     )
 }

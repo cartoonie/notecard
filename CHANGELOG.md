@@ -5,6 +5,8 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 ## [Unreleased]
 
 ### Added
+- **Issue One**, a bold superhero-comic theme (the forty-second): halftone skies, thick comic panel borders, a caped cat flying patrol over the city (tap for an action burst like "KA-POW!"), a comet-trailed cat that loops the loop, and a **patrol** screen where you drag to catch falling kittens before they land (they bounce safely if you miss). Original throughout — no named hero, logo or likeness, and wholesome: a rescue, not a fight. Six achievements.
+- **All Smiles**, a bright, surreal cheer theme (the forty-third): bright yellow, googly eyes and big grins, a face you poke for a shower of hearts, smileys drifting in the background and rolling across the screen, cartoon-outline panels, and **the nice machine** — a button that only ever says relentlessly kind things. Five achievements. (240 in total; 43 themes.)
 - A home bridge for NoteCard Home, the optional launcher: it can wear NoteCard's theme (change it in either app and both follow) and show your streak, saves, achievements and card cat. Only apps signed with NoteCard's own key can use it, and it never shares anything from a card. Nothing changes if you don't use the launcher.
 
 ## [4.2] - 2026-12-01
