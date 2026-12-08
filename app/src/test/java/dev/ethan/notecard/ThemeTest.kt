@@ -80,7 +80,8 @@ class ThemeTest {
         assertEquals(C.CAPE, byName["Issue One"]?.style)
         assertEquals(C.SMILE, byName["All Smiles"]?.style)
         // The Looks themes are numbered after the hand-wired ones, with no gaps
-        assertEquals((C.GEODE..C.SMILE).toList(), Personality.THEMES.map { it.style }.filter { it >= C.GEODE })
+        assertEquals(C.SONG, byName["Ocarina"]?.style)
+        assertEquals((C.GEODE..C.SONG).toList(), Personality.THEMES.map { it.style }.filter { it >= C.GEODE })
         assertEquals(7, Personality.AERO_SKY.size)
     }
 

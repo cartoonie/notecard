@@ -184,6 +184,9 @@ object Personality {
         // All Smiles: a bright, surreal cheer theme (Smiles.kt)
         C.Theme("All Smiles",       "#fdf6e3", "#ffd21f", "#ffffff", "#ffffff", "#fff3b8", "#1a1405", "#4a4420", "#c9b98a", "#5f5838", "#c41e1e", "#1a1a1a",
             style = C.SMILE, green = "#1b6e2a", red = "#b71c1c", blue = "#0d47a1")
+        // Ocarina: a fantasy adventure at twilight (Song.kt)
+        C.Theme("Ocarina",          "#0e1a16", "#0a1310", "#0a1310", "#162720", "#20372d", "#f3ecd3", "#cfc6a6", "#4f6a5c", "#a9a185", "#e6b84a", "#ffd76a",
+            style = C.SONG, green = "#86d67c", red = "#ff8f7f", blue = "#8fbcff"),
     )
 
     /** One line about each theme, shown under its name in the picker. */
@@ -230,14 +233,15 @@ object Personality {
         "Bricks" to "Snap-together toy bricks: a cat that builds itself, and a plate to build on.",
         "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds.",
         "Issue One" to "The whole app becomes a superhero comic: newsprint pages, halftone dots, comic lettering, notes as panels, a costume lab, a letters page, and Sky Patrol, an arcade game (no gore).",
-        "All Smiles" to "The whole app turns into a tiny company that makes people smile: wobbly cartoons on photo-real rooms, client files, a waiting room with hold music, and an arcade game."
+        "All Smiles" to "The whole app turns into a tiny company that makes people smile: wobbly cartoons on photo-real rooms, client files, a waiting room with hold music, and an arcade game.",
+        "Ocarina" to "The whole app becomes a fantasy adventure at twilight: a low-poly world whose sky follows the real time of day, a wisp who follows you around, notes as quest scrolls, a playable ocarina with songs that change things, a treasure chest, and The Shrine, a dungeon to explore."
     )
 
     /** How the picker groups the themes. Every theme is in exactly one group. */
     val THEME_GROUPS = listOf(
         "Classic" to listOf("Amber eyes", "Green eyes", "Blue eyes", "Copper eyes", "Yellow and black"),
         "Music" to listOf("Worship", "Merseybeat", "Disco, Occasionally", "Shine On", "Garage Rock", "Vaporwave", "Long Beach"),
-        "Games and toys" to listOf("Old School", "Deep Dig", "Dual Screen", "64-Bit", "Test Chamber", "Arcade", "Bricks", "Blocks", "Issue One"),
+        "Games and toys" to listOf("Old School", "Deep Dig", "Dual Screen", "64-Bit", "Test Chamber", "Arcade", "Bricks", "Blocks", "Issue One", "Ocarina"),
         "Screens and tech" to listOf("Paper", "Furtiger Aero", "Riced", "Toolpath"),
         "Places and moods" to listOf("Christmas", "Vintage", "Geode", "Coffee Shop", "Campfire", "Deep Sea", "Cottage Garden", "Rainy Day"),
         "Stories and strange" to listOf("Backrooms", "Ludicrous Speed", "Sunday Funnies", "Other Side", "Little Door"),
@@ -640,6 +644,7 @@ object Personality {
         const val VOXEL_DESC = "A blocky world with a pixel cat, a tree and a day that turns to night. Tap to mine a block."
         const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
         const val CAPE_DESC = "The splash page: a caped cat hero hovering over the city at dusk. Tap him to swoop."
+        const val SONG_DESC = "Camp at the edge of a field: a wandering cat by a fire, a glowing wisp, and a goose. Tap the wisp to talk."
         const val SMILE_DESC = "The front desk of a tiny company that makes people smile: two coworkers behind a desk. Tap to ring the bell."
 
         // Other Side
@@ -1057,6 +1062,24 @@ object Personality {
         Ach("fan_mail", "Fan Mail", "Read ten letters on the letters page (Issue One)."),
         Ach("extra", "Extra! Extra!", "Read ten headlines in The Daily Cape (Issue One)."),
         // All Smiles
+        // Ocarina
+        Ach("song_save", "Saved by Firelight", "Save while the Ocarina theme is on."),
+        Ach("song_wisp", "Psst.", "Talk to the wisp at camp (Ocarina)."),
+        Ach("honk", "Do Not Tap the Goose", "Tap the goose until something happens (Ocarina)."),
+        Ach("chest_open", "Treasure!", "Open the chest at camp (Ocarina)."),
+        Ach("chest_ten", "Collector", "Find ten different curiosities (Ocarina)."),
+        Ach("chest_all", "Hoarder", "Find all thirty curiosities (Ocarina)."),
+        Ach("song_first", "First Song", "Play a song on the ocarina (Ocarina)."),
+        Ach("song_all", "Songbook", "Play every song on the ocarina (Ocarina)."),
+        Ach("song_years", "Grown Up", "Play the Song of Seasons and grow up. Or down (Ocarina)."),
+        Ach("song_strip", "Tuck and Roll", "Make the wanderer roll as they walk by (Ocarina)."),
+        Ach("shrine_first", "Into the Shrine", "Enter the shrine (Ocarina)."),
+        Ach("shrine_key", "Key Holder", "Find a key in the shrine (Ocarina)."),
+        Ach("shrine_puzzle", "Block Head", "Push a block onto a plate in the shrine (Ocarina)."),
+        Ach("shrine_spin", "Spin to Win", "Do a spin attack in the shrine (Ocarina)."),
+        Ach("shrine_boss", "Guardian Down", "Defeat a shrine guardian (Ocarina)."),
+        Ach("shrine_deep", "Deep Delver", "Reach room 15 in the shrine (Ocarina)."),
+        Ach("shrine_heart", "Stronger Heart", "Win a new heart from a guardian (Ocarina)."),
         Ach("smile_save", "Saved With a Smile", "Save while the All Smiles theme is on."),
         Ach("poked", "Ding Ding", "Ring the front desk (All Smiles)."),
         Ach("smile_strip", "Hop Along", "Make the round one hop as he jogs by (All Smiles)."),

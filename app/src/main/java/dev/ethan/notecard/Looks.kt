@@ -392,5 +392,6 @@ private fun buildLooks(): Map<Int, Look> = mapOf(
     C.BRICKS to bricksLook(),
     C.BLOCKS to blocksLook(),
     C.CAPE to capeLook(),
-    C.SMILE to smilesLook()
+    C.SMILE to smilesLook(),
+    C.SONG to songLook()
 )

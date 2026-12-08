@@ -109,7 +109,33 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
             "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
-        assertEquals(258, Personality.ACHIEVEMENTS.size)
+        assertEquals(275, Personality.ACHIEVEMENTS.size)
+    }
+
+    @Test
+    fun theRoadHoldsTogether() {
+        // the sky follows the clock
+        assertEquals(Sky.NIGHT, Sky.phaseAt(2, 0)); assertEquals(Sky.DAWN, Sky.phaseAt(6, 30)); assertEquals(Sky.DAY, Sky.phaseAt(12, 0))
+        assertEquals(Sky.DUSK, Sky.phaseAt(18, 45)); assertEquals(Sky.NIGHT, Sky.phaseAt(21, 0)); assertEquals(Sky.DAWN, Sky.phaseAt(5, 0))
+        // every song is six notes on the six stones, they're all different, and each one is recognised
+        assertEquals(6, Songs.ALL.size)
+        assertEquals(Songs.ALL.size, Songs.ALL.map { it.notes.toList() }.toSet().size)
+        for (s in Songs.ALL) {
+            assertEquals(6, s.notes.size); assertTrue(s.notes.all { it in 0..5 })
+            assertEquals(s.key, Songs.match(listOf(5, 5) + s.notes.toList())?.key)
+        }
+        assertEquals(null, Songs.match(listOf(0, 1, 2)))
+        // thirty curiosities, all with their own names; a roll leans toward ones you don't have
+        assertEquals(30, Curios.ALL.size)
+        assertEquals(30, Curios.ALL.map { it.name }.toSet().size)
+        val r = java.util.Random(1)
+        val have = (0 until 29).toSet()
+        assertTrue((0 until 200).count { Curios.roll(have, r) == 29 } > 100)
+        assertTrue(Road.roomName(r).startsWith("The "))
+        val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
+        for (k in listOf("song_save", "song_wisp", "honk", "chest_open", "chest_ten", "chest_all", "song_first", "song_all", "song_years", "song_strip",
+                "shrine_first", "shrine_key", "shrine_puzzle", "shrine_spin", "shrine_boss", "shrine_deep", "shrine_heart"))
+            assertTrue(k, k in keys)
     }
 
     @Test

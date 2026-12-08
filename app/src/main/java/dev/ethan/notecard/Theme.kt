@@ -78,6 +78,7 @@ object C {
     const val BLOCKS = 36
     const val CAPE = 37
     const val SMILE = 38
+    const val SONG = 39
 
     var style = NORMAL
     /** The current theme uses the ritual style. */
