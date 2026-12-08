@@ -992,6 +992,10 @@ private fun Context.capLabel(text: String, fill: Int = YELLOW): TextView = TextV
 
 internal fun MainActivity.capeFront() {
     val sp = getSharedPreferences("stats", Context.MODE_PRIVATE)
+    // DEBUG (shots branch only): fake comic-panel notes
+    content.addView(PowerMeter(this, 0.62f), lpm(0, 6).apply { height = dp(26) })
+    for (t in listOf("Groceries\n- [x] eggs\n- [x] milk\n- [ ] bread", "Shift notes\nclose at 10, count the till twice, mop the back", "Done list\n- [x] laundry\n- [x] call mom", "Ideas for the club\nflyers, a raffle, maybe pizza"))
+        content.addView(comicNote(Note(t, pinned = t.startsWith("Shift"))), lpm(0, 12))
     content.addView(SplashPanel(this).apply { onSwoop = { achieve("kapow") }; onTitle = { achieve("title_drop") } }, lin(-1, dp(280)).apply { setMargins(0, 0, 0, dp(14)) })
     val how = card()
     val hr = row()
