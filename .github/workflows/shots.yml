@@ -2,6 +2,8 @@ name: Screens
 on:
   push:
     branches: [shots]
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -30,8 +32,8 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/shots.sh
-      - uses: actions/upload-artifact@v5
+      - name: Commit the shots
         if: always()
-        with:
-          name: shots
-          path: shots/
+        run: |
+          git config user.name "shots" && git config user.email "shots@users.noreply.github.com"
+          git add -f shots && git commit -m "shots" && git push origin HEAD:shots

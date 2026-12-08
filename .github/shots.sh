@@ -42,6 +42,10 @@ PY
   [ -n "$XY" ] && adb shell input tap $XY
 }
 shot 01_home_top
+tap_text "break room"; sleep 4; shot 13_settings
+tap_text "lost & found"; sleep 4; shot 14_search
+tap_text "supplies"; sleep 4; shot 15_plugins
+tap_text "clients"; sleep 4
 adb shell input swipe 540 1700 540 700 600; sleep 2; shot 02_home_mid
 adb shell input swipe 540 1700 540 700 600; sleep 2; shot 03_home_low
 adb shell input swipe 540 1700 540 700 600; sleep 2; shot 04_home_bottom
@@ -53,9 +57,7 @@ sleep 14; shot 09_rush_late
 tap_text "waiting room"; sleep 4; shot 10_waiting
 tap_text "case files"; sleep 3; shot 11_cases
 tap_text "Show them a dog" || true
-adb shell input swipe 540 1700 540 900 500; sleep 1; shot 12_cases_more
-adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "break room"; sleep 3; shot 13_settings
-tap_text "lost & found"; sleep 3; shot 14_search
-tap_text "supplies"; sleep 3; shot 15_plugins
+sleep 2; shot 12_cases_done
+adb logcat -d | grep -iE "FATAL|AndroidRuntime|notecard" | tail -40 > shots/log.txt
+adb shell dumpsys gfxinfo dev.ethan.notecard | head -30 >> shots/log.txt
 ls -la shots
