@@ -1765,6 +1765,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     private fun hitAround(range: Float, arc: Boolean) {
+        // Slimes the king splits off join after the loop: adding to foes while walking it throws.
+        val spawned = ArrayList<Foe>()
         for (f in foes) {
             if (f.flash > 0f) continue
             if (!inArc(f.x, f.y, range + (if (f.big) 0.8f else 0f), arc)) continue
@@ -1774,10 +1776,11 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             val dx = f.x - hx; val dy = f.y - hy; val m = maxOf(0.1f, hypot(dx, dy))
             if (!f.big) { f.vx = dx / m * 6f; f.vy = dy / m * 6f; f.st = 0.25f; f.state = 9 }
             synth.play(Sounds.kick, 0.5f); synth.play(Sounds.pop, 0.4f)
-            if (f.kind == 10 && f.hp > 0 && foes.count { it.kind == 0 } < 4) {
-                foes.add(Foe(0, f.x + (rnd.nextFloat() - 0.5f), f.y + 0.8f).apply { hp = 1; state = 9; vx = (rnd.nextFloat() - 0.5f) * 6f; vy = 4f; st = 0.3f })
+            if (f.kind == 10 && f.hp > 0 && foes.count { it.kind == 0 } + spawned.size < 4) {
+                spawned.add(Foe(0, f.x + (rnd.nextFloat() - 0.5f), f.y + 0.8f).apply { hp = 1; state = 9; vx = (rnd.nextFloat() - 0.5f) * 6f; vy = 4f; st = 0.3f })
             }
         }
+        foes.addAll(spawned)
         for (pt in pots) if (pt[2] == 0 && inArc(pt[0] + 0.5f, pt[1] + 0.5f, range, arc)) {
             pt[2] = 1; synth.play(Wind.crunch, 0.6f)
             repeat(7) { bits.add(Bit(pt[0] + 0.5f, pt[1] + 0.5f, (rnd.nextFloat() - 0.5f) * 5f, -rnd.nextFloat() * 4f, argb(0xFFA5683A))) }
