@@ -245,6 +245,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ================================================================ lifecycle
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Comic.load(this)
         CrashCatcher.install(this)
         val pa = prefs
         C.apply(pa.getInt("theme", 0))

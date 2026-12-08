@@ -179,8 +179,8 @@ object Personality {
         C.Theme("Blocks",           "#1c1f1a", "#161914", "#10120e", "#262b23", "#31382d", "#eef2e6", "#c9d1bd", "#5a6452", "#a6b098", "#6cc04a", "#ffd84a",
             style = C.BLOCKS, green = "#7bd36a", red = "#ff7a6a", blue = "#7ab8ff"),
         // Issue One: a bold superhero comic (Cape.kt)
-        C.Theme("Issue One",        "#15284d", "#0f1d3a", "#0b1630", "#213a6b", "#2b487f", "#eef3fb", "#c0cfe9", "#5a6f99", "#b0c0de", "#ffd23f", "#ffd23f",
-            style = C.CAPE, green = "#86df74", red = "#ff8a7a", blue = "#79b4ff"),
+        C.Theme("Issue One",        "#f4ebd3", "#ffd23f", "#ffffff", "#fffaf0", "#fde7a0", "#141414", "#33312c", "#b9ad8e", "#575040", "#1d4ba3", "#ffd23f",
+            style = C.CAPE, green = "#1b6e2a", red = "#c0122c", blue = "#1d4ba3"),
         // All Smiles: a bright, surreal cheer theme (Smiles.kt)
         C.Theme("All Smiles",       "#fdf6e3", "#ffd21f", "#ffffff", "#ffffff", "#fff3b8", "#1a1405", "#4a4420", "#c9b98a", "#5f5838", "#c41e1e", "#1a1a1a",
             style = C.SMILE, green = "#1b6e2a", red = "#b71c1c", blue = "#0d47a1")
@@ -229,7 +229,7 @@ object Personality {
         "Little Door" to "A spooky storybook house with a small door in the wallpaper.",
         "Bricks" to "Snap-together toy bricks: a cat that builds itself, and a plate to build on.",
         "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds.",
-        "Issue One" to "A deconstructed hero comic: blue-and-gold splash pages, dramatic narration, and a rescue to run (no gore).",
+        "Issue One" to "The whole app becomes a superhero comic: newsprint pages, halftone dots, comic lettering, notes as panels, a costume lab, a letters page, and Sky Patrol, an arcade game (no gore).",
         "All Smiles" to "The whole app turns into a tiny company that makes people smile: wobbly cartoons on photo-real rooms, client files, a waiting room with hold music, and an arcade game."
     )
 
@@ -639,7 +639,7 @@ object Personality {
         const val BRICK_DESC = "A cat built from toy bricks on a baseplate. Tap to knock it over; it builds itself again."
         const val VOXEL_DESC = "A blocky world with a pixel cat, a tree and a day that turns to night. Tap to mine a block."
         const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
-        const val CAPE_DESC = "A superhero comic: a caped cat flying over the city. Tap for an action burst."
+        const val CAPE_DESC = "The splash page: a caped cat hero hovering over the city at dusk. Tap him to swoop."
         const val SMILE_DESC = "The front desk of a tiny company that makes people smile: two coworkers behind a desk. Tap to ring the bell."
 
         // Other Side
@@ -1042,11 +1042,20 @@ object Personality {
         Ach("mail_read", "You've Got a Note", "Read a note a friend left on your card."),
         // Issue One
         Ach("cape_save", "Day Saved", "Save while the Issue One theme is on."),
-        Ach("kapow", "KA-POW", "Set off an action burst (Issue One)."),
-        Ach("cape_strip", "Loop the Loop", "Make the caped cat loop (Issue One)."),
-        Ach("rescued", "First Rescue", "Catch a falling kitten on patrol (Issue One)."),
-        Ach("hot_streak", "On a Roll", "Catch ten kittens in a row (Issue One)."),
-        Ach("city_saved", "City Saved", "Rescue twenty-five kittens in one patrol (Issue One)."),
+        Ach("kapow", "KA-POW", "Make the hero swoop on the splash page (Issue One)."),
+        Ach("cape_strip", "Loop the Loop", "Make the hero loop the loop as he flies by (Issue One)."),
+        Ach("rescued", "First Rescue", "Catch someone falling in Sky Patrol (Issue One)."),
+        Ach("hot_streak", "On a Roll", "Reach a x10 combo in Sky Patrol (Issue One)."),
+        Ach("city_saved", "City Saved", "Defeat a villain in Sky Patrol (Issue One)."),
+        Ach("sky_first", "Up, Up and Off", "Start a shift of Sky Patrol (Issue One)."),
+        Ach("dad_assist", "Dad's Here", "Grab the Dad power-up in Sky Patrol (Issue One)."),
+        Ach("sidekick", "Team-Up", "Fly with a sidekick in Sky Patrol (Issue One)."),
+        Ach("issue_ten", "Long-Running Series", "Reach issue #10 in Sky Patrol (Issue One)."),
+        Ach("title_drop", "Title Drop", "Make the title card show up on the splash page (Issue One)."),
+        Ach("suit_up", "Suit Up", "Change your costume in the costume lab (Issue One)."),
+        Ach("codename", "Codename", "Get a codename in the costume lab (Issue One)."),
+        Ach("fan_mail", "Fan Mail", "Read ten letters on the letters page (Issue One)."),
+        Ach("extra", "Extra! Extra!", "Read ten headlines in The Daily Cape (Issue One)."),
         // All Smiles
         Ach("smile_save", "Saved With a Smile", "Save while the All Smiles theme is on."),
         Ach("poked", "Ding Ding", "Ring the front desk (All Smiles)."),

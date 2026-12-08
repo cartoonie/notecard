@@ -355,6 +355,10 @@ class Btn(ctx: Context, label: String, style: Int = PRIMARY, iconRes: Int = 0, h
             typeface = HEAD
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            // Slanted display faces overhang their last letter. A TextView clips its text to inside its
+            // padding unless it has a shadow, so: a little padding for room, and an invisible shadow
+            // so the clip reaches into it.
+            if (Looks.cur?.head != null) { setPadding(ctx.dp(4), 0, ctx.dp(4), 0); setShadowLayer(ctx.dpf(4f), 0f, 0f, Color.TRANSPARENT) }
         }
         if (C.aero && style != QUIET && style != DANGER) text.setShadowLayer(ctx.dpf(2f), 0f, ctx.dpf(1f), C.alpha(Color.BLACK, 0.35f))
         addView(text)

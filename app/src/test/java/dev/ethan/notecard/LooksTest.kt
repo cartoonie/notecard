@@ -109,7 +109,25 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
             "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
-        assertEquals(249, Personality.ACHIEVEMENTS.size)
+        assertEquals(258, Personality.ACHIEVEMENTS.size)
+    }
+
+    @Test
+    fun theIssueHoldsTogether() {
+        assertEquals(6, Costume.SUITS.size)
+        assertEquals(5, Costume.EMBLEMS.size)
+        assertEquals(Costume.SUITS.size, Costume.SUITS.map { it.name }.toSet().size)
+        repeat(50) { val old = Costume.newName("CAPTAIN TUESDAY"); assertTrue(old != "CAPTAIN TUESDAY" && old.isNotBlank()) }
+        Costume.name = ""
+        assertEquals("THE CAPED CAT", Costume.display())
+        assertTrue(Issue.HEADLINES.size >= 10 && Issue.DAD.size >= 8 && Issue.LETTERS.size >= 10 && Issue.TEASERS.size >= 6)
+        assertTrue(Issue.MEANWHILE.size >= 5 && Issue.TITLES.size >= 10 && Issue.NARRATION.size >= 6)
+        assertEquals(3, Issue.VILLAINS.size)
+        for (s in 0..2) { Issue.section = s; assertTrue(Issue.page().first.isNotBlank()) }
+        Issue.section = 0
+        val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
+        for (k in listOf("sky_first", "dad_assist", "sidekick", "issue_ten", "title_drop", "suit_up", "codename", "fan_mail", "extra", "rescued", "hot_streak", "city_saved"))
+            assertTrue(k, k in keys)
     }
 
     @Test
