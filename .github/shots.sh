@@ -47,23 +47,8 @@ PY
   [ -n "$XY" ] && adb shell input tap $XY
 }
 shot 01_home_top
-if [ "$THEME" = "42" ]; then T1="break room"; T2="lost & found"; T3="supplies"; T0="clients"; else T1="Settings"; T2="Search"; T3="Plugins"; T0="Notes"; fi
-tap_text "$T1 tab"; sleep 6; shot 13_settings
-tap_text "$T2 tab"; sleep 6; shot 14_search
-tap_text "$T3 tab"; sleep 6; shot 15_plugins
-tap_text "$T0 tab"; sleep 6; shot 01b_home_again
-adb shell input swipe 540 1700 540 700 600; sleep 2; shot 02_home_mid
-adb shell input swipe 540 1700 540 700 600; sleep 2; shot 03_home_low
-adb shell input swipe 540 1700 540 700 600; sleep 2; shot 04_home_bottom
-tap_text "Smile Rush · the game"; sleep 3; shot 05_rush_title
-adb shell input tap 540 1200; sleep 5; shot 06_rush_play
-for k in 1 2 3 4 5 6; do adb shell input tap $((300 + (k % 3) * 240)) $((900 + (k % 3) * 200)); sleep 0.4; done; sleep 1; shot 07_rush_more
-sleep 9; shot 08_rush_later
-sleep 14; shot 09_rush_late
-tap_text "waiting room"; sleep 4; shot 10_waiting
-tap_text "case files"; sleep 3; shot 11_cases
-tap_text "Show them a dog" || true
-sleep 2; shot 12_cases_done
-adb logcat -d | grep -iE "FATAL|AndroidRuntime|notecard" | tail -40 > $OUT/log.txt
-adb shell dumpsys gfxinfo dev.ethan.notecard | head -30 >> $OUT/log.txt
+adb shell input swipe 540 1700 540 1000 600; sleep 2; shot 20_files_a
+adb shell input swipe 540 1700 540 1000 600; sleep 2; shot 21_files_b
+adb shell input swipe 540 1700 540 900 600; sleep 2; shot 22_files_c
+for i in 1 2 3; do adb shell input swipe 540 1700 540 600 300; sleep 1; done; sleep 4; shot 23_bottom
 ls -la $OUT

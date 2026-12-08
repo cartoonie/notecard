@@ -739,6 +739,10 @@ internal fun MainActivity.smileLobby() {
     val lp = getSharedPreferences("looks", Context.MODE_PRIVATE)
     val today = java.time.LocalDate.now().toEpochDay()
     val streak = if (sp.getLong("last", -1L) >= today - 1) sp.getInt("streak", 0) else 0
+    // DEBUG (shots branch only): fake client files
+    content.addView(SmileMeter(this, 0.62f), lpm(0, 6).apply { height = dp(24) })
+    for (t in listOf("Groceries\n- [x] eggs\n- [x] milk\n- [ ] bread", "Shift notes\nclose at 10, count the till twice, mop the back", "Done list\n- [x] laundry\n- [x] call mom", "Ideas for the club\nflyers, a raffle, maybe pizza"))
+        content.addView(clientFile(Note(t, pinned = t.startsWith("Shift"))), lpm(0, 10))
     content.addView(OfficeHero(this).apply { onPoke = { achieve("poked") } }, lin(-1, dp(250)).apply { setMargins(0, 0, 0, dp(14)) })
     // what you actually came here to do
     val how = card()
