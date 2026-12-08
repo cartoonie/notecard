@@ -11,6 +11,9 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
   - **The Shrine**, a dungeon game: move with a stick, swing with the sword button (hold for a spin attack), and go room to room — fights that give you a key, block puzzles, crystal rooms that go dark if you're slow — with a guardian every fifth room (a slime king, an armoured beetle, a stone totem) and a new heart for beating one. Its own cave music, and different music for guardians.
   - Seventeen new achievements (275 in total).
 
+### Fixed
+- The Shrine no longer crashes when your sword hits the slime king while it splits off a little slime.
+
 ### Changed
 - **Issue One** is now a full takeover, like All Smiles: with it on, the whole app becomes a superhero comic book. Newsprint pages with printed halftone fades, inked panel borders with dot shadows, real comic lettering (Bangers and Comic Neue, bundled), a cover masthead for a header (No. 1, FREE, approved by the cat), a tab bar of comic panels (issues, scanner, gadgets, HQ), and the hero streaking past behind everything now and then. Notes are comic panels: an issue number in a caption box, the preview in a speech balloon, and stamps (COVER STORY!, THE END, TOP SECRET, to be continued…). The storage meter is a POWER bar that reads OVERLOAD when the card is nearly full. The front page has a splash page (tap and the hero swoops; sometimes the title shows up, late as always), The Daily Cape, Dad's corner, and a NEXT ISSUE teaser.
   - **Sky Patrol**, a new arcade game: drag to fly, catch the people falling, smash meteors and drones, grab power-ups (super speed, a force field, a team-up with the card cat, and Dad), and beat a villain every third issue (a robot landlord, a giant pigeon in a crown, and a brain in a jar). Title cards, MEANWHILE… interludes, combos, comic sound effects, and its own heroic theme music. Nobody gets hurt; people who aren't caught land in a dumpster, and they're fine.
