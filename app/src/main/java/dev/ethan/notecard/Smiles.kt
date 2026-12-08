@@ -796,7 +796,7 @@ class Folder(private val d: Float, private val seed: Int) : Drawable() {
         draw1(canvas, body, MANILA, 2.2f)
         val b = bounds
         p.style = Paint.Style.STROKE; p.strokeWidth = 1f * d; p.color = al(0xFFB08A3A, 0.45f)
-        canvas.drawLine(b.left + 14 * d, b.top + 30 * d, b.right - 22 * d, b.top + 30 * d, p)
+        canvas.drawLine(b.left + 14 * d, b.top + 24 * d, b.right - 22 * d, b.top + 24 * d, p)
         p.style = Paint.Style.FILL
     }
     private fun draw1(canvas: Canvas, path: Path, fill: Int, sw: Float) {
