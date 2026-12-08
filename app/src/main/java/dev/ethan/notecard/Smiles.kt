@@ -530,14 +530,14 @@ class OfficeHero(ctx: Context) : TapHero(ctx, Personality.Say.SMILE_DESC) {
         tp.typeface = casual(false); tp.color = INK2; tp.textSize = (pr - pl) * 0.1f
         block(canvas, "(please)", (pl + pr) / 2, pt + (pb - pt) * 0.82f, pr - pl, tp, true)
         // the plant
-        val px = w * 0.9f; val pot = h * 0.62f
+        val px = w * 0.9f; val pot = h * 0.7f - 26 * d
         for (k in 0 until 5) {
             val a = -PI.toFloat() / 2 + (k - 2) * 0.42f + sin(t * 1.3f + k) * 0.04f
             path.reset(); path.moveTo(px, pot); path.quadTo(px + cos(a) * 30 * d, pot + sin(a) * 30 * d - 14 * d, px + cos(a) * 46 * d, pot + sin(a) * 52 * d)
             path.quadTo(px + cos(a) * 20 * d, pot + sin(a) * 22 * d, px, pot); path.close()
             inked(canvas, p, path, argb(0xFF4FA84A), 1.4f * d)
         }
-        path.reset(); path.moveTo(px - 16 * d, pot); path.lineTo(px + 16 * d, pot); path.lineTo(px + 12 * d, pot + 28 * d); path.lineTo(px - 12 * d, pot + 28 * d); path.close()
+        path.reset(); path.moveTo(px - 16 * d, pot); path.lineTo(px + 16 * d, pot); path.lineTo(px + 12 * d, pot + 27 * d); path.lineTo(px - 12 * d, pot + 27 * d); path.close()
         inked(canvas, p, path, argb(0xFFD0663A), 1.8f * d)
         // the coworkers, behind the desk
         val j = if (jump >= 0f) sin(jump * PI.toFloat()) * h * 0.16f else 0f
@@ -549,13 +549,20 @@ class OfficeHero(ctx: Context) : TapHero(ctx, Personality.Say.SMILE_DESC) {
         path.reset(); path.addRect(w * 0.03f, dt, w * 0.97f, h + 4 * d, Path.Direction.CW); inked(canvas, p, path, argb(0xFFC98D52), 2.2f * d)
         p.color = argb(0xFFE0A96A); canvas.drawRect(w * 0.03f + 1.2f * d, dt + 1.2f * d, w * 0.97f - 1.2f * d, dt + 8 * d, p)
         // the bell
-        path.reset(); path.addArc(w * 0.82f, dt - 16 * d, w * 0.9f, dt + 4 * d, 180f, 180f); path.close(); inked(canvas, p, path, argb(0xFFD8DDE3), 1.6f * d)
-        p.color = WHITE; canvas.drawCircle(w * 0.845f, dt - 10 * d, 2 * d, p)
+        val bx0 = w * 0.5f
+        path.reset(); path.addArc(bx0 - 14 * d, dt - 16 * d, bx0 + 14 * d, dt + 4 * d, 180f, 180f); path.close(); inked(canvas, p, path, argb(0xFFD8DDE3), 1.6f * d)
+        p.color = INK; canvas.drawCircle(bx0, dt - 17 * d, 2.5f * d, p)
+        p.color = WHITE; canvas.drawCircle(bx0 - 6 * d, dt - 10 * d, 2 * d, p)
         // the sign on the front of the desk
         val sl = w * 0.28f; val sr = w * 0.72f; val st = dt + h * 0.08f; val sb = dt + h * 0.24f
         path.reset(); path.addRect(sl, st, sr, sb, Path.Direction.CW); inked(canvas, p, path, argb(0xFFFFFDF0), 1.8f * d)
-        tp.typeface = casual(true); tp.color = RED; tp.textSize = (sb - st) * 0.44f
-        block(canvas, "HOW CAN WE HELP :)", (sl + sr) / 2, st + (sb - st) * 0.18f, sr - sl, tp, true)
+        tp.typeface = casual(true); tp.color = RED; tp.textSize = (sb - st) * 0.5f
+        val sign = "HOW CAN WE HELP :)"
+        val fit = (sr - sl) * 0.88f
+        if (tp.measureText(sign) > fit) tp.textSize *= fit / tp.measureText(sign)
+        tp.textAlign = Paint.Align.CENTER
+        canvas.drawText(sign, (sl + sr) / 2, (st + sb) / 2 - (tp.ascent() + tp.descent()) / 2, tp)
+        tp.textAlign = Paint.Align.LEFT
         // the cat's dry remark
         tp.typeface = casual(false); tp.color = INK; tp.textSize = 11 * d
         val bw = minOf(tp.measureText(line) + 20 * d, w * 0.5f)
