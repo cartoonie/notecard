@@ -50,3 +50,15 @@
 30_game_title
            TOTAL PSS:    54958            TOTAL RSS:   169072      TOTAL SWAP (KB):        0
 31_game_slam
+           TOTAL PSS:    50501            TOTAL RSS:   160868      TOTAL SWAP (KB):        0
+01_home_top
+           TOTAL PSS:    50450            TOTAL RSS:   161292      TOTAL SWAP (KB):        0
+20_files_a
+           TOTAL PSS:    51173            TOTAL RSS:   162296      TOTAL SWAP (KB):        0
+24_front_b
+           TOTAL PSS:    51150            TOTAL RSS:   162284      TOTAL SWAP (KB):        0
+26_front_d
+           TOTAL PSS:    59673            TOTAL RSS:   173312      TOTAL SWAP (KB):        0
+30_game_title
+           TOTAL PSS:    56481            TOTAL RSS:   170292      TOTAL SWAP (KB):        0
+31_game_slam

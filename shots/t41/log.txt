@@ -1,1 +1,0 @@
-12-08 09:35:40.620  1822  2295 F libc    : Fatal signal 4 (SIGILL), code 2 (ILL_ILLOPN), fault addr 0x72acfdb8b573 in tid 2295 (BG Thread #2), pid 1822 (earchbox:search)
