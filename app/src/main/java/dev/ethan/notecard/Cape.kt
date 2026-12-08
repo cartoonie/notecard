@@ -473,7 +473,7 @@ class ComicPanel(private val d: Float, private val fill: Int, private val radius
     override fun onBoundsChange(bounds: Rect) {
         val small = bounds.height() < 22 * d || bounds.width() < 22 * d
         solid = Color.alpha(fill) == 255
-        hasShadow = !small && solid
+        hasShadow = solid && bounds.height() >= 36 * d && bounds.width() >= 36 * d
         val sw = (if (small) 1.1f else 2.2f) * d
         lineP.strokeWidth = sw
         val off = if (hasShadow) 4f * d else 0f
@@ -647,12 +647,13 @@ class Masthead(ctx: Context, private val title: String, private val sub: String)
         tp.typeface = Comic.bold; tp.textSize = 8.5f * d; tp.color = RED_INK; canvas.drawText("FREE", bl + bw / 2, bt + 49 * d, tp)
         tp.textAlign = Paint.Align.LEFT
         // the seal
-        val sx = r - 26 * d; val sy = band + 26 * d
-        burst(canvas, p, path, sx, sy, 20 * d, 20 * d, WHITE, 3, 1.5f * d, 14)
-        tp.typeface = Comic.bold; tp.textSize = 6.5f * d; tp.color = INK; tp.textAlign = Paint.Align.CENTER
-        canvas.drawText("APPROVED", sx, sy - 2 * d, tp); canvas.drawText("BY THE CAT", sx, sy + 6 * d, tp); tp.textAlign = Paint.Align.LEFT
+        val sx = r - 31 * d; val sy = band + 30 * d
+        burst(canvas, p, path, sx, sy, 26 * d, 26 * d, WHITE, 3, 1.5f * d, 16)
+        tp.typeface = Comic.bold; tp.textSize = 6.2f * d; tp.color = INK; tp.textAlign = Paint.Align.CENTER
+        canvas.drawText("APPROVED", sx, sy - 4.5f * d, tp); canvas.drawText("BY THE", sx, sy + 2.5f * d, tp)
+        tp.typeface = Comic.title; tp.textSize = 10 * d; tp.color = RED_INK; canvas.drawText("CAT", sx, sy + 12 * d, tp); tp.textAlign = Paint.Align.LEFT
         // the title, fitted, extruded, skewed
-        val tl = bl + bw + 12 * d; val tr = sx - 24 * d
+        val tl = bl + bw + 12 * d; val tr = sx - 30 * d
         tp.typeface = Comic.title; tp.textSize = 46 * d; tp.textSkewX = -0.14f
         val fit = tr - tl
         if (tp.measureText(title) > fit) tp.textSize *= fit / tp.measureText(title)
@@ -1398,7 +1399,7 @@ class SkyPatrol(ctx: Context) : SoundView(ctx, 16L) {
         spawnLeft--
         val w = width.toFloat()
         val r = rnd.nextFloat()
-        val kind = when { issue >= 2 && r < 0.18f -> K_DRONE; r < (if (issue == 1) 0.55f else 0.6f) -> K_CIV; else -> K_ROCK }
+        val kind = when { issue >= 2 && r < 0.18f -> K_DRONE; r < (if (issue == 1) 0.62f else 0.6f) -> K_CIV; else -> K_ROCK }
         val e = when (kind) {
             K_CIV -> Ent(K_CIV, 30 * d + rnd.nextFloat() * (w - 60 * d), -30 * d, 0f, (68 + issue * 9) * d * (0.85f + rnd.nextFloat() * 0.3f))
             K_DRONE -> { val ltr = rnd.nextBoolean(); Ent(K_DRONE, if (ltr) -30 * d else w + 30 * d, height * (0.14f + rnd.nextFloat() * 0.26f), (if (ltr) 1 else -1) * (70 + issue * 5) * d, 0f).apply { fire = 1.2f } }
@@ -1468,7 +1469,7 @@ class SkyPatrol(ctx: Context) : SoundView(ctx, 16L) {
                         e.y += e.vy * s; e.x += sin(e.t * 2f + e.seed) * 22 * d * s
                         if (nearHero < hitR + 16 * d || nearSide < 30 * d) save(e)
                         else if (e.y > ground - 12 * d) {
-                            dumpsters++; hurt(12f)
+                            dumpsters++; hurt(10f)
                             fx("OOF!", e.x, ground - 30 * d, ORANGE, 24 * d, true)
                             fx("(they're fine. they're mad.)", e.x, ground - 4 * d, WHITE, 11 * d, false)
                             synth.play(Bang.clang, 0.5f)
@@ -1484,7 +1485,7 @@ class SkyPatrol(ctx: Context) : SoundView(ctx, 16L) {
                     if (nearHero < hitR + e.r || nearSide < 18 * d + e.r) { smash(e, 60, listOf("KRAK!", "POW!", "WHAM!", "SMASH!", "KA-THOOM!").random()); ei.remove(); continue }
                     if (shieldT > 0f && e.y > ground - 96 * d) { score += 10; fx("BONK!", e.x, e.y, CYAN, 22 * d, true); debris(e.x, e.y, argb(0xFF7D6B5D), 4); ei.remove(); continue }
                     if (e.y > ground - 6 * d) {
-                        hurt(18f); shake = 0.5f
+                        hurt(15f); shake = 0.5f
                         fx("KA-BOOM!", e.x, ground - 40 * d, ORANGE, 34 * d, true)
                         smoke.add(floatArrayOf(e.x, 0f))
                         synth.play(Sounds.kick, 0.9f); synth.play(Sounds.crash, 0.45f)
@@ -1524,7 +1525,7 @@ class SkyPatrol(ctx: Context) : SoundView(ctx, 16L) {
         if (spawnLeft == 0 && !bossOn && ents.none { e -> e.kind == K_ROCK || e.kind == K_DRONE || (e.kind == K_CIV && e.state == 0) }) {
             phase = 2; phaseT = 0f
             meanwhile = Issue.MEANWHILE.random()
-            city = minOf(100f, city + 15f); smoke.clear(); ents.clear()
+            city = minOf(100f, city + 20f); smoke.clear(); ents.clear()
             syncMusic(); synth.play(Bang.whoosh, 0.5f)
         }
     }
@@ -1852,7 +1853,7 @@ class SkyPatrol(ctx: Context) : SoundView(ctx, 16L) {
         tp.typeface = Comic.bold; tp.textSize = 15 * d
         canvas.save(); canvas.translate(l + 14 * d, top + 44 * d); sl.draw(canvas); canvas.restore()
         tp.typeface = Comic.bold; tp.textSize = 11 * d; tp.color = WHITE; tp.textAlign = Paint.Align.CENTER
-        canvas.drawText("city repairs: +15% · tap to skip", w / 2, top + bh + 22 * d, tp); tp.textAlign = Paint.Align.LEFT
+        canvas.drawText("city repairs: +20% · tap to skip", w / 2, top + bh + 22 * d, tp); tp.textAlign = Paint.Align.LEFT
     }
 
     private fun overCard(canvas: Canvas, w: Float, h: Float) {
