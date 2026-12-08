@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **240 achievements**, with themed names in several themes.
+- **249 achievements**, with themed names in several themes.
 - **Friends, optional and offline**: add friends by tapping their card, and leave each other short sealed notes on your cards. No account and nothing online; off until you turn it on. See [Friends](#friends).
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
@@ -136,7 +136,7 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Bricks** | Snap-together toy bricks: studded panels, a cat that builds itself brick by brick (tap to knock it over), a brick car that falls apart, and a **building plate** to drop and stack bricks on. |
 | **Blocks** | A blocky voxel world: a pixel cat, a day that turns to night, a pixel bat, and **the mine**: dig down through dirt, stone and ore, craft torches and better picks, and find diamonds before bedrock. |
 | **Issue One** | A deconstructed hero comic — blue-and-gold splash pages, halftone skies, dramatic narration boxes that carry more weight than the bright colours let on, a caped cat diving on patrol (tap for an action burst), and **on patrol**: catch falling citizens before they land (a miss bounces safely off the net). Original — no named hero, no logo, and deliberately none of the show's gore: the stakes are real, the landings are soft. |
-| **All Smiles** | A tiny two-person company whose whole job is making you smile: flat, wobbly, hand-drawn characters standing in front of suspiciously smooth backgrounds, an earnest round fellow beside a thoroughly-over-it cat, confetti, and **a case** — a customer turns up with an absurd problem ("I ran out of Tuesdays") and you pick how to cheer them up, always to a deadpan, anticlimactic, somehow-it-worked ending. Original: no named characters or logo. |
+| **All Smiles** | A full takeover: the whole app becomes the office of a tiny company that makes people smile. Wobbly hand-drawn chrome on soft photo-real backdrops, a cheap-website header, notes as manila client files, a front-desk home screen, hyperreal objects drifting by, and **Smile Rush** — an arcade game where you cheer up the sad faces in the windows and leave the ones who say they're good alone — plus a waiting room with hold music and case files. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -275,7 +275,7 @@ app/src/main/java/dev/ethan/notecard/
   Asmr.kt           the ASMR Mom theme: the mic-cat, the whispers and the tingle board
   Door.kt, Bricks.kt, Blocks.kt   Little Door, Bricks and Blocks
   Cape.kt           Issue One: the caped cat, halftone skies and the kitten-rescue patrol
-  Smiles.kt         All Smiles: the googly smiley, the drifting faces and the nice machine
+  Smiles.kt         All Smiles: the office takeover (chrome, lobby, client files), Smile Rush, the waiting room and case files
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme

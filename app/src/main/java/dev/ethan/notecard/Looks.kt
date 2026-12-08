@@ -24,7 +24,7 @@ interface Calm { var calm: Boolean }
 class Pill(val label: String, val icon: Int, val go: (MainActivity) -> Unit)
 
 /** A theme's own screen: a title, a line about it, and whatever it builds below. */
-class Page(val title: String, val sub: String, val build: (MainActivity) -> Unit)
+class Page(val title: String, val sub: String, val dyn: (() -> Pair<String, String>)? = null, val build: (MainActivity) -> Unit)
 
 class Look(
     val logo: Int,
@@ -54,7 +54,18 @@ class Look(
     /** Replacement words, by the name of the line in Personality.Say. */
     val say: Map<String, String> = emptyMap(),
     /** Achievement names in this theme, by key. */
-    val titles: Map<String, String> = emptyMap()
+    val titles: Map<String, String> = emptyMap(),
+    // ---- a full takeover: a theme can replace whole parts of the app's chrome
+    /** Draws the screen header instead of the usual logo-and-title row: (activity, title, views on the right). */
+    val header: ((MainActivity, String, List<View>) -> Unit)? = null,
+    /** Builds the bottom tab bar instead of the usual one. */
+    val tabBar: ((MainActivity) -> Unit)? = null,
+    /** Builds the whole home screen (no card held) instead of the stats, hero and pill. */
+    val home: ((MainActivity) -> Unit)? = null,
+    /** Builds a note's card in the list instead of the usual one. */
+    val noteCard: ((MainActivity, Note) -> View)? = null,
+    /** The typeface for ordinary text. */
+    val body: Typeface? = null
 )
 
 object Looks {
@@ -90,11 +101,12 @@ internal fun MainActivity.leaveLookPage() { screen = MainActivity.Screen.TAB; re
 /** The current Look's own screen: a back arrow, its title and words, then whatever it builds. */
 internal fun MainActivity.lookPage() {
     val pg = Looks.cur?.page ?: run { leaveLookPage(); return }
+    val (title, sub) = pg.dyn?.invoke() ?: (pg.title to pg.sub)
     val head = row()
     head.addView(iconBtn(R.drawable.ic_back, "Back", C.TEXT) { leaveLookPage() })
-    head.addView(screenTitle(pg.title.lowercase()).apply { textSize = 24f }, lin(0, -2, 1f))
+    head.addView(screenTitle(title.lowercase()).apply { textSize = 24f }, lin(0, -2, 1f))
     content.addView(head, lpm(0, 4))
-    content.addView(caption(pg.sub), lpm(0, 12))
+    if (sub.isNotEmpty()) content.addView(caption(sub), lpm(0, 12))
     pg.build(this)
 }
 

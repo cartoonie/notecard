@@ -109,7 +109,21 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
             "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
-        assertEquals(240, Personality.ACHIEVEMENTS.size)
+        assertEquals(249, Personality.ACHIEVEMENTS.size)
+    }
+
+    @Test
+    fun theOfficeAddsUp() {
+        // the NOW SERVING sign never gets to your number
+        for (n in 1..999) assertTrue(SmileCo.servingFor(n) in 1..n)
+        for (n in 10..999) assertTrue(SmileCo.servingFor(n) < n)
+        assertTrue(SmileCo.HOLD.size >= 6 && SmileCo.BUMPERS.size >= 8 && SmileCo.GOOD.size >= 4 && SmileCo.DEADPAN.size >= 6)
+        for (w in 1..6) assertTrue(SmileCo.waveLine(w).isNotBlank())
+        for (m in 1..4) assertTrue(SmileCo.modLine(m).startsWith("next:"))
+        assertTrue(Cases.PROBLEMS.size >= 10 && Cases.MOVES.size >= 6 && Cases.CAT.size >= 4)
+        val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
+        for (k in listOf("take_number", "eotm", "rush_first", "rush_50", "combo_platter", "boundaries", "look_busy", "hat_trick", "on_hold"))
+            assertTrue(k, k in keys)
     }
 
     @Test

@@ -1682,6 +1682,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     }
 
     private fun tabBar() {
+        Looks.cur?.tabBar?.let { tabs.removeAllViews(); tabs.background = null; it(this); lastTab = tab; return }
         tabs.removeAllViews()
         if (C.aero) tabs.background = shape(C.MANTLE, 0) else tabs.setBackgroundColor(C.MANTLE)
         tabs.addView(hairline())
@@ -1784,6 +1785,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     /** Screen header: logo 32dp, 28sp title, optional views on the right. */
     internal fun header(t: String, right: List<View> = emptyList()) {
+        Looks.cur?.header?.let { it(this, t, right); return }
         // Riced: the status bar sits above every tab
         if (C.term) content.addView(waybar(), lpm(0, 12))
         val h = row()

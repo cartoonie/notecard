@@ -86,6 +86,7 @@ internal fun MainActivity.notesTab() {
 }
 
 private fun MainActivity.noCard() {
+    Looks.cur?.home?.let { it(this); return }
     val p = getSharedPreferences("stats", Context.MODE_PRIVATE)
     val today = LocalDate.now().toEpochDay()
     val streak = if (p.getLong("last", -1L) >= today - 1) p.getInt("streak", 0) else 0
@@ -271,6 +272,11 @@ private fun MainActivity.noCard() {
         go.onTap { openAltar() }
         content.addView(go, lin(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(0, -dp(8), 0, dp(20)) })
     }
+    nfcBanner()
+}
+
+/** "NFC is off" (with a way to turn it on), or "this phone has no NFC". */
+internal fun MainActivity.nfcBanner() {
     if (nfcState != 0) {
         val b = row()
         b.background = shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1)
@@ -591,6 +597,7 @@ private fun MainActivity.meter() {
 }
 
 private fun MainActivity.noteCard(n: Note): View {
+    Looks.cur?.noteCard?.let { return it(this, n) }
     val b = card()
     b.background = ripple(shape(C.SURFACE, T.R_CARD, C.HAIRLINE, 1), T.R_CARD)
     val top = row()
