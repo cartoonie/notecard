@@ -150,6 +150,7 @@ class CatWidget : AppWidgetProvider() {
 
         private fun draw(c: Context, m: AppWidgetManager, id: Int) {
             Comic.load(c)
+            Rune.load(c)
             C.apply(c.getSharedPreferences("app", Context.MODE_PRIVATE).getInt("theme", 0))
             val o = m.getAppWidgetOptions(id)
             val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250).coerceIn(110, 600)

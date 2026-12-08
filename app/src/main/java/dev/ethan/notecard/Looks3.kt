@@ -483,20 +483,26 @@ class Synth {
     private val voices = ConcurrentLinkedQueue<Voice>()
     /** Something that adds its own sound to each block (a sequencer, rain). Runs on the sound thread. */
     @Volatile var gen: ((FloatArray) -> Unit)? = null
+        set(v) { field = v; if (v != null) wake() }
     /** How much echo, 0 to 0.7. */
     @Volatile var echo = 0f
     /** The loudest sample in the last block, for meters. */
     @Volatile var peak = 0f
     @Volatile private var running = false
+    /** Whoever owns this wants sound (between start and stop). The thread itself sleeps when there's nothing to play. */
+    @Volatile private var wanted = false
     @Volatile private var epoch = 0
     private var echoBuf = FloatArray((RATE * 0.29f).toInt())
     private var echoAt = 0
     private var lp = 0f
 
-    fun play(s: FloatArray, gain: Float = 1f) { if (running) voices.add(Voice(s, gain)) }
+    fun play(s: FloatArray, gain: Float = 1f) { if (wanted) { voices.add(Voice(s, gain)); wake() } }
 
-    fun start() {
-        if (running) return
+    fun start() { wanted = true; wake() }
+
+    /** Starts the sound thread if it's wanted and not already going. */
+    @Synchronized private fun wake() {
+        if (!wanted || running) return
         running = true
         val my = ++epoch
         Thread {
@@ -511,6 +517,9 @@ class Synth {
             val n = 256
             val f = FloatArray(n)
             val out = ShortArray(n)
+            var idle = 0
+            val t0 = System.nanoTime()
+            var made = 0L
             try {
                 track.play()
                 while (running && epoch == my) {
@@ -541,16 +550,25 @@ class Synth {
                     }
                     peak = pk
                     track.write(out, 0, n)
+                    // Never run ahead of real time, even where the device doesn't make write() wait.
+                    made += n
+                    val ahead = made * 1_000_000_000L / RATE - (System.nanoTime() - t0)
+                    if (ahead > 150_000_000L) Thread.sleep((ahead - 100_000_000L) / 1_000_000L)
+                    // After about two seconds of silence with nothing queued, let the audio device go.
+                    idle = if (gen == null && voices.isEmpty() && pk < 1e-4f) idle + 1 else 0
+                    if (idle > RATE * 2 / n) break
                 }
             } catch (_: Exception) {
             } finally {
                 try { track.stop() } catch (_: Exception) {}
                 track.release()
+                synchronized(this) { if (epoch == my) { running = false; peak = 0f } }
+                if (wanted && (voices.isNotEmpty() || gen != null)) wake()
             }
         }.apply { isDaemon = true; name = "notecard-synth"; start() }
     }
 
-    fun stop() { running = false; voices.clear(); gen = null; peak = 0f; java.util.Arrays.fill(echoBuf, 0f) }
+    fun stop() { wanted = false; running = false; voices.clear(); gen = null; peak = 0f; java.util.Arrays.fill(echoBuf, 0f) }
 }
 
 /** Sounds, made once on first use. */
