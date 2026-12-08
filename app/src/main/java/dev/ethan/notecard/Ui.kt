@@ -355,6 +355,8 @@ class Btn(ctx: Context, label: String, style: Int = PRIMARY, iconRes: Int = 0, h
             typeface = HEAD
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            // slanted display faces overhang their last letter; give it room so it isn't clipped
+            if (Looks.cur?.head != null) setPadding(ctx.dp(3), 0, ctx.dp(4), 0)
         }
         if (C.aero && style != QUIET && style != DANGER) text.setShadowLayer(ctx.dpf(2f), 0f, ctx.dpf(1f), C.alpha(Color.BLACK, 0.35f))
         addView(text)
