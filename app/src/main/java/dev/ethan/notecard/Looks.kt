@@ -51,6 +51,8 @@ class Look(
     val page: Page? = null,
     /** Greetings for morning, afternoon, evening and night. */
     val hello: List<String> = emptyList(),
+    /** Which of the four greetings fits right now (0 morning … 3 night), if the theme keeps its own clock. */
+    val helloAt: (() -> Int)? = null,
     /** Replacement words, by the name of the line in Personality.Say. */
     val say: Map<String, String> = emptyMap(),
     /** Achievement names in this theme, by key. */
@@ -81,7 +83,7 @@ object Looks {
         val l = cur ?: return null
         if (key == "HOME_SUB" && l.hello.size == 4) {
             val h = java.time.LocalTime.now().hour
-            return l.hello[when (h) { in 5..10 -> 0; in 11..16 -> 1; in 17..21 -> 2; else -> 3 }]
+            return l.hello[(l.helloAt?.invoke() ?: when (h) { in 5..10 -> 0; in 11..16 -> 1; in 17..21 -> 2; else -> 3 }).coerceIn(0, 3)]
         }
         return l.say[key]
     }

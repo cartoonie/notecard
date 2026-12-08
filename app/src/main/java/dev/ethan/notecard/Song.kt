@@ -344,7 +344,7 @@ private fun drawGoose(canvas: Canvas, p: Paint, path: Path, x: Float, y: Float, 
 }
 
 /** A low-poly landscape, rendered once per size and time of day: sky, sun or moon, mountains, hills, a field, and fog. */
-private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: Long, trees: Boolean): Bitmap {
+private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: Long, trees: Boolean, orb: Boolean = true): Bitmap {
     val bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val c = Canvas(bm); val q = Paint(Paint.ANTI_ALIAS_FLAG)
     val wf = w.toFloat(); val hf = h.toFloat()
@@ -356,6 +356,7 @@ private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: L
         val n = if (ph == Sky.NIGHT) 120 else 30
         repeat(n) { q.color = al(WHITE, (0.3f + r.nextFloat() * 0.7f) * (if (ph == Sky.NIGHT) 1f else 0.5f)); c.drawCircle(r.nextFloat() * wf, r.nextFloat() * horizon * 0.8f, (0.4f + r.nextFloat() * 1.1f) * d, q) }
     }
+    if (orb) {
     // sun or moon, as a low-poly disc
     val (bx, by, br) = when (ph) {
         Sky.DAWN -> listOf(wf * 0.2f, horizon * 0.82f, 26 * d)
@@ -370,6 +371,7 @@ private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: L
     disc.close(); q.color = bcol; c.drawPath(disc, q)
     q.color = al(WHITE, 0.25f); c.drawCircle(bx - br * 0.3f, by - br * 0.3f, br * 0.35f, q)
     if (ph == Sky.NIGHT) { q.color = al(0xFFB8B8AA, 0.6f); c.drawCircle(bx + br * 0.3f, by + br * 0.1f, br * 0.18f, q); c.drawCircle(bx - br * 0.2f, by + br * 0.35f, br * 0.12f, q) }
+    }
     // two ranges of faceted mountains, lit from the left, with fog in front of each
     fun range(base: Float, hmin: Float, hmax: Float, colL: Int, colR: Int, count: Int) {
         var x = -wf * 0.1f
@@ -488,7 +490,7 @@ class Twilight(private val d: Float) : Drawable() {
         val w = bounds.width() / 2; val h = bounds.height() / 2
         if (w <= 0 || h <= 0) { cache = null; return }
         cachedPhase = Sky.phase()
-        cache = landscape(w, h, d / 2f, cachedPhase, h * 0.52f, 21L, true)
+        cache = landscape(w, h, d / 2f, cachedPhase, h * 0.52f, 21L, true, orb = false)
     }
     override fun onBoundsChange(bounds: Rect) { build() }
     override fun draw(canvas: Canvas) {
@@ -1040,16 +1042,17 @@ class ChestScene(ctx: Context) : SoundView(ctx, 33L) {
         p.color = argb(0xFF1C2622); canvas.drawRect(0f, 0f, w, h, p)
         val r = java.util.Random(3)
         var y = 0f; var row = 0
-        while (y < h * 0.7f) {
+        while (y < h * 0.56f) {
             var x = if (row % 2 == 0) 0f else -18 * d
             while (x < w) { p.color = mixc(argb(0xFF2A3832), argb(0xFF34443C), r.nextFloat()); canvas.drawRect(x + 1 * d, y + 1 * d, x + 36 * d - 1 * d, y + 18 * d - 1 * d, p); x += 36 * d }
             y += 18 * d; row++
         }
-        p.shader = LinearGradient(0f, h * 0.7f, 0f, h, argb(0xFF2E3A34), argb(0xFF141C18), Shader.TileMode.CLAMP); canvas.drawRect(0f, h * 0.7f, w, h, p); p.shader = null
+        p.shader = LinearGradient(0f, y, 0f, h, argb(0xFF2E3A34), argb(0xFF141C18), Shader.TileMode.CLAMP); canvas.drawRect(0f, y, w, h, p); p.shader = null
         path.reset(); path.moveTo(w * 0.42f, 0f); path.lineTo(w * 0.58f, 0f); path.lineTo(w * 0.72f, h); path.lineTo(w * 0.28f, h); path.close()
         p.shader = LinearGradient(0f, 0f, 0f, h, al(0xFFFFF0C0, 0.18f), al(0xFFFFF0C0, 0.04f), Shader.TileMode.CLAMP); canvas.drawPath(path, p); p.shader = null
         // the chest
-        val cx = w / 2; val by = h * 0.82f; val cw = minOf(w * 0.36f, 120 * d); val ch = cw * 0.5f
+        // the chest sits high enough that the find rises into view and the text box fits on the floor below
+        val cx = w / 2; val by = h * 0.62f; val cw = minOf(w * 0.3f, 100 * d); val ch = cw * 0.5f
         p.color = al(0xFF000000, 0.35f); canvas.drawOval(cx - cw * 0.62f, by - 6 * d, cx + cw * 0.62f, by + 8 * d, p)
         path.reset(); path.addRect(cx - cw / 2, by - ch, cx + cw / 2, by, Path.Direction.CW); inked(canvas, p, path, argb(0xFF7A4A24), 1.8f * d)
         p.color = argb(0xFF8A5A2E); canvas.drawRect(cx - cw / 2 + 2 * d, by - ch + 2 * d, cx + cw / 2 - 2 * d, by - ch * 0.55f, p)
@@ -1072,15 +1075,15 @@ class ChestScene(ctx: Context) : SoundView(ctx, 33L) {
         if (open >= 0f && item >= 0) {
             val rise = minOf(1f, (open - 0.25f).coerceAtLeast(0f) / 0.8f)
             if (rise > 0f) {
-                val iy = by - ch - rise * ch * 1.9f
+                val iy = by - ch - rise * ch * 1.2f
                 val it = Curios.ALL[item]
                 drawCurio(canvas, p, path, it.icon, it.color, cx, iy, 22 * d)
                 for (k in 0..3) sparkle(canvas, p, path, cx + cos(t * 2f + k * 1.57f) * 30 * d, iy + sin(t * 2f + k * 1.57f) * 14 * d, (3 + (k % 2) * 2) * d, al(GOLD_LT, 0.9f))
             }
-            if (open > 0.6f) textBox(canvas, p, tp, msg, ((open - 0.6f) * 45f).toInt(), 10 * d, 10 * d, w - 10 * d, 66 * d, d, t)
+            if (open > 0.6f) textBox(canvas, p, tp, msg, ((open - 0.6f) * 45f).toInt(), 8 * d, h - 82 * d, w - 8 * d, h - 8 * d, d, t)
         } else {
             tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(SUBT, 0.8f + 0.2f * sin(t * 2f)); tp.textAlign = Paint.Align.CENTER
-            canvas.drawText("tap to open", cx, h * 0.18f, tp); tp.textAlign = Paint.Align.LEFT
+            canvas.drawText("tap to open", cx, h * 0.14f, tp); tp.textAlign = Paint.Align.LEFT
         }
         canvas.restore()
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = GOLD; canvas.drawRoundRect(0.8f * d, 0.8f * d, w - 0.8f * d, h - 0.8f * d, 12 * d, 12 * d, p); p.style = Paint.Style.FILL
@@ -1093,7 +1096,7 @@ internal fun MainActivity.songHome() {
     content.addView(signpost(), lin(-1, -2).apply { setMargins(dp(10), 0, dp(10), dp(14)) })
     nfcBanner()
     content.addView(label("treasure"), lpm(4, 8))
-    content.addView(ChestScene(this).apply { onFind = { _, n -> achieve("chest_open"); if (n >= 10) achieve("chest_ten"); if (n >= Curios.ALL.size) achieve("chest_all") } }, lin(-1, dp(210)).apply { setMargins(0, 0, 0, dp(18)) })
+    content.addView(ChestScene(this).apply { onFind = { _, n -> achieve("chest_open"); if (n >= 10) achieve("chest_ten"); if (n >= Curios.ALL.size) achieve("chest_all") } }, lin(-1, dp(260)).apply { setMargins(0, 0, 0, dp(18)) })
     content.addView(label("the road ahead"), lpm(0, 8))
     content.addView(Btn(this, "The Shrine · a dungeon", Btn.PRIMARY, R.drawable.ic_gamepad).tap { Road.section = 0; openLookPage() }, lpm(0, 10))
     val two = row()
@@ -1409,6 +1412,13 @@ class OcarinaView(ctx: Context) : SoundView(ctx, 33L) {
         canvas.drawOval(ox - orx, oy - ory, ox + orx, oy + ory, p); p.shader = null
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = INK; canvas.drawOval(ox - orx, oy - ory, ox + orx, oy + ory, p); p.style = Paint.Style.FILL
         p.color = GOLD; canvas.drawRect(ox - orx * 0.9f, oy + ory * 0.42f, ox + orx * 0.9f, oy + ory * 0.56f, p)
+        // a sleepy little face, so it reads as a cat
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.8f * d; p.strokeCap = Paint.Cap.ROUND; p.color = argb(0xFF3A1E10)
+        for (sx in floatArrayOf(-1f, 1f)) canvas.drawArc(ox + sx * orx * 0.2f - 6 * d, oy - ory * 0.56f - 4 * d, ox + sx * orx * 0.2f + 6 * d, oy - ory * 0.56f + 4 * d, 200f, 140f, false, p)
+        p.strokeWidth = 1f * d; p.color = al(0xFF3A1E10, 0.7f)
+        for (sx in floatArrayOf(-1f, 1f)) for (k in 0..1) canvas.drawLine(ox + sx * orx * 0.12f, oy - ory * 0.38f + k * 3 * d, ox + sx * orx * 0.34f, oy - ory * 0.42f + k * 6 * d, p)
+        p.style = Paint.Style.FILL; p.color = argb(0xFFE07A7A)
+        path.reset(); path.moveTo(ox - 3.5f * d, oy - ory * 0.42f); path.lineTo(ox + 3.5f * d, oy - ory * 0.42f); path.lineTo(ox, oy - ory * 0.42f + 3.5f * d); path.close(); canvas.drawPath(path, p)
         for (k in 0 until 6) {
             val hx = ox + (k - 2.5f) * orx * 0.3f; val hy = oy - ory * 0.05f + (if (k % 2 == 0) -1 else 1) * ory * 0.12f
             val lit = (t - litAt[k]).let { if (it < 0.5f) 1f - it / 0.5f else 0f }
@@ -1426,8 +1436,13 @@ class OcarinaView(ctx: Context) : SoundView(ctx, 33L) {
         }
         if (bannerT > 0f && t - bannerT < 3.5f) {
             val a = minOf(1f, (3.5f - (t - bannerT)) * 2f)
-            tp.typeface = Rune.title; tp.textSize = 17 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(GOLD_LT, a)
-            canvas.drawText(banner, w / 2, sb + 22 * d, tp); tp.textAlign = Paint.Align.LEFT
+            // on the staff (empty by now), on a dark band, so it never sits on the ocarina
+            tp.typeface = Rune.title; tp.textSize = 17 * d; tp.textAlign = Paint.Align.CENTER
+            if (tp.measureText(banner) > w - 48 * d) tp.textSize *= (w - 48 * d) / tp.measureText(banner)
+            val bw = tp.measureText(banner) / 2 + 14 * d; val by = st + 30 * d
+            p.color = al(0xFF070B0A, 0.82f * a); canvas.drawRoundRect(w / 2 - bw, by - 16 * d, w / 2 + bw, by + 16 * d, 16 * d, 16 * d, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1 * d; p.color = al(GOLD, 0.6f * a); canvas.drawRoundRect(w / 2 - bw, by - 16 * d, w / 2 + bw, by + 16 * d, 16 * d, 16 * d, p); p.style = Paint.Style.FILL
+            tp.color = al(GOLD_LT, a); canvas.drawText(banner, w / 2, by + tp.textSize * 0.35f, tp); tp.textAlign = Paint.Align.LEFT
         }
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = GOLD; canvas.drawRoundRect(0.8f * d, 0.8f * d, w - 0.8f * d, h - 0.8f * d, 12 * d, 12 * d, p); p.style = Paint.Style.FILL
     }
@@ -2291,7 +2306,6 @@ internal fun MainActivity.shrineScreen() {
     val game = Shrine(this)
     game.best = lp.getInt("shrine_best", 0)
     game.musicOn = lp.getBoolean("shrine_music", true)
-    game.onStart = { achieve("shrine_first") }
     game.onKey = { achieve("shrine_key") }
     game.onPuzzle = { achieve("shrine_puzzle") }
     game.onSpin = { achieve("shrine_spin") }
@@ -2307,7 +2321,9 @@ internal fun MainActivity.shrineScreen() {
         music.setLabel(if (game.musicOn) "Music: on" else "Music: off")
     }
     r.addView(music, lin(0, -2, 1f).apply { setMargins(0, 0, dp(6), 0) })
-    r.addView(Btn(this, "Enter", Btn.PRIMARY).tap { game.start() }, lin(0, -2, 1f))
+    val go = Btn(this, "Enter", Btn.PRIMARY).tap { game.start() }
+    game.onStart = { achieve("shrine_first"); go.setLabel("Start over") }
+    r.addView(go, lin(0, -2, 1f))
     content.addView(r, lpm(0, 10))
     content.addView(caption("You can use two thumbs: one on the stick, one on the sword. Rooms change every time you go in."), lpm(0, 24))
 }
@@ -2347,6 +2363,7 @@ internal fun songLook() = Look(
     tabBar = { a -> a.songTabs() },
     home = { a -> a.songHome() },
     noteCard = { a, n -> a.questNote(n) },
+    helloAt = { Sky.phase() },
     hello = listOf("Morning on the road. The field is waking up.", "The sun's high. Good day for a quest.", "Dusk. The fire's lit. One more entry before dark.", "Night. The wisp is keeping watch."),
     say = mapOf("HOME_TITLE" to "Hold a card to the back of your phone.", "SAVED" to "Written in the journal.", "SAVED_SUB" to "Your notes are safe on the card. The wisp is pleased.",
         "WRONG_PASSWORD" to "The seal holds. Wrong password.", "WIPED" to "The card is blank again. A new journey.", "PINNED" to "Main quests",
