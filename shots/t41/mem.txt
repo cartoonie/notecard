@@ -38,3 +38,15 @@
 50_settings
            TOTAL PSS:    62699            TOTAL RSS:   177252      TOTAL SWAP (KB):        0
 51_plugins
+           TOTAL PSS:    51576            TOTAL RSS:   162304      TOTAL SWAP (KB):        0
+01_home_top
+           TOTAL PSS:    51299            TOTAL RSS:   162580      TOTAL SWAP (KB):        0
+20_files_a
+           TOTAL PSS:    51145            TOTAL RSS:   162572      TOTAL SWAP (KB):        0
+24_front_b
+           TOTAL PSS:    51287            TOTAL RSS:   162864      TOTAL SWAP (KB):        0
+26_front_d
+           TOTAL PSS:    62380            TOTAL RSS:   176296      TOTAL SWAP (KB):        0
+30_game_title
+           TOTAL PSS:    54958            TOTAL RSS:   169072      TOTAL SWAP (KB):        0
+31_game_slam
