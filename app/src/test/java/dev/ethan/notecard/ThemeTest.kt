@@ -77,8 +77,10 @@ class ThemeTest {
         assertEquals(C.DOOR, byName["Little Door"]?.style)
         assertEquals(C.BRICKS, byName["Bricks"]?.style)
         assertEquals(C.BLOCKS, byName["Blocks"]?.style)
+        assertEquals(C.CAPE, byName["Issue One"]?.style)
+        assertEquals(C.SMILE, byName["All Smiles"]?.style)
         // The Looks themes are numbered after the hand-wired ones, with no gaps
-        assertEquals((C.GEODE..C.BLOCKS).toList(), Personality.THEMES.map { it.style }.filter { it >= C.GEODE })
+        assertEquals((C.GEODE..C.SMILE).toList(), Personality.THEMES.map { it.style }.filter { it >= C.GEODE })
         assertEquals(7, Personality.AERO_SKY.size)
     }
 

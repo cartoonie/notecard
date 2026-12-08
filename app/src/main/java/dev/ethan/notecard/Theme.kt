@@ -76,6 +76,8 @@ object C {
     const val DOOR = 34
     const val BRICKS = 35
     const val BLOCKS = 36
+    const val CAPE = 37
+    const val SMILE = 38
 
     var style = NORMAL
     /** The current theme uses the ritual style. */

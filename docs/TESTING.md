@@ -98,4 +98,6 @@ Run through this on a real phone before tagging a release.
     - Turn off and Forget everything work; nothing friends-related is written while it's off.
 60. Widget in several themes (a classic, a Looks theme such as Rainy Day or Blocks, Riced, Sunday Funnies, Furtiger Aero): the background and scene match the app, the logo sits by the title, the text sits on the theme's panel and stays readable. With friends on it counts them; unlocking a card with a waiting note adds "A note from … is waiting on your card" until it's read or cleared.
 61. Friends list: each friend shows their theme's logo (a plain cat if they hide their theme); the screen title changes with your theme.
+62. Issue One: halftone/comic look, text readable on the comic panels; home screen shows the caped cat flying and a tap sets off an action burst; the comet cat loops when tapped. On patrol: drag to catch falling kittens; missed ones bounce; score and best track; "First Rescue", a ten-in-a-row streak, and twenty-five in one patrol all fire.
+63. All Smiles: bright yellow everywhere, dark text readable on the yellow surfaces and panels; poking the big smiley throws hearts; the rolling smiley hops when tapped; the nice machine shows a kind line each press and never repeats anything mean, with achievements at the first press and twenty-five.
 

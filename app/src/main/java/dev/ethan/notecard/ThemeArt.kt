@@ -91,6 +91,6 @@ fun friendsWord(): String = when (C.NAME) {
     "Coffee Shop" -> "the regulars"; "Vaporwave" -> "ｆｒｉｅｎｄｓ"; "Garage Rock" -> "the band"; "Toolpath" -> "the shop"
     "Campfire" -> "camp buddies"; "Deep Sea" -> "the pod"; "Arcade" -> "player 2s"; "Cottage Garden" -> "the neighbours"
     "Rainy Day" -> "umbrella buddies"; "Long Beach" -> "the crew"; "ASMR Mom" -> "your little friends"; "Little Door" -> "the neighbours"
-    "Bricks" -> "build crew"; "Blocks" -> "the server"; "Christmas" -> "nice list"; "Paper" -> "correspondents"
+    "Bricks" -> "build crew"; "Blocks" -> "the server"; "Issue One" -> "the league"; "All Smiles" -> "happy friends"; "Christmas" -> "nice list"; "Paper" -> "correspondents"
     else -> "friends"
 }

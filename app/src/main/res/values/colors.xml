@@ -41,4 +41,6 @@
     <color name="ic_bg_door">#2a2650</color>
     <color name="ic_bg_bricks">#c0102c</color>
     <color name="ic_bg_blocks">#79b8ff</color>
+    <color name="ic_bg_cape">#9ec6ff</color>
+    <color name="ic_bg_smile">#ffe24a</color>
 </resources>

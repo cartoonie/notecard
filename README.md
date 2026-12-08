@@ -50,7 +50,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 - **More text per card.** NoteCard's own compression, **Purr**, is built for short notes and fits roughly 1,500–2,000 characters on a 1 KB card.
 - **A real note editor.** Live Markdown preview, checklists you tick in place, links between notes, tags and search.
 - **Fingerprint unlock** per card, backed by the Android Keystore.
-- **Forty-one themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
+- **Forty-three themes**, a home-screen widget, achievements, and a black cat whose eyes watch for your card.
 
 ## Features
 
@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **229 achievements**, with themed names in several themes.
+- **240 achievements**, with themed names in several themes.
 - **Friends, optional and offline**: add friends by tapping their card, and leave each other short sealed notes on your cards. No account and nothing online; off until you turn it on. See [Friends](#friends).
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
@@ -135,6 +135,8 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Little Door** | A spooky-sweet storybook: an old house at night, a small door in the wallpaper that opens onto a glowing tunnel, the cat slipping through, a dragonfly that lights up, and **the other side**: a dark room to search by flashlight for three keys (and some shiny things that aren't keys), while the house tells you how much nicer it is here. |
 | **Bricks** | Snap-together toy bricks: studded panels, a cat that builds itself brick by brick (tap to knock it over), a brick car that falls apart, and a **building plate** to drop and stack bricks on. |
 | **Blocks** | A blocky voxel world: a pixel cat, a day that turns to night, a pixel bat, and **the mine**: dig down through dirt, stone and ore, craft torches and better picks, and find diamonds before bedrock. |
+| **Issue One** | A bold superhero comic: halftone skies, thick panel borders, a caped cat flying patrol (tap for an action burst), a comet-trailed cat that loops the loop, and **on patrol**: catch falling kittens before they land (they bounce safely if you miss). A rescue, not a fight — original, with no named hero or logo. |
+| **All Smiles** | Bright yellow and googly-eyed: a big grinning cat you can poke for hearts, smileys drifting and rolling by, cartoon-outline panels, and **the nice machine**, a button that only ever says relentlessly kind things. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
 
@@ -272,6 +274,8 @@ app/src/main/java/dev/ethan/notecard/
   Beach.kt          the Long Beach theme: the beach, the dalmatian, the skating cat and the sound system
   Asmr.kt           the ASMR Mom theme: the mic-cat, the whispers and the tingle board
   Door.kt, Bricks.kt, Blocks.kt   Little Door, Bricks and Blocks
+  Cape.kt           Issue One: the caped cat, halftone skies and the kitten-rescue patrol
+  Smiles.kt         All Smiles: the googly smiley, the drifting faces and the nice machine
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
   LauncherIcon.kt   switches the app icon to match the theme
