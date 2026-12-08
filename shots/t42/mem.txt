@@ -1,0 +1,10 @@
+           TOTAL PSS:    45677            TOTAL RSS:   156156      TOTAL SWAP (KB):        0
+01_home_top
+           TOTAL PSS:    46032            TOTAL RSS:   156976      TOTAL SWAP (KB):        0
+20_files_a
+           TOTAL PSS:    46079            TOTAL RSS:   157184      TOTAL SWAP (KB):        0
+21_files_b
+           TOTAL PSS:    46319            TOTAL RSS:   157512      TOTAL SWAP (KB):        0
+22_files_c
+           TOTAL PSS:    48027            TOTAL RSS:   159328      TOTAL SWAP (KB):        0
+23_bottom
