@@ -179,8 +179,8 @@ object Personality {
         C.Theme("Blocks",           "#1c1f1a", "#161914", "#10120e", "#262b23", "#31382d", "#eef2e6", "#c9d1bd", "#5a6452", "#a6b098", "#6cc04a", "#ffd84a",
             style = C.BLOCKS, green = "#7bd36a", red = "#ff7a6a", blue = "#7ab8ff"),
         // Issue One: a bold superhero comic (Cape.kt)
-        C.Theme("Issue One",        "#f4efe2", "#e8dfcb", "#ffffff", "#fffdf7", "#e6ddc7", "#17202e", "#394657", "#aab2bc", "#515f6e", "#c0102c", "#ffd23f",
-            style = C.CAPE, green = "#1f7436", red = "#b3121f", blue = "#0d5aa7"),
+        C.Theme("Issue One",        "#15284d", "#0f1d3a", "#0b1630", "#213a6b", "#2b487f", "#eef3fb", "#c0cfe9", "#5a6f99", "#b0c0de", "#ffd23f", "#ffd23f",
+            style = C.CAPE, green = "#86df74", red = "#ff8a7a", blue = "#79b4ff"),
         // All Smiles: a bright, surreal cheer theme (Smiles.kt)
         C.Theme("All Smiles",       "#ffe24a", "#ffd92e", "#ffffff", "#fff6cf", "#ffd92e", "#1a1405", "#4a4420", "#d8c04a", "#5a5230", "#b71c1c", "#1a1a1a",
             style = C.SMILE, green = "#1b5e20", red = "#b71c1c", blue = "#0d47a1")
@@ -229,8 +229,8 @@ object Personality {
         "Little Door" to "A spooky storybook house with a small door in the wallpaper.",
         "Bricks" to "Snap-together toy bricks: a cat that builds itself, and a plate to build on.",
         "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds.",
-        "Issue One" to "A bold superhero comic: halftone skies, a caped cat, and a rescue to run.",
-        "All Smiles" to "Bright, googly-eyed and relentlessly cheerful, with a machine that says nice things."
+        "Issue One" to "A deconstructed hero comic: blue-and-gold splash pages, dramatic narration, and a rescue to run (no gore).",
+        "All Smiles" to "A tiny company whose job is making you smile: an earnest round fellow, a deadpan cat, and absurd cheer-up cases."
     )
 
     /** How the picker groups the themes. Every theme is in exactly one group. */

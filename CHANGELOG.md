@@ -4,6 +4,11 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 
 ## [Unreleased]
 
+### Changed
+- **Issue One** and **All Smiles** reworked to feel much closer to the shows that inspired them (still original — no names, characters, logos or likenesses):
+  - Issue One goes blue-and-gold like a deconstructed hero book, with dramatic rotating narration boxes ("It started like any other Tuesday."), bigger splash-page impacts, and a patrol that now catches falling *citizens* with escalating captions. Kept wholesome on purpose — none of the source's gore; the stakes are real but the landings are soft.
+  - All Smiles becomes a tiny two-person *company* whose job is making you smile: flat wobbly characters in front of oddly-smooth rendered backgrounds (that signature clash), an earnest round fellow and a deadpan cat, confetti, and a new **case** screen — absurd customer complaints, three ways to help, and anticlimactic "somehow it worked" payoffs with dry commentary from the cat.
+
 ### Added
 - **Issue One**, a bold superhero-comic theme (the forty-second): halftone skies, thick comic panel borders, a caped cat flying patrol over the city (tap for an action burst like "KA-POW!"), a comet-trailed cat that loops the loop, and a **patrol** screen where you drag to catch falling kittens before they land (they bounce safely if you miss). Original throughout — no named hero, logo or likeness, and wholesome: a rescue, not a fight. Six achievements.
 - **All Smiles**, a bright, surreal cheer theme (the forty-third): bright yellow, googly eyes and big grins, a face you poke for a shower of hearts, smileys drifting in the background and rolling across the screen, cartoon-outline panels, and **the nice machine** — a button that only ever says relentlessly kind things. Five achievements. (240 in total; 43 themes.)
