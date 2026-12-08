@@ -1,0 +1,40 @@
+           TOTAL PSS:    50621            TOTAL RSS:   160472      TOTAL SWAP (KB):        0
+01_home_top
+           TOTAL PSS:    50356            TOTAL RSS:   160660      TOTAL SWAP (KB):        0
+20_files_a
+           TOTAL PSS:    50801            TOTAL RSS:   161456      TOTAL SWAP (KB):        0
+21_files_b
+           TOTAL PSS:    50797            TOTAL RSS:   161616      TOTAL SWAP (KB):        0
+22_files_c
+           TOTAL PSS:    50178            TOTAL RSS:   161168      TOTAL SWAP (KB):        0
+23_front_a
+           TOTAL PSS:    50748            TOTAL RSS:   161668      TOTAL SWAP (KB):        0
+24_front_b
+           TOTAL PSS:    50593            TOTAL RSS:   161640      TOTAL SWAP (KB):        0
+25_front_c
+           TOTAL PSS:    51049            TOTAL RSS:   162112      TOTAL SWAP (KB):        0
+26_front_d
+           TOTAL PSS:    59505            TOTAL RSS:   173040      TOTAL SWAP (KB):        0
+30_game_title
+           TOTAL PSS:    54605            TOTAL RSS:   168344      TOTAL SWAP (KB):        0
+31_game_slam
+           TOTAL PSS:    57269            TOTAL RSS:   171064      TOTAL SWAP (KB):        0
+32_game_play
+           TOTAL PSS:    59561            TOTAL RSS:   173356      TOTAL SWAP (KB):        0
+33_game_more
+           TOTAL PSS:    62596            TOTAL RSS:   176404      TOTAL SWAP (KB):        0
+34_game_later
+           TOTAL PSS:    63300            TOTAL RSS:   177128      TOTAL SWAP (KB):        0
+35_game_late
+           TOTAL PSS:    63734            TOTAL RSS:   177668      TOTAL SWAP (KB):        0
+36_game_end
+           TOTAL PSS:    63397            TOTAL RSS:   177384      TOTAL SWAP (KB):        0
+40_lab
+           TOTAL PSS:    59546            TOTAL RSS:   173480      TOTAL SWAP (KB):        0
+41_lab_changed
+           TOTAL PSS:    58184            TOTAL RSS:   171992      TOTAL SWAP (KB):        0
+42_letters
+           TOTAL PSS:    67673            TOTAL RSS:   182232      TOTAL SWAP (KB):        0
+50_settings
+           TOTAL PSS:    62699            TOTAL RSS:   177252      TOTAL SWAP (KB):        0
+51_plugins
