@@ -182,8 +182,10 @@ fun Context.tv(
     text = t
     textSize = size
     setTextColor(color)
+    val body = Looks.cur?.body
     typeface = when {
         C.paper || C.vintage -> if (bold || medium) SERIF_BOLD else Typeface.SERIF
+        body != null -> if (bold || medium) Typeface.create(body, Typeface.BOLD) else body
         bold -> Typeface.DEFAULT_BOLD
         medium -> MEDIUM
         else -> typeface

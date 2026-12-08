@@ -182,8 +182,8 @@ object Personality {
         C.Theme("Issue One",        "#15284d", "#0f1d3a", "#0b1630", "#213a6b", "#2b487f", "#eef3fb", "#c0cfe9", "#5a6f99", "#b0c0de", "#ffd23f", "#ffd23f",
             style = C.CAPE, green = "#86df74", red = "#ff8a7a", blue = "#79b4ff"),
         // All Smiles: a bright, surreal cheer theme (Smiles.kt)
-        C.Theme("All Smiles",       "#ffe24a", "#ffd92e", "#ffffff", "#fff6cf", "#ffd92e", "#1a1405", "#4a4420", "#d8c04a", "#5a5230", "#b71c1c", "#1a1a1a",
-            style = C.SMILE, green = "#1b5e20", red = "#b71c1c", blue = "#0d47a1")
+        C.Theme("All Smiles",       "#fdf6e3", "#ffd21f", "#ffffff", "#ffffff", "#fff3b8", "#1a1405", "#4a4420", "#c9b98a", "#5f5838", "#c41e1e", "#1a1a1a",
+            style = C.SMILE, green = "#1b6e2a", red = "#b71c1c", blue = "#0d47a1")
     )
 
     /** One line about each theme, shown under its name in the picker. */
@@ -230,7 +230,7 @@ object Personality {
         "Bricks" to "Snap-together toy bricks: a cat that builds itself, and a plate to build on.",
         "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds.",
         "Issue One" to "A deconstructed hero comic: blue-and-gold splash pages, dramatic narration, and a rescue to run (no gore).",
-        "All Smiles" to "A tiny company whose job is making you smile: an earnest round fellow, a deadpan cat, and absurd cheer-up cases."
+        "All Smiles" to "The whole app turns into a tiny company that makes people smile: wobbly cartoons on photo-real rooms, client files, a waiting room with hold music, and an arcade game."
     )
 
     /** How the picker groups the themes. Every theme is in exactly one group. */
@@ -640,7 +640,7 @@ object Personality {
         const val VOXEL_DESC = "A blocky world with a pixel cat, a tree and a day that turns to night. Tap to mine a block."
         const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
         const val CAPE_DESC = "A superhero comic: a caped cat flying over the city. Tap for an action burst."
-        const val SMILE_DESC = "A big bright smiley cat with googly eyes. Tap it and it beams, with hearts."
+        const val SMILE_DESC = "The front desk of a tiny company that makes people smile: two coworkers behind a desk. Tap to ring the bell."
 
         // Other Side
         const val PILL_DESC = "A bottle of pills. Take one to see the other side for a while."
@@ -1049,9 +1049,18 @@ object Personality {
         Ach("city_saved", "City Saved", "Rescue twenty-five kittens in one patrol (Issue One)."),
         // All Smiles
         Ach("smile_save", "Saved With a Smile", "Save while the All Smiles theme is on."),
-        Ach("poked", "Boop", "Poke the big smiley (All Smiles)."),
-        Ach("smile_strip", "Hop Along", "Make the rolling smiley hop (All Smiles)."),
-        Ach("nice_machine", "Something Nice", "Hear the nice machine say something nice (All Smiles)."),
-        Ach("overflowing", "Overflowing", "Hear twenty-five nice things (All Smiles).")
+        Ach("poked", "Ding Ding", "Ring the front desk (All Smiles)."),
+        Ach("smile_strip", "Hop Along", "Make the round one hop as he jogs by (All Smiles)."),
+        Ach("nice_machine", "Case Closed", "Close a case file (All Smiles)."),
+        Ach("overflowing", "Caseload", "Close twenty-five case files (All Smiles)."),
+        Ach("take_number", "Take a Number", "Take a ticket at the front desk (All Smiles)."),
+        Ach("eotm", "Honourable Mention", "Check on the employee of the month five times (All Smiles)."),
+        Ach("rush_first", "Clocked In", "Start a shift of Smile Rush (All Smiles)."),
+        Ach("rush_50", "Smile Quota", "Cheer up fifty people in one shift of Smile Rush (All Smiles)."),
+        Ach("combo_platter", "Combo Platter", "Reach a x10 combo in Smile Rush (All Smiles)."),
+        Ach("boundaries", "Respectful", "Leave ten people who said they're good alone in one shift (All Smiles)."),
+        Ach("look_busy", "Look Busy", "Cheer someone up while the boss is watching (All Smiles)."),
+        Ach("hat_trick", "Little Hats", "Hand out little hats in Smile Rush (All Smiles)."),
+        Ach("on_hold", "On Hold", "Stay on hold in the waiting room for a whole minute (All Smiles).")
     )
 }
