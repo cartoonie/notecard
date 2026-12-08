@@ -87,7 +87,7 @@ There's no account, no cloud and no network permission. The app can't send your 
 
 - **The cat.** A pair of glowing eyes that blink, watch for your card, squint at a wrong password and smile when you save. Touch and hold to pet it.
 - **Home-screen widget** showing the cat in your theme, your streak and stats, and a nudge when a backup is getting old.
-- **249 achievements**, with themed names in several themes.
+- **258 achievements**, with themed names in several themes.
 - **Friends, optional and offline**: add friends by tapping their card, and leave each other short sealed notes on your cards. No account and nothing online; off until you turn it on. See [Friends](#friends).
 - **The app icon matches your theme**, like the widget (optional).
 - **Accessible**: 48 dp touch targets, TalkBack labels, readable contrast in every theme (checked by unit tests), and haptics.
@@ -135,7 +135,7 @@ Pick a theme in Settings → Look. Every theme is applied live, and each one kee
 | **Little Door** | A spooky-sweet storybook: an old house at night, a small door in the wallpaper that opens onto a glowing tunnel, the cat slipping through, a dragonfly that lights up, and **the other side**: a dark room to search by flashlight for three keys (and some shiny things that aren't keys), while the house tells you how much nicer it is here. |
 | **Bricks** | Snap-together toy bricks: studded panels, a cat that builds itself brick by brick (tap to knock it over), a brick car that falls apart, and a **building plate** to drop and stack bricks on. |
 | **Blocks** | A blocky voxel world: a pixel cat, a day that turns to night, a pixel bat, and **the mine**: dig down through dirt, stone and ore, craft torches and better picks, and find diamonds before bedrock. |
-| **Issue One** | A deconstructed hero comic — blue-and-gold splash pages, halftone skies, dramatic narration boxes that carry more weight than the bright colours let on, a caped cat diving on patrol (tap for an action burst), and **on patrol**: catch falling citizens before they land (a miss bounces safely off the net). Original — no named hero, no logo, and deliberately none of the show's gore: the stakes are real, the landings are soft. |
+| **Issue One** | A full takeover: the whole app becomes a superhero comic book — newsprint pages, halftone dots, inked panels with dot shadows, comic lettering, a cover masthead for a header, notes as comic panels with speech balloons and stamps, a splash page, a newspaper, a dad with pep talks, a costume lab, a letters page, and **Sky Patrol**, an arcade game: fly, catch the people falling, smash meteors and drones, beat a villain every third issue. No gore. |
 | **All Smiles** | A full takeover: the whole app becomes the office of a tiny company that makes people smile. Wobbly hand-drawn chrome on soft photo-real backdrops, a cheap-website header, notes as manila client files, a front-desk home screen, hyperreal objects drifting by, and **Smile Rush** — an arcade game where you cheer up the sad faces in the windows and leave the ones who say they're good alone — plus a waiting room with hold music and case files. |
 
 The themed styles also change the app's wording and achievement names. See [Credits and notices](#credits-and-notices).
@@ -274,7 +274,7 @@ app/src/main/java/dev/ethan/notecard/
   Beach.kt          the Long Beach theme: the beach, the dalmatian, the skating cat and the sound system
   Asmr.kt           the ASMR Mom theme: the mic-cat, the whispers and the tingle board
   Door.kt, Bricks.kt, Blocks.kt   Little Door, Bricks and Blocks
-  Cape.kt           Issue One: the caped cat, halftone skies and the kitten-rescue patrol
+  Cape.kt           Issue One: the comic takeover (chrome, front page, comic-panel notes), Sky Patrol, the costume lab and the letters page
   Smiles.kt         All Smiles: the office takeover (chrome, lobby, client files), Smile Rush, the waiting room and case files
   Cards.kt          card names, backups and achievements (stored on the phone)
   Widget.kt         home-screen widget
@@ -314,6 +314,7 @@ Friends are optional and off by default (Settings → Friends). Nothing goes onl
 
 - **Purr's primer** includes public-domain texts from Project Gutenberg (Jane Austen, Lewis Carroll, G. K. Chesterton, Sara Cone Bryant, Thornton W. Burgess and Maria Edgeworth) and an original note-shaped primer.
 - **Themed styles** (Worship, Merseybeat, Disco, Occasionally, Shine On, Ludicrous Speed, Old School, Deep Dig, Dual Screen, Garage Rock, Long Beach, Little Door, Bricks, Blocks) are affectionate tributes. They reference song and album titles only, which belong to their respective owners. NoteCard isn't affiliated with or endorsed by any artist, and contains no lyrics, logos, likenesses or album artwork. All artwork in the app is original.
+- **Fonts:** the Issue One theme bundles [Bangers](https://github.com/googlefonts/bangers) (© 2010 The Bangers Project Authors) and [Comic Neue](https://github.com/crozynski/comicneue) (© 2014 The Comic Neue Project Authors), both under the SIL Open Font License 1.1; the licence texts ship in the app at `assets/licenses/`.
 - **MIFARE** and **NTAG** are trademarks of NXP B.V.
 
 ## License
