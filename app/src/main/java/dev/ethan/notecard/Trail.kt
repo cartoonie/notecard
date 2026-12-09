@@ -173,10 +173,10 @@ object Gear {
     fun owned(): Set<String> = owned
     fun byKey(key: String) = ALL.firstOrNull { it.key == key }
 
-    /** Why you can't buy it yet, or null if you can. */
+    /** Why you can't buy it yet (short enough for a button), or null if you can. */
     fun blocker(ctx: Context, it: Item, price: Int): String? = when {
         has(it.key) -> "owned"
-        it.needs != null && !has(it.needs) -> "needs ${byKey(it.needs)?.name ?: it.needs} first"
+        it.needs != null && !has(it.needs) -> "locked"
         Purse.get(ctx) < price -> "need ${price - Purse.get(ctx)} more"
         else -> null
     }
@@ -221,7 +221,7 @@ object Beasts {
         Beast(0, "Slime", "Hops at you in little bursts. Means well? It does not."),
         Beast(1, "Cave Bat", "Flutters about, then dives. Hard to hit, easy to annoy."),
         Beast(2, "Skeleton Guard", "Raises its sword before it lunges. Watch for that."),
-        Beast(3, "Shade", "Lives in the dark rooms and drifts through walls. Doesn't like lanterns."),
+        Beast(3, "Shade", "Lives in the dark rooms and drifts over anything in its way. Slows right down near a lantern."),
         Beast(4, "Snow Puff", "Bounces around the ice rooms like it's having the best day of its life."),
         Beast(10, "Slime King", "A guardian. Hit it and little slimes split off.", true),
         Beast(11, "Armoured Beetle", "A guardian. Too hard to hurt until it charges into a wall and flips.", true),
@@ -422,14 +422,14 @@ class MerchantScene(ctx: Context) : SoundView(ctx, 33L) {
         if (bg == null || bgKey != ph * 10 + season) { bg = SongKit.land(width, height, d, ph, h * 0.46f, 31L, false, season); bgKey = ph * 10 + season }
         canvas.save(); path.reset(); path.addRoundRect(0f, 0f, w, h, 12 * d, 12 * d, Path.Direction.CW); canvas.clipPath(path)
         canvas.drawBitmap(bg!!, 0f, 0f, null)
-        val ground = h * 0.72f
+        val ground = h - 74 * d
         // a dirt road
         p.color = al(0xFF8A6A42, 0.75f); path.reset(); path.moveTo(0f, ground + 4 * d); path.quadTo(w * 0.5f, ground - 10 * d, w, ground + 2 * d); path.lineTo(w, ground + 22 * d); path.quadTo(w * 0.5f, ground + 8 * d, 0f, ground + 26 * d); path.close(); canvas.drawPath(path, p)
         val night = ph == Sky.NIGHT || ph == Sky.DUSK
-        val u = h / 150f
-        drawCart(canvas, p, path, w * 0.66f, ground + 6 * d, u * 1.35f, t, night)
+        val u = (ground - 20 * d) / 62f
+        drawCart(canvas, p, path, w * 0.68f, ground, u * 1.05f, t, night)
         val talking = t - msgT < msg.length / 40f + 0.8f
-        drawTortoise(canvas, p, path, w * 0.3f, ground + 8 * d, u * 1.25f, t, talking)
+        drawTortoise(canvas, p, path, w * 0.28f, ground, u * 1.1f, t, talking)
         if (Seasons.now() == Seasons.WINTER) SongKit.snow(canvas, p, w, h, t, d, 40)
         val shown = ((t - msgT) * 45f).toInt()
         SongKit.box(canvas, p, tp, "Mossback: $msg", shown, 10 * d, h - 62 * d, w - 10 * d, h - 10 * d, d, t)
@@ -455,9 +455,17 @@ internal fun drawWare(canvas: Canvas, p: Paint, path: Path, it: Gear.Item, cx: F
         }
         Gear.SCARF -> {
             val c = Gear.SCARVES[it.look]
-            path.reset(); path.addRoundRect(cx - r * 0.75f, cy - r * 0.45f, cx + r * 0.75f, cy - r * 0.05f, r * 0.18f, r * 0.18f, Path.Direction.CW); SongKit.inkedPath(canvas, p, path, c, sw)
-            path.reset(); path.moveTo(cx - r * 0.2f, cy - r * 0.1f); path.lineTo(cx - r * 0.45f, cy + r * 0.75f); path.lineTo(cx - r * 0.05f, cy + r * 0.7f); path.lineTo(cx + r * 0.1f, cy - r * 0.1f); path.close(); SongKit.inkedPath(canvas, p, path, c, sw)
-            if (it.look == 4) { p.color = argb(0xFFEFE2BF); for (k in 0..2) canvas.drawRect(cx - r * 0.55f + k * r * 0.45f, cy - r * 0.42f, cx - r * 0.42f + k * r * 0.45f, cy - r * 0.08f, p) }
+            // the two ends, hanging down, then the loop over them
+            for ((k, ex) in floatArrayOf(-0.32f, 0.02f).withIndex()) {
+                path.reset(); path.moveTo(cx + r * ex, cy); path.lineTo(cx + r * (ex - 0.12f + k * 0.08f), cy + r * 0.85f); path.lineTo(cx + r * (ex + 0.22f + k * 0.06f), cy + r * 0.8f); path.lineTo(cx + r * (ex + 0.28f), cy); path.close()
+                SongKit.inkedPath(canvas, p, path, c, sw)
+                p.color = al(INK, 0.35f); for (f in 0..2) canvas.drawRect(cx + r * (ex - 0.1f + k * 0.08f + f * 0.1f), cy + r * 0.72f, cx + r * (ex - 0.06f + k * 0.08f + f * 0.1f), cy + r * 0.9f, p)
+            }
+            path.reset(); path.addOval(cx - r * 0.7f, cy - r * 0.55f, cx + r * 0.7f, cy + r * 0.12f, Path.Direction.CW)
+            path.addOval(cx - r * 0.42f, cy - r * 0.42f, cx + r * 0.42f, cy - r * 0.02f, Path.Direction.CCW)
+            path.fillType = Path.FillType.EVEN_ODD
+            SongKit.inkedPath(canvas, p, path, c, sw); path.fillType = Path.FillType.WINDING
+            if (it.look == 4) { p.color = argb(0xFFEFE2BF); for (k in 0..3) { val a = PI.toFloat() * (0.15f + k * 0.23f); canvas.drawCircle(cx + cos(a) * r * 0.56f, cy - r * 0.21f + sin(a) * r * 0.26f, r * 0.07f, p) } }
             if (it.look == 5) for (k in 0..1) SongKit.sparkleAt(canvas, p, path, cx + r * (0.5f - k * 0.9f), cy - r * (0.6f - k * 0.1f), r * 0.18f, GOLD_LT)
         }
         else -> when (it.key) {
@@ -592,7 +600,7 @@ private fun MainActivity.goldTitle(t: String, size: Float = 14.5f) = TextView(th
 /** Mossback's cart: today's special, then everything else by kind. */
 internal fun MainActivity.shopPage() {
     val scene = MerchantScene(this)
-    content.addView(scene, lin(-1, dp(220)).apply { setMargins(0, 0, 0, dp(12)) })
+    content.addView(scene, lin(-1, dp(260)).apply { setMargins(0, 0, 0, dp(12)) })
     content.addView(purseBadge(), lin(-1, dp(52)).apply { setMargins(0, 0, 0, dp(14)) })
     val day = songDay()
     val special = Gear.special(day)
@@ -608,6 +616,7 @@ internal fun MainActivity.shopPage() {
             owned && Gear.worn(it) -> "wearing"
             owned -> "owned"
             price < it.price -> "$price glimmers (was ${it.price})"
+            it.needs != null && !Gear.has(it.needs) -> "$price · after ${Gear.byKey(it.needs)?.name ?: it.needs}"
             else -> "$price glimmers"
         }
         names.addView(TextView(this).apply { text = priceText; textSize = 11.5f; setTextColor(if (owned) SUBT else GLIM); typeface = Rune.mid })
@@ -654,7 +663,8 @@ internal fun MainActivity.shopPage() {
             if (i % 2 == 0) { r = row(false); content.addView(r, lpm(0, 10)) }
             r!!.addView(wareCard(it, false), lin(0, -1, 1f).apply { setMargins(if (i % 2 == 0) 0 else dp(5), 0, if (i % 2 == 0) dp(5) else 0, 0) })
         }
-        if (items.size % 2 == 1) r?.addView(View(this), lin(0, 1, 1f).apply { setMargins(dp(5), 0, 0, 0) })
+        // an odd one out keeps its height: the empty half must match the row too
+        if (items.size % 2 == 1) r?.addView(View(this), lin(0, -1, 1f).apply { setMargins(dp(5), 0, 0, 0) })
     }
     content.addView(caption("Glimmers come from the shrine, the pond, the chest (once a day), new songs, quests, and a few for opening and saving your card. The special changes every day."), lpm(6, 24))
 }

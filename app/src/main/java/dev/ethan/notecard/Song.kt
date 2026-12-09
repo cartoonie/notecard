@@ -1252,7 +1252,7 @@ internal fun MainActivity.songHome() {
     val ready = Quests.ready(this)
     val places = listOf(
         Triple("Ocarina", R.drawable.ic_songcat, 1), Triple("The Pond", R.drawable.ic_fish, 3),
-        Triple("Mossback's Cart", R.drawable.ic_coins, 4), Triple(if (ready > 0) "Adventure Log ($ready)" else "Adventure Log", R.drawable.ic_trophy, 6),
+        Triple("Mossback", R.drawable.ic_coins, 4), Triple(if (ready > 0) "Quests · $ready" else "Quests", R.drawable.ic_trophy, 6),
         Triple("Curiosities", R.drawable.ic_tab_plugins, 2), Triple("Bestiary", R.drawable.ic_mask, 5))
     for (i in places.indices step 2) {
         val two = row()
@@ -2408,18 +2408,18 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         // the tablet, standing over three tiles
         val l = ox + 4.1f * ts; val r = ox + 6.9f * ts; val t = oy + (tabletRow - 0.85f) * ts; val b = oy + (tabletRow + 0.95f) * ts
         p.color = al(0xFF000000, 0.35f); canvas.drawRoundRect(l + 3 * d, t + 4 * d, r + 3 * d, b + 4 * d, ts * 0.2f, ts * 0.2f, p)
-        p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF8A8478), argb(0xFF5E5A52), Shader.TileMode.CLAMP); canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p); p.shader = null
+        p.shader = LinearGradient(0f, t, 0f, b, argb(0xFFC4BCA8), argb(0xFF948C7A), Shader.TileMode.CLAMP); canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p); p.shader = null
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = INK; canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p)
         p.color = al(GOLD, 0.5f); p.strokeWidth = 1 * d; canvas.drawRoundRect(l + 3 * d, t + 3 * d, r - 3 * d, b - 3 * d, ts * 0.15f, ts * 0.15f, p); p.style = Paint.Style.FILL
         val song = Songs.ALL[altarSong]
-        tp.typeface = Rune.title; tp.textSize = ts * 0.3f; tp.textAlign = Paint.Align.CENTER; tp.color = if (altarSolved) GOLD_LT else argb(0xFF2A2620)
+        tp.typeface = Rune.title; tp.textSize = ts * 0.3f; tp.textAlign = Paint.Align.CENTER; tp.color = if (altarSolved) argb(0xFF7A5A10) else argb(0xFF231F18)
         if (tp.measureText(song.name.uppercase()) > (r - l) * 0.88f) tp.textSize *= (r - l) * 0.88f / tp.measureText(song.name.uppercase())
         canvas.drawText(song.name.uppercase(), (l + r) / 2, t + ts * 0.62f, tp); tp.textAlign = Paint.Align.LEFT
         val step = (r - l) * 0.8f / 6
         for (i in 0 until 6) {
             val cx = l + (r - l) * 0.1f + step * (i + 0.5f); val cy = t + ts * 1.22f
-            if (altarKnown || altarSolved) rune(canvas, p, path, song.notes[i], cx, cy, ts * 0.13f, if (altarSolved) RUNE_COL[song.notes[i]] else argb(0xFF2A2620), maxOf(1.2f, ts * 0.045f))
-            else { tp.typeface = Rune.title; tp.textSize = ts * 0.28f; tp.color = argb(0xFF2A2620); tp.textAlign = Paint.Align.CENTER; canvas.drawText("?", cx, cy + ts * 0.1f, tp); tp.textAlign = Paint.Align.LEFT }
+            if (altarKnown || altarSolved) rune(canvas, p, path, song.notes[i], cx, cy, ts * 0.13f, if (altarSolved) mixc(RUNE_COL[song.notes[i]], INK, 0.35f) else argb(0xFF231F18), maxOf(1.2f, ts * 0.05f))
+            else { tp.typeface = Rune.title; tp.textSize = ts * 0.28f; tp.color = argb(0xFF231F18); tp.textAlign = Paint.Align.CENTER; canvas.drawText("?", cx, cy + ts * 0.1f, tp); tp.textAlign = Paint.Align.LEFT }
         }
     }
 
@@ -2583,8 +2583,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         tp.textAlign = Paint.Align.LEFT
         gem(canvas, p, path, w - 120 * d, 19 * d, 7 * d, argb(0xFF5FD38A))
         tp.textSize = 12 * d; canvas.drawText("$glim", w - 110 * d, 23.5f * d, tp)
-        if (keys > 0) { drawKey(canvas, w - 170 * d, 19 * d); canvas.drawText("×$keys", w - 160 * d, 23.5f * d, tp) }
-        if (Gear.has("shield")) { val sx = w - 133 * d; p.color = if (shieldUp) argb(0xFFB8C0C8) else al(0xFF6A727A, 0.5f); canvas.drawCircle(sx, 19 * d, 6 * d, p); p.color = argb(0xFF7A5230); canvas.drawCircle(sx, 19 * d, 1.8f * d, p) }
+        if (keys > 0) { drawKey(canvas, w - 192 * d, 19 * d); canvas.drawText("×$keys", w - 182 * d, 23.5f * d, tp) }
+        if (Gear.has("shield")) { val sx = w - 142 * d; p.color = if (shieldUp) argb(0xFFB8C0C8) else al(0xFF6A727A, 0.5f); canvas.drawCircle(sx, 19 * d, 6 * d, p); p.color = argb(0xFF7A5230); canvas.drawCircle(sx, 19 * d, 1.8f * d, p) }
     }
 
     private fun drawKey(canvas: Canvas, x: Float, y: Float) {
