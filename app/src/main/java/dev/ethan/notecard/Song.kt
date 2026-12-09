@@ -2170,7 +2170,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 val id = e.getPointerId(i)
                 if (e.actionMasked == MotionEvent.ACTION_CANCEL || id == stickId) { stickId = -1; stickX = 0f; stickY = 0f }
                 if (e.actionMasked == MotionEvent.ACTION_CANCEL || id == swordId) {
-                    if (swordId >= 0 && phase == 1) { if (phaseT - swordDown > 0.6f) spinAttack() else attack() }
+                    if (swordId >= 0 && phase == 1 && e.actionMasked != MotionEvent.ACTION_CANCEL) { if (phaseT - swordDown > 0.6f) spinAttack() else attack() }
                     swordId = -1; swordDown = -1f
                 }
                 if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) parent?.requestDisallowInterceptTouchEvent(false)
@@ -2188,8 +2188,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     private fun power() = 1 + (if (has("whet")) 1 else 0) + (if (has("sword")) 1 else 0)
     private fun reach() = 1.25f + (if (has("wide")) 0.35f else 0f) + (if (has("sword")) 0.2f else 0f)
     private fun swingTime() = if (has("swift")) 0.13f else 0.22f
-    /** How much a hit takes off you here: more in the forge for small things, more for everything from the temple down. */
-    private fun hurtBy(base: Int) = base + when (chapter) { 0 -> 0; 1 -> if (base <= 1) 1 else 0; else -> 1 }
+    /** How much a hit takes off you here: from the temple down, everything hits half a heart harder. */
+    private fun hurtBy(base: Int) = base + if (chapter >= 2) 1 else 0
 
     private fun attack() {
         if (swing >= 0f || spin >= 0f) return
@@ -2805,6 +2805,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             q.style = Paint.Style.FILL
         }
         // inner wall shadow
+        q.color = WHITE
         q.shader = LinearGradient(0f, oy + ts, 0f, oy + ts * 1.6f, al(0xFF000000, 0.45f), al(0xFF000000, 0f), Shader.TileMode.CLAMP)
         c.drawRect(ox + ts, oy + ts, ox + (COLS - 1) * ts, oy + ts * 1.6f, q); q.shader = null
         if (plateX >= 0) {
@@ -2837,7 +2838,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 val k = (phaseT * 0.6f + cc * 0.37f + rr * 0.21f) % 1f; canvas.drawLine(x + ts * (0.1f + k * 0.5f), y + ts * 0.35f, x + ts * (0.4f + k * 0.5f), y + ts * 0.35f, p)
                 val k2 = (phaseT * 0.45f + cc * 0.53f) % 1f; canvas.drawLine(x + ts * (0.05f + k2 * 0.5f), y + ts * 0.7f, x + ts * (0.3f + k2 * 0.5f), y + ts * 0.7f, p); p.style = Paint.Style.FILL }
             else { val k = (phaseT * 0.8f + cc * 0.31f + rr * 0.47f) % 1f; p.color = al(0xFFFFE07A, 1f - k); canvas.drawCircle(x + ts * (0.3f + 0.4f * ((cc * 7 + rr * 3) % 5) / 5f), y + ts * (0.7f - k * 0.4f), ts * 0.07f * (1f - k), p)
-                p.shader = RadialGradient(x + ts / 2, y + ts / 2, ts * 1.2f, intArrayOf(al(0xFFFF8A3A, 0.18f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x + ts / 2, y + ts / 2, ts * 1.2f, p); p.shader = null }
+                p.color = WHITE; p.shader = RadialGradient(x + ts / 2, y + ts / 2, ts * 1.2f, intArrayOf(al(0xFFFF8A3A, 0.18f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x + ts / 2, y + ts / 2, ts * 1.2f, p); p.shader = null }
         }
         // doors
         for (side in 0..3) {
@@ -2859,7 +2860,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             val x = ox + (c + 0.5f) * ts; val y = oy + (r + 0.5f) * ts
             val fl = 0.8f + 0.2f * sin(phaseT * 13f + c) * sin(phaseT * 7f + r)
             val col = if (chapter == 0) argb(0xFF7FD0FF) else argb(0xFFFFB060)
-            p.shader = RadialGradient(x, y, ts * 2.2f * fl, intArrayOf(al(col, 0.22f), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 2.2f * fl, p); p.shader = null
+            p.color = WHITE; p.shader = RadialGradient(x, y, ts * 2.2f * fl, intArrayOf(al(col, 0.22f), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 2.2f * fl, p); p.shader = null
             p.color = if (chapter == 0) argb(0xFF5FB8FF) else argb(0xFFFF8A3A); canvas.drawOval(x - ts * 0.12f, y - ts * 0.3f * fl, x + ts * 0.12f, y + ts * 0.05f, p)
             p.color = if (chapter == 0) argb(0xFFD8F4FF) else argb(0xFFFFE07A); canvas.drawOval(x - ts * 0.06f, y - ts * 0.18f * fl, x + ts * 0.06f, y + ts * 0.02f, p)
         }
@@ -2884,7 +2885,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         }
         for (f in foes) drawFoe(canvas, f)
         for (o in orbs) { val x = ox + o.x * ts; val y = oy + o.y * ts
-            p.shader = RadialGradient(x, y, ts * 0.4f, intArrayOf(argb(0xFFFFFFFF), o.col, al(o.col, 0f)), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.4f, p); p.shader = null }
+            p.color = WHITE; p.shader = RadialGradient(x, y, ts * 0.4f, intArrayOf(argb(0xFFFFFFFF), o.col, al(o.col, 0f)), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.4f, p); p.shader = null }
         for (fl in flames) drawFlame(canvas, ox + fl[0] * ts, oy + fl[1] * ts, fl[2])
         if (gooseOn && phase != 3) drawGoose(canvas, p, path, ox + gx * ts, oy + gy * ts + ts * 0.3f, ts / 30f, phaseT, gFlip)
         drawHero(canvas)
@@ -2895,7 +2896,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         if (kind == 4 || kind == 10) {
             val base = if (kind == 10) (if (has("lantern")) 3.6f else 2.6f) * (when (wolfPhase) { 1 -> 1f; 2 -> 0.85f; else -> 0.7f }) else if (has("lantern")) 3.9f else 2.1f
             val lr = ts * (base + flash * 4f) * (0.97f + 0.03f * sin(phaseT * 9f))
-            p.shader = RadialGradient(hxp, hyp, lr, intArrayOf(0, al(0xFF000000, 0.25f), al(0xFF020403, 0.96f)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            p.color = WHITE; p.shader = RadialGradient(hxp, hyp, lr, intArrayOf(0, al(0xFF000000, 0.25f), al(0xFF020403, 0.96f)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
             canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p); p.shader = null
             // eyes in the dark
             for (f in foes) if (hypot(f.x - hx, f.y - hy) * ts > lr * 0.8f) {
@@ -2904,17 +2905,17 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 if (!blink) {
                     val col = if (f.kind == 3) argb(0xFFB8F0FF) else if (big) argb(0xFFFF8A3A) else argb(0xFFFF6A5A)
                     val er = ts * (if (big) (if (f.state == 1) 0.14f else 0.09f) else 0.045f); val sp = ts * (if (big) 0.28f else 0.1f)
-                    if (big) { p.shader = RadialGradient(ex, ey, ts * 0.9f, intArrayOf(al(col, 0.35f), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, ts * 0.9f, p); p.shader = null }
+                    if (big) { p.color = WHITE; p.shader = RadialGradient(ex, ey, ts * 0.9f, intArrayOf(al(col, 0.35f), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, ts * 0.9f, p); p.shader = null }
                     p.color = col; canvas.drawCircle(ex - sp, ey, er, p); canvas.drawCircle(ex + sp, ey, er, p)
                 }
             }
         } else {
-            p.shader = RadialGradient(hxp, hyp, ts * 5.5f, intArrayOf(0, al(0xFF000000, 0.1f), al(0xFF000000, 0.5f)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            p.color = WHITE; p.shader = RadialGradient(hxp, hyp, ts * 5.5f, intArrayOf(0, al(0xFF000000, 0.1f), al(0xFF000000, 0.5f)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
             canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p); p.shader = null
         }
         for (f in foes) if (f.kind == 23 && f.state == 3 && (kind == 4 || kind == 10)) {
             val wx = ox + f.x * ts; val wy = oy + f.y * ts
-            p.shader = RadialGradient(wx, wy, ts * 1.4f, intArrayOf(al(0xFF6A4AB0, 0.35f), al(0xFF6A4AB0, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(wx, wy, ts * 1.4f, p); p.shader = null
+            p.color = WHITE; p.shader = RadialGradient(wx, wy, ts * 1.4f, intArrayOf(al(0xFF6A4AB0, 0.35f), al(0xFF6A4AB0, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(wx, wy, ts * 1.4f, p); p.shader = null
             for (k in 0..2) { val sp = phaseT * 4f + k * 2.1f; sparkle(canvas, p, path, wx + cos(sp) * ts * 0.5f, wy - ts + sin(sp) * ts * 0.15f, 3.5f * d, YELLOW_STAR) }
         }
         if (flash > 0f) { p.color = al(argb(0xFFFFF2C0), flash * 0.25f); canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p) }
@@ -2954,7 +2955,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         p.color = argb(0xFF2A1A14); canvas.drawRoundRect(x - ts * 0.4f, y - ts * 0.4f, x + ts * 0.4f, y + ts * 0.4f, ts * 0.08f, ts * 0.08f, p)
         p.color = if (warn || fire) argb(0xFFFF8A3A) else argb(0xFF5A3A2A)
         for (i in 0..2) canvas.drawRect(x - ts * 0.3f, y - ts * 0.27f + i * ts * 0.22f, x + ts * 0.3f, y - ts * 0.2f + i * ts * 0.22f, p)
-        if (warn) { p.shader = RadialGradient(x, y, ts * 0.8f, intArrayOf(al(0xFFFF8A3A, 0.4f + 0.3f * sin(phaseT * 20f)), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.8f, p); p.shader = null }
+        if (warn) { p.color = WHITE; p.shader = RadialGradient(x, y, ts * 0.8f, intArrayOf(al(0xFFFF8A3A, 0.4f + 0.3f * sin(phaseT * 20f)), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.8f, p); p.shader = null }
         if (fire) drawFlame(canvas, x, y + ts * 0.25f, 0.2f + (k - (VENT - 0.6f)), 1.6f)
     }
 
@@ -2992,7 +2993,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     /** Mossback's fire: the campfire in the middle, Mossback at his stall, and the goose having a sit. */
     private fun drawRest(canvas: Canvas) {
         val fx2 = ox + 5.5f * ts; val fy2 = oy + 4.7f * ts
-        p.shader = RadialGradient(fx2, fy2, ts * 3f, intArrayOf(al(0xFFFFB060, 0.35f), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(fx2, fy2, ts * 3f, p); p.shader = null
+        p.color = WHITE; p.shader = RadialGradient(fx2, fy2, ts * 3f, intArrayOf(al(0xFFFFB060, 0.35f), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(fx2, fy2, ts * 3f, p); p.shader = null
         p.color = argb(0xFF5A3A22)
         canvas.save(); canvas.rotate(18f, fx2, fy2); canvas.drawRoundRect(fx2 - ts * 0.45f, fy2 - ts * 0.08f, fx2 + ts * 0.45f, fy2 + ts * 0.08f, ts * 0.05f, ts * 0.05f, p); canvas.restore()
         canvas.save(); canvas.rotate(-18f, fx2, fy2); canvas.drawRoundRect(fx2 - ts * 0.45f, fy2 - ts * 0.08f, fx2 + ts * 0.45f, fy2 + ts * 0.08f, ts * 0.05f, ts * 0.05f, p); canvas.restore()
@@ -3034,7 +3035,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     private fun drawCrystal(canvas: Canvas, x: Float, y: Float, lit: Boolean, left: Float, k: Int) {
         p.color = argb(0xFF4E5A54); canvas.drawRect(x - ts * 0.3f, y + ts * 0.15f, x + ts * 0.3f, y + ts * 0.42f, p)
         val bob = sin(phaseT * 2f + k) * ts * 0.05f
-        if (lit) { p.shader = RadialGradient(x, y - ts * 0.1f, ts * 1.2f, intArrayOf(al(0xFF7FE0FF, 0.55f), al(0xFF7FE0FF, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y - ts * 0.1f, ts * 1.2f, p); p.shader = null }
+        if (lit) { p.color = WHITE; p.shader = RadialGradient(x, y - ts * 0.1f, ts * 1.2f, intArrayOf(al(0xFF7FE0FF, 0.55f), al(0xFF7FE0FF, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y - ts * 0.1f, ts * 1.2f, p); p.shader = null }
         path.reset(); path.moveTo(x, y - ts * 0.48f + bob); path.lineTo(x + ts * 0.22f, y - ts * 0.1f + bob); path.lineTo(x, y + ts * 0.2f + bob); path.lineTo(x - ts * 0.22f, y - ts * 0.1f + bob); path.close()
         inked(canvas, p, path, if (lit) argb(0xFF9FF0FF) else argb(0xFF8A3A4A), 1.2f * d)
         if (lit && exitState == 0) { p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = al(0xFF7FE0FF, 0.8f); canvas.drawArc(x - ts * 0.42f, y - ts * 0.55f, x + ts * 0.42f, y + ts * 0.3f, -90f, 360f * (left / 9f), false, p); p.style = Paint.Style.FILL }
@@ -3045,7 +3046,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         for ((k, a) in ALTAR.withIndex()) {
             val x = ox + (a[0] + 0.5f) * ts; val y = oy + (a[1] + 0.5f) * ts
             val lit = altarLit[k] + (if (altarSolved) 0.6f + 0.3f * sin(phaseT * 3f + k) else 0f)
-            if (lit > 0.05f) { p.shader = RadialGradient(x, y, ts * 0.9f, intArrayOf(al(RUNE_COL[k], 0.55f * lit.coerceAtMost(1f)), al(RUNE_COL[k], 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.9f, p); p.shader = null }
+            if (lit > 0.05f) { p.color = WHITE; p.shader = RadialGradient(x, y, ts * 0.9f, intArrayOf(al(RUNE_COL[k], 0.55f * lit.coerceAtMost(1f)), al(RUNE_COL[k], 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.9f, p); p.shader = null }
             p.color = argb(0xFF4A4A5E); canvas.drawRoundRect(x - ts * 0.42f, y - ts * 0.42f, x + ts * 0.42f, y + ts * 0.42f, ts * 0.12f, ts * 0.12f, p)
             p.color = argb(0xFF5E5E74); canvas.drawRoundRect(x - ts * 0.38f, y - ts * 0.4f, x + ts * 0.38f, y + ts * 0.2f, ts * 0.1f, ts * 0.1f, p)
             rune(canvas, p, path, k, x, y - ts * 0.04f, ts * 0.22f, if (lit > 0.05f) mixc(argb(0xFF9A9AB0), RUNE_COL[k], lit.coerceAtMost(1f)) else argb(0xFF9A9AB0), maxOf(1.4f, ts * 0.06f))
@@ -3053,7 +3054,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         // the tablet, standing over three tiles
         val l = ox + 4.1f * ts; val r = ox + 6.9f * ts; val t = oy + (tabletRow - 0.85f) * ts; val b = oy + (tabletRow + 0.95f) * ts
         p.color = al(0xFF000000, 0.35f); canvas.drawRoundRect(l + 3 * d, t + 4 * d, r + 3 * d, b + 4 * d, ts * 0.2f, ts * 0.2f, p)
-        p.shader = LinearGradient(0f, t, 0f, b, argb(0xFFC4BCA8), argb(0xFF948C7A), Shader.TileMode.CLAMP); canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p); p.shader = null
+        p.color = WHITE; p.shader = LinearGradient(0f, t, 0f, b, argb(0xFFC4BCA8), argb(0xFF948C7A), Shader.TileMode.CLAMP); canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p); p.shader = null
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = INK; canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p)
         p.color = al(GOLD, 0.5f); p.strokeWidth = 1 * d; canvas.drawRoundRect(l + 3 * d, t + 3 * d, r - 3 * d, b - 3 * d, ts * 0.15f, ts * 0.15f, p); p.style = Paint.Style.FILL
         val song = Songs.ALL[altarSong]
@@ -3072,7 +3073,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     private fun drawChest(canvas: Canvas, x: Float, y: Float, opened: Boolean, k: Int) {
         val w2 = ts * 0.4f; val h2 = ts * 0.28f
         val wood = if (k > 0) argb(0xFF5A3A6A) else argb(0xFF7A4A24); val lid = if (k > 0) argb(0xFF6A4A7A) else argb(0xFF8A5A2E)
-        if (k > 0 && !opened) { p.shader = RadialGradient(x, y, ts * 1.1f, intArrayOf(al(GOLD_LT, 0.3f + 0.1f * sin(phaseT * 4f)), al(GOLD_LT, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 1.1f, p); p.shader = null }
+        if (k > 0 && !opened) { p.color = WHITE; p.shader = RadialGradient(x, y, ts * 1.1f, intArrayOf(al(GOLD_LT, 0.3f + 0.1f * sin(phaseT * 4f)), al(GOLD_LT, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 1.1f, p); p.shader = null }
         path.reset(); path.addRect(x - w2, y - h2 * 0.2f, x + w2, y + h2, Path.Direction.CW); inked(canvas, p, path, wood, 1.2f * d)
         if (opened) { p.color = argb(0xFF2A1A0A); canvas.drawRect(x - w2 + 2 * d, y - h2 * 0.2f, x + w2 - 2 * d, y + h2 * 0.2f, p)
             path.reset(); path.addRect(x - w2, y - h2 * 1.2f, x + w2, y - h2 * 0.6f, Path.Direction.CW); inked(canvas, p, path, lid, 1.2f * d) }
@@ -3126,7 +3127,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             6 -> {
                 // the ember imp: a little flame with horns and bat wings; holds a fireball up before it throws
                 val r = ts * 0.26f; val bob = sin(f.t * 4f) * ts * 0.06f; val flap = sin(f.t * 22f) * r * 0.5f
-                p.shader = RadialGradient(x, y + bob, ts * 0.7f, intArrayOf(al(0xFFFF8A3A, 0.3f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y + bob, ts * 0.7f, p); p.shader = null
+                p.color = WHITE; p.shader = RadialGradient(x, y + bob, ts * 0.7f, intArrayOf(al(0xFFFF8A3A, 0.3f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y + bob, ts * 0.7f, p); p.shader = null
                 path.reset(); path.moveTo(x - r * 0.5f, y + bob); path.lineTo(x - r * 1.6f, y - r * 0.6f - flap + bob); path.lineTo(x - r * 1.2f, y + r * 0.3f + bob); path.close()
                 path.moveTo(x + r * 0.5f, y + bob); path.lineTo(x + r * 1.6f, y - r * 0.6f - flap + bob); path.lineTo(x + r * 1.2f, y + r * 0.3f + bob); path.close()
                 inked(canvas, p, path, argb(0xFF5A1E14), 1f * d)
@@ -3135,7 +3136,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 p.color = argb(0xFFFFC24A); canvas.drawOval(x - r * 0.5f, y - r * 0.2f + bob, x + r * 0.5f, y + r * 0.7f + bob, p)
                 for (sx in floatArrayOf(-1f, 1f)) { path.reset(); path.moveTo(x + sx * r * 0.35f, y - r * 0.75f + bob); path.lineTo(x + sx * r * 0.75f, y - r * 1.4f + bob); path.lineTo(x + sx * r * 0.6f, y - r * 0.6f + bob); path.close(); inked(canvas, p, path, argb(0xFF3A1A10), 0.8f * d) }
                 p.color = INK; canvas.drawCircle(x - r * 0.3f, y - r * 0.2f + bob, r * 0.14f, p); canvas.drawCircle(x + r * 0.3f, y - r * 0.2f + bob, r * 0.14f, p)
-                if (f.state == 1) { val k = (1f - f.st / 0.5f).coerceIn(0f, 1f); p.shader = RadialGradient(x, y - r * 2f + bob, r * 0.9f, intArrayOf(argb(0xFFFFFFFF), argb(0xFFFF8A3A), al(0xFFFF8A3A, 0f)), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP); canvas.drawCircle(x, y - r * 2f + bob, r * (0.4f + 0.5f * k), p); p.shader = null }
+                if (f.state == 1) { val k = (1f - f.st / 0.5f).coerceIn(0f, 1f); p.color = WHITE; p.shader = RadialGradient(x, y - r * 2f + bob, r * 0.9f, intArrayOf(argb(0xFFFFFFFF), argb(0xFFFF8A3A), al(0xFFFF8A3A, 0f)), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP); canvas.drawCircle(x, y - r * 2f + bob, r * (0.4f + 0.5f * k), p); p.shader = null }
             }
             7 -> {
                 // the thornling: a spiky green bulb on a nest of leaves; it swells before it spits
@@ -3255,7 +3256,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         // the helm
         path.reset(); path.addRoundRect(x - r * 0.38f, y - r * 0.95f, x + r * 0.38f, y - r * 0.3f, r * 0.2f, r * 0.2f, Path.Direction.CW); inked(canvas, p, path, if (fl) WHITE else argb(0xFF7A8A82), 1.4f * d)
         val eye = if (angry) argb(0xFFFF5AE0) else argb(0xFFB06AFF)
-        p.shader = RadialGradient(x, y - r * 0.62f, r * 0.5f, intArrayOf(al(eye, 0.6f), al(eye, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y - r * 0.62f, r * 0.5f, p); p.shader = null
+        p.color = WHITE; p.shader = RadialGradient(x, y - r * 0.62f, r * 0.5f, intArrayOf(al(eye, 0.6f), al(eye, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y - r * 0.62f, r * 0.5f, p); p.shader = null
         p.color = eye; canvas.drawRoundRect(x - r * 0.26f, y - r * 0.68f, x + r * 0.26f, y - r * 0.56f, r * 0.05f, r * 0.05f, p)
         p.color = argb(0xFF4E8A6A); for (k in 0..2) canvas.drawRect(x - r * 0.3f + k * r * 0.25f, y - r * 0.32f, x - r * 0.24f + k * r * 0.25f, y - r * 0.05f + sin(phaseT * 2f + k) * r * 0.05f, p)
         canvas.restore()
@@ -3268,7 +3269,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val toward = if (hx >= f.x) 1f else -1f
         p.color = al(0xFF000000, 0.35f); canvas.drawOval(x - r * 0.9f, y + r * 0.5f, x + r * 0.9f, y + r * 0.9f, p)
         val stuck = f.state == 3
-        if (stuck) { p.shader = RadialGradient(x, y, r * 1.6f, intArrayOf(al(GOLD_LT, 0.25f + 0.1f * sin(phaseT * 10f)), al(GOLD_LT, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, r * 1.6f, p); p.shader = null }
+        if (stuck) { p.color = WHITE; p.shader = RadialGradient(x, y, r * 1.6f, intArrayOf(al(GOLD_LT, 0.25f + 0.1f * sin(phaseT * 10f)), al(GOLD_LT, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, r * 1.6f, p); p.shader = null }
         // the hammer: raised high, or buried in the floor in front of him
         val lift = if (f.state == 1) (1f - f.st / 0.8f).coerceIn(0f, 1f) else 0f
         canvas.save(); canvas.translate(x + toward * r * 0.55f, y - r * 0.1f)
@@ -3301,7 +3302,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         p.style = Paint.Style.FILL
         val n = 6
         if (open) {
-            p.shader = RadialGradient(x, y - r * 0.2f, r * 1.4f, intArrayOf(al(GOLD_LT, 0.45f), al(GOLD_LT, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y - r * 0.2f, r * 1.4f, p); p.shader = null
+            p.color = WHITE; p.shader = RadialGradient(x, y - r * 0.2f, r * 1.4f, intArrayOf(al(GOLD_LT, 0.45f), al(GOLD_LT, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y - r * 0.2f, r * 1.4f, p); p.shader = null
             for (k in 0 until n) { val a = k * 2 * PI.toFloat() / n + 0.3f
                 path.reset(); path.moveTo(x, y - r * 0.2f); path.quadTo(x + cos(a - 0.4f) * r * 1f, y - r * 0.2f + sin(a - 0.4f) * r * 0.8f, x + cos(a) * r * 1.1f, y - r * 0.2f + sin(a) * r * 0.9f); path.quadTo(x + cos(a + 0.4f) * r * 1f, y - r * 0.2f + sin(a + 0.4f) * r * 0.8f, x, y - r * 0.2f); path.close()
                 inked(canvas, p, path, if (k % 2 == 0) argb(0xFF8A3A6A) else argb(0xFF7A2E5E), 1.2f * d) }
@@ -3352,7 +3353,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         if (f.state == 2 || f.state == 1) { p.color = argb(0xFFE8E0C8); for (k in 0..2) { val tx = hxo + r * (0.25f + k * 0.08f); path.reset(); path.moveTo(tx, hyo + r * 0.12f); path.lineTo(tx + r * 0.03f, hyo + r * 0.22f); path.lineTo(tx + r * 0.06f, hyo + r * 0.12f); path.close(); canvas.drawPath(path, p) } }
         val eyeR = r * (if (f.state == 1) 0.09f else 0.06f)
         if (dazed) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = argb(0xFFFFB04A); canvas.drawLine(hxo + r * 0.02f, hyo - r * 0.08f, hxo + r * 0.14f, hyo + r * 0.02f, p); canvas.drawLine(hxo + r * 0.02f, hyo + r * 0.02f, hxo + r * 0.14f, hyo - r * 0.08f, p); p.style = Paint.Style.FILL }
-        else { p.shader = RadialGradient(hxo + r * 0.08f, hyo - r * 0.03f, r * 0.35f, intArrayOf(al(0xFFFF8A3A, 0.6f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(hxo + r * 0.08f, hyo - r * 0.03f, r * 0.35f, p); p.shader = null
+        else { p.color = WHITE; p.shader = RadialGradient(hxo + r * 0.08f, hyo - r * 0.03f, r * 0.35f, intArrayOf(al(0xFFFF8A3A, 0.6f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(hxo + r * 0.08f, hyo - r * 0.03f, r * 0.35f, p); p.shader = null
             p.color = argb(0xFFFFB04A); canvas.drawCircle(hxo + r * 0.08f, hyo - r * 0.03f, eyeR, p); p.color = argb(0xFFFFF2C0); canvas.drawCircle(hxo + r * 0.08f, hyo - r * 0.03f, eyeR * 0.4f, p) }
         canvas.restore()
         if (dazed) for (k in 0..2) { val sp = phaseT * 4f + k * 2.1f; sparkle(canvas, p, path, x + cos(sp) * r * 0.5f, y - r * 0.95f + sin(sp) * r * 0.15f, 3.5f * d, YELLOW_STAR) }
@@ -3436,16 +3437,16 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
 
     private fun controls(canvas: Canvas, w: Float, h: Float) {
         val top = oy + ROWS * ts
-        p.shader = LinearGradient(0f, top, 0f, h, argb(0xFF0E1A16), argb(0xFF070B0A), Shader.TileMode.CLAMP); canvas.drawRect(0f, top, w, h, p); p.shader = null
+        p.color = WHITE; p.shader = LinearGradient(0f, top, 0f, h, argb(0xFF0E1A16), argb(0xFF070B0A), Shader.TileMode.CLAMP); canvas.drawRect(0f, top, w, h, p); p.shader = null
         p.color = al(GOLD, 0.5f); canvas.drawRect(0f, top, w, top + 1.2f * d, p)
         p.color = al(0xFF20372D, 0.9f); canvas.drawCircle(stickC[0], stickC[1], stickR, p)
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = al(GOLD, 0.7f); canvas.drawCircle(stickC[0], stickC[1], stickR, p); p.style = Paint.Style.FILL
         val kxp = stickC[0] + stickX * stickR * 0.6f; val kyp = stickC[1] + stickY * stickR * 0.6f
-        p.shader = RadialGradient(kxp - stickR * 0.1f, kyp - stickR * 0.12f, stickR * 0.5f, intArrayOf(argb(0xFF4E6A5C), argb(0xFF1A2C24)), null, Shader.TileMode.CLAMP)
+        p.color = WHITE; p.shader = RadialGradient(kxp - stickR * 0.1f, kyp - stickR * 0.12f, stickR * 0.5f, intArrayOf(argb(0xFF4E6A5C), argb(0xFF1A2C24)), null, Shader.TileMode.CLAMP)
         canvas.drawCircle(kxp, kyp, stickR * 0.42f, p); p.shader = null
         p.style = Paint.Style.STROKE; p.color = GOLD; canvas.drawCircle(kxp, kyp, stickR * 0.42f, p); p.style = Paint.Style.FILL
         val held = swordDown >= 0f
-        p.shader = RadialGradient(swordC[0] - swordR * 0.3f, swordC[1] - swordR * 0.3f, swordR * 1.4f, if (held) intArrayOf(GOLD_LT, GOLD, GOLD_DK) else intArrayOf(argb(0xFFE6C870), argb(0xFFB08A2A), argb(0xFF6A4A10)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        p.color = WHITE; p.shader = RadialGradient(swordC[0] - swordR * 0.3f, swordC[1] - swordR * 0.3f, swordR * 1.4f, if (held) intArrayOf(GOLD_LT, GOLD, GOLD_DK) else intArrayOf(argb(0xFFE6C870), argb(0xFFB08A2A), argb(0xFF6A4A10)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(swordC[0], swordC[1], swordR, p); p.shader = null
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = argb(0xFF3A2A08); canvas.drawCircle(swordC[0], swordC[1], swordR, p)
         if (held) { val k = ((phaseT - swordDown) / 0.6f).coerceIn(0f, 1f); p.strokeWidth = 3 * d; p.color = if (k >= 1f) WHITE else al(WHITE, 0.6f); canvas.drawArc(swordC[0] - swordR - 5 * d, swordC[1] - swordR - 5 * d, swordC[0] + swordR + 5 * d, swordC[1] + swordR + 5 * d, -90f, 360f * k, false, p) }
@@ -3475,7 +3476,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     /** A gold button drawn on the canvas, which [taps] picks up. */
     private fun button(canvas: Canvas, l: Float, t: Float, r: Float, b: Float, label: String, primary: Boolean, go: () -> Unit) {
         val rc = RectF(l, t, r, b)
-        if (primary) { p.shader = LinearGradient(0f, t, 0f, b, argb(0xFFF0C860), argb(0xFFB08A2A), Shader.TileMode.CLAMP); canvas.drawRoundRect(rc, 10 * d, 10 * d, p); p.shader = null }
+        p.color = WHITE
+        if (primary) { p.color = WHITE; p.shader = LinearGradient(0f, t, 0f, b, argb(0xFFF0C860), argb(0xFFB08A2A), Shader.TileMode.CLAMP); canvas.drawRoundRect(rc, 10 * d, 10 * d, p); p.shader = null }
         else { p.color = argb(0xFF20372D); canvas.drawRoundRect(rc, 10 * d, 10 * d, p) }
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = if (primary) argb(0xFF3A2A08) else al(GOLD, 0.7f); canvas.drawRoundRect(rc, 10 * d, 10 * d, p); p.style = Paint.Style.FILL
         tp.typeface = Rune.title; tp.textSize = 14 * d; tp.color = if (primary) argb(0xFF2A1A08) else GOLD_LT; tp.textAlign = Paint.Align.CENTER
@@ -3486,10 +3488,10 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     private fun tapAt(rc: RectF, go: () -> Unit) { taps.add(rc to go) }
 
     private fun drawTitle(canvas: Canvas, w: Float, h: Float) {
-        p.shader = RadialGradient(w / 2, h * 0.4f, maxOf(w, h) * 0.7f, intArrayOf(argb(0xFF241C34), argb(0xFF070B0A)), null, Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, w, h, p); p.shader = null
+        p.color = WHITE; p.shader = RadialGradient(w / 2, h * 0.4f, maxOf(w, h) * 0.7f, intArrayOf(argb(0xFF241C34), argb(0xFF070B0A)), null, Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, w, h, p); p.shader = null
         // two eyes in the dark, far below
         val blink = (phaseT % 4.3f) < 0.14f
-        if (!blink) { for (sx in floatArrayOf(-1f, 1f)) { val ex = w / 2 + sx * 16 * d; val ey = h * 0.12f; p.shader = RadialGradient(ex, ey, 18 * d, intArrayOf(al(0xFFFF8A3A, 0.5f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, 18 * d, p); p.shader = null; p.color = argb(0xFFFFB04A); canvas.drawCircle(ex, ey, 4 * d, p) } }
+        if (!blink) { for (sx in floatArrayOf(-1f, 1f)) { val ex = w / 2 + sx * 16 * d; val ey = h * 0.12f; p.color = WHITE; p.shader = RadialGradient(ex, ey, 18 * d, intArrayOf(al(0xFFFF8A3A, 0.5f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, 18 * d, p); p.shader = null; p.color = argb(0xFFFFB04A); canvas.drawCircle(ex, ey, 4 * d, p) } }
         val save = RunSave.load(context)
         val wins = Story.wins(context)
         val lines = mutableListOf(
@@ -3519,7 +3521,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     private fun drawWon(canvas: Canvas, w: Float, h: Float) {
-        p.shader = LinearGradient(0f, 0f, 0f, h, argb(0xFF2A2440), argb(0xFFE8A060), Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, w, h, p); p.shader = null
+        p.color = WHITE; p.shader = LinearGradient(0f, 0f, 0f, h, argb(0xFF2A2440), argb(0xFFE8A060), Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, w, h, p); p.shader = null
         for (k in 0 until 30) { val fx2 = (k * 73 % 100) / 100f * w; val fy2 = h - ((phaseT * 30 * d + k * 47 * d) % h); p.color = al(0xFFFFF2A0, 0.5f + 0.5f * sin(phaseT * 3f + k)); canvas.drawCircle(fx2 + sin(phaseT + k) * 8 * d, fy2, 2.2f * d, p) }
         panelText(canvas, w, h, listOf(
             Triple("THE WOLF IS CHAINED", 22f, GOLD),
@@ -3556,7 +3558,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val w = r - l; val h = b - t; val cx = (l + r) / 2; val u = h / 200f
         when (art) {
             Story.ART_WOLF -> {
-                p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF1A1428), argb(0xFF050308), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
+                p.color = WHITE; p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF1A1428), argb(0xFF050308), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
                 // chains, hanging from above
                 for (k in 0..1) { val chx = l + w * (0.18f + k * 0.64f); for (i in 0 until 9) { p.style = Paint.Style.STROKE; p.strokeWidth = 2.5f * u; p.color = al(0xFF6A6A7A, 0.7f); canvas.drawOval(chx - 5 * u, t + i * 14 * u, chx + 5 * u, t + i * 14 * u + 16 * u, p) }; p.style = Paint.Style.FILL }
                 // a head of night, two ember eyes
@@ -3576,12 +3578,12 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 p.color = argb(0xFFE8E0C8); for (sx in floatArrayOf(-1f, 1f)) { path.reset(); path.moveTo(cx + sx * k * 0.05f, hy2 + k * 0.4f); path.lineTo(cx + sx * k * 0.07f, hy2 + k * 0.47f); path.lineTo(cx + sx * k * 0.09f, hy2 + k * 0.39f); path.close(); canvas.drawPath(path, p) }
                 val open = 0.6f + 0.4f * sin(phaseT * 1.2f).coerceAtLeast(0f)
                 for (sx in floatArrayOf(-1f, 1f)) { val ex = cx + sx * k * 0.15f; val ey = hy2 - k * 0.06f
-                    p.shader = RadialGradient(ex, ey, 26 * u, intArrayOf(al(0xFFFF8A3A, 0.6f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, 26 * u, p); p.shader = null
+                    p.color = WHITE; p.shader = RadialGradient(ex, ey, 26 * u, intArrayOf(al(0xFFFF8A3A, 0.6f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, 26 * u, p); p.shader = null
                     canvas.save(); canvas.rotate(sx * 16f, ex, ey); p.color = argb(0xFFFFB04A); canvas.drawOval(ex - 8 * u, ey - 3.5f * u * open, ex + 8 * u, ey + 3.5f * u * open, p); canvas.restore() }
             }
             Story.ART_CAMP, Story.ART_DAWN -> {
                 val dawn = art == Story.ART_DAWN || kind == 10
-                p.shader = LinearGradient(0f, t, 0f, b, if (dawn) argb(0xFF3A3A6A) else argb(0xFF0A1026), if (dawn) argb(0xFFF0A868) else argb(0xFF24304A), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
+                p.color = WHITE; p.shader = LinearGradient(0f, t, 0f, b, if (dawn) argb(0xFF3A3A6A) else argb(0xFF0A1026), if (dawn) argb(0xFFF0A868) else argb(0xFF24304A), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
                 if (!dawn) for (k in 0 until 24) { p.color = al(WHITE, 0.3f + 0.4f * ((sin(phaseT * 2f + k * 1.7f) + 1f) / 2f)); canvas.drawCircle(l + (k * 37 % 100) / 100f * w, t + (k * 53 % 60) / 100f * h, 1.4f * u, p) }
                 else { p.color = argb(0xFFFFE0A0); canvas.drawCircle(cx + w * 0.25f, b - h * 0.3f, h * 0.12f, p) }
                 val ground = b - h * 0.18f
@@ -3591,20 +3593,20 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 p.color = argb(0xFF050807); canvas.drawRoundRect(l + w * 0.72f, ground - h * 0.25f, l + w * 0.83f, ground, 6 * u, 6 * u, p)
                 // the fire: low at first, high at the end
                 val fireX = cx - w * 0.05f
-                p.shader = RadialGradient(fireX, ground, h * 0.5f, intArrayOf(al(0xFFFFB060, if (dawn) 0.4f else 0.25f), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(fireX, ground, h * 0.5f, p); p.shader = null
+                p.color = WHITE; p.shader = RadialGradient(fireX, ground, h * 0.5f, intArrayOf(al(0xFFFFB060, if (dawn) 0.4f else 0.25f), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(fireX, ground, h * 0.5f, p); p.shader = null
                 val oldTs = ts; ts = 34 * u; drawFlame(canvas, fireX, ground, 0f, if (dawn) 1.6f else 0.7f); ts = oldTs
                 drawWanderer(canvas, p, path, fireX - w * 0.22f, ground - 12 * u, u * 1.1f, phaseT, 1, Sky.adult)
                 drawGoose(canvas, p, path, fireX + w * 0.18f, ground - 9 * u, u * 1.1f, phaseT, -1f)
                 if (dawn) for (k in 0 until 14) { val fx2 = l + (k * 61 % 100) / 100f * w; val fy2 = b - ((phaseT * 20 * u + k * 31 * u) % h); p.color = al(0xFFFFF2A0, 0.6f); canvas.drawCircle(fx2, fy2, 1.8f * u, p) }
             }
             Story.ART_SEAL -> {
-                p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF141C24), argb(0xFF070B0A), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
+                p.color = WHITE; p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF141C24), argb(0xFF070B0A), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
                 val focus = if (kind == 3) chapter else -1
                 for (k in 0..2) {
                     val sx = l + w * (0.2f + k * 0.3f); val sy = t + h * 0.5f; val sr = minOf(w * 0.13f, h * 0.3f) * (if (k == focus) 1.25f else 1f)
                     val lit = when { focus < 0 -> 0.5f + 0.3f * sin(phaseT * 2f + k); k < focus -> 1f; k == focus -> 0.7f + 0.3f * sin(phaseT * 4f); else -> 0.15f }
                     val col = Story.SEAL[k]
-                    p.shader = RadialGradient(sx, sy, sr * 1.8f, intArrayOf(al(col, 0.45f * lit), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(sx, sy, sr * 1.8f, p); p.shader = null
+                    p.color = WHITE; p.shader = RadialGradient(sx, sy, sr * 1.8f, intArrayOf(al(col, 0.45f * lit), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(sx, sy, sr * 1.8f, p); p.shader = null
                     p.color = argb(0xFF3A3A44); canvas.drawCircle(sx, sy, sr, p)
                     p.style = Paint.Style.STROKE; p.strokeWidth = 2.5f * u; p.color = mixc(argb(0xFF6A6A74), col, lit); canvas.drawCircle(sx, sy, sr * 0.85f, p); canvas.drawCircle(sx, sy, sr * 0.55f, p); p.style = Paint.Style.FILL
                     for (i in 0 until 6) { val a = i * PI.toFloat() / 3 + phaseT * 0.3f * (if (k % 2 == 0) 1 else -1); rune(canvas, p, path, i, sx + cos(a) * sr * 0.7f, sy + sin(a) * sr * 0.7f, sr * 0.1f, mixc(argb(0xFF6A6A74), col, lit), 1.6f * u) }
@@ -3612,16 +3614,16 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 }
             }
             Story.ART_GOOSE -> {
-                p.shader = RadialGradient(cx, t + h * 0.55f, w * 0.6f, intArrayOf(argb(0xFFFFF2C0), argb(0xFF2A3A44)), null, Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
+                p.color = WHITE; p.shader = RadialGradient(cx, t + h * 0.55f, w * 0.6f, intArrayOf(argb(0xFFFFF2C0), argb(0xFF2A3A44)), null, Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
                 for (k in 0 until 12) { val a = k * PI.toFloat() / 6 + phaseT * 0.2f; p.color = al(WHITE, 0.25f); path.reset(); path.moveTo(cx, t + h * 0.55f); path.lineTo(cx + cos(a - 0.08f) * w, t + h * 0.55f + sin(a - 0.08f) * w); path.lineTo(cx + cos(a + 0.08f) * w, t + h * 0.55f + sin(a + 0.08f) * w); path.close(); canvas.drawPath(path, p) }
                 drawGoose(canvas, p, path, cx, t + h * 0.62f, u * 3.2f, phaseT, 1f, flying = sin(phaseT * 3f) > 0f)
                 tp.typeface = Rune.title; tp.textSize = 26 * u; tp.color = argb(0xFF2A1A08); tp.textAlign = Paint.Align.CENTER
                 if ((phaseT * 2f).toInt() % 2 == 0) canvas.drawText("HONK", cx + w * 0.28f, t + h * 0.25f, tp); tp.textAlign = Paint.Align.LEFT
             }
             Story.ART_MOSS -> {
-                p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF2A2018), argb(0xFF0E0A08), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
+                p.color = WHITE; p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF2A2018), argb(0xFF0E0A08), Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
                 val ground = b - h * 0.14f
-                p.shader = RadialGradient(cx + w * 0.15f, ground, h * 0.7f, intArrayOf(al(0xFFFFB060, 0.35f), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(cx + w * 0.15f, ground, h * 0.7f, p); p.shader = null
+                p.color = WHITE; p.shader = RadialGradient(cx + w * 0.15f, ground, h * 0.7f, intArrayOf(al(0xFFFFB060, 0.35f), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(cx + w * 0.15f, ground, h * 0.7f, p); p.shader = null
                 p.color = argb(0xFF3A2A1E); canvas.drawRect(l, ground, r, b, p)
                 val oldTs = ts; ts = 34 * u; drawFlame(canvas, cx + w * 0.18f, ground, 0f, 1.3f); ts = oldTs
                 drawTortoise(canvas, p, path, cx - w * 0.12f, ground, u * 2.4f, phaseT, true)
@@ -3629,14 +3631,14 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             }
             Story.ART_BOSS -> {
                 val ch = if (kind == 10) 3 else chapter.coerceIn(0, 2)
-                p.shader = RadialGradient(cx, t + h * 0.55f, w * 0.6f, intArrayOf(mixc(Story.STONE[ch], WHITE, 0.15f), argb(0xFF070B0A)), null, Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
+                p.color = WHITE; p.shader = RadialGradient(cx, t + h * 0.55f, w * 0.6f, intArrayOf(mixc(Story.STONE[ch], WHITE, 0.15f), argb(0xFF070B0A)), null, Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
                 artist.portrait(canvas, 20 + ch, cx, t + h * 0.6f, h * 0.32f, phaseT)
             }
             else -> {
                 val ch = if (kind == 10) 3 else chapter.coerceIn(0, 3)
-                p.shader = RadialGradient(cx, t + h * 0.45f, w * 0.7f, intArrayOf(mixc(Story.STONE[ch], WHITE, 0.12f), argb(0xFF070B0A)), null, Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
+                p.color = WHITE; p.shader = RadialGradient(cx, t + h * 0.45f, w * 0.7f, intArrayOf(mixc(Story.STONE[ch], WHITE, 0.12f), argb(0xFF070B0A)), null, Shader.TileMode.CLAMP); canvas.drawRect(l, t, r, b, p); p.shader = null
                 val col = Story.SEAL[ch]; val sr = h * 0.26f; val sy = t + h * 0.42f
-                p.shader = RadialGradient(cx, sy, sr * 1.8f, intArrayOf(al(col, 0.35f), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(cx, sy, sr * 1.8f, p); p.shader = null
+                p.color = WHITE; p.shader = RadialGradient(cx, sy, sr * 1.8f, intArrayOf(al(col, 0.35f), al(col, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(cx, sy, sr * 1.8f, p); p.shader = null
                 p.style = Paint.Style.STROKE; p.strokeWidth = 2.5f * u; p.color = al(col, 0.8f); canvas.drawCircle(cx, sy, sr, p); canvas.drawCircle(cx, sy, sr * 0.7f, p); p.style = Paint.Style.FILL
                 for (i in 0 until 6) { val a = i * PI.toFloat() / 3 + phaseT * 0.25f; rune(canvas, p, path, i, cx + cos(a) * sr * 0.85f, sy + sin(a) * sr * 0.85f, sr * 0.09f, col, 1.6f * u) }
                 if (ch == 3) { for (sx in floatArrayOf(-1f, 1f)) { p.color = argb(0xFFFFB04A); canvas.drawOval(cx + sx * sr * 0.3f - 8 * u, sy - 3 * u, cx + sx * sr * 0.3f + 8 * u, sy + 3 * u, p) } }
@@ -3790,9 +3792,9 @@ internal fun MainActivity.shrineScreen() {
         fun fill() {
             box.removeAllViews()
             val opts: List<String?> = listOf<String?>(null) + owned
-            for (i in opts.indices step 3) {
+            for (i in opts.indices step 2) {
                 val line = row()
-                for (j in 0..2) {
+                for (j in 0..1) {
                     val k = opts.getOrNull(i + j)
                     if (i + j >= opts.size) { line.addView(View(this), lin(0, 1, 1f).apply { setMargins(if (j == 0) 0 else dp(6), 0, 0, 0) }); continue }
                     val on = k == game.kit
