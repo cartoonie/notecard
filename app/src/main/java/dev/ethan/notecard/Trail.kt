@@ -672,7 +672,9 @@ class BeastPortrait(ctx: Context, private val kind: Int, private val known: Bool
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = al(GOLD, 0.6f); canvas.drawCircle(w / 2, h / 2, r - 1 * d, p); p.style = Paint.Style.FILL
         if (!known || art == null) { p.typeface = Rune.title; p.textSize = h * 0.42f; p.textAlign = Paint.Align.CENTER; p.color = al(SUBT, 0.6f); canvas.drawText("?", w / 2, h * 0.65f, p); p.textAlign = Paint.Align.LEFT; return }
         val big = kind >= 10
-        art.portrait(canvas, kind, w / 2, h / 2 + (if (big) h * 0.12f else h * 0.08f), if (big) r * 0.55f else r * 1.05f, t)
+        canvas.save(); val clip = Path().apply { addCircle(w / 2, h / 2, r - 1.5f * d, Path.Direction.CW) }; canvas.clipPath(clip)
+        art.portrait(canvas, kind, w / 2, h / 2 + (if (big) h * 0.1f else h * 0.06f), if (big) r * 0.6f else r * 1.5f, t)
+        canvas.restore()
     }
 }
 
