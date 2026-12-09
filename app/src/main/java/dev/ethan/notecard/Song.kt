@@ -1983,7 +1983,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             }
         }
         if (kind !in listOf(3, 9, 10)) repeat(2 + r.nextInt(3)) { val (c, rr) = spot(true); if (c == 1 || c == 9 || rr == 1 || rr == 7) pots.add(intArrayOf(c, rr, 0)) }
-        val n = minOf(7, 2 + minOf(step, 3) + chapter)
+        val n = minOf(6, 2 + (minOf(step, 3) + 1) / 2 + chapter)
         fun foe(k: Int) {
             val (c, rr) = spot()
             foes.add(Foe(k, c + 0.5f, rr + 0.5f).apply {
@@ -3692,14 +3692,14 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         tp.typeface = Rune.mid; tp.textSize = 12 * d; tp.color = SUBT
         canvas.drawText("you have ${Purse.get(context)} glimmers", w / 2, 102 * d, tp); tp.textAlign = Paint.Align.LEFT
         var y = 116 * d
-        val ch = 76 * d
+        val ch = 80 * d
         for (k in stall) {
             val rel = Relics.get(k) ?: continue
             val gone = k in sold
             val top = y
             card(canvas, 18 * d, y, w - 18 * d, y + ch, k, rel.name, rel.text, if (gone) "sold" else "${price(k)} ◆", gone)
             if (!gone) tapAt(RectF(18 * d, top, w - 18 * d, top + ch)) { buy(k) }
-            y += ch + 8 * d
+            y += ch + 6 * d
         }
         val top = y
         card(canvas, 18 * d, y, w - 18 * d, y + ch, "potion", "Red Potion", "Heals you all the way.", if (potionSold) "sold" else "30 ◆", potionSold || hp >= maxHp)
