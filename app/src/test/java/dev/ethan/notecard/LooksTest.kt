@@ -109,7 +109,7 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
             "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
-        assertEquals(289, Personality.ACHIEVEMENTS.size)
+        assertEquals(296, Personality.ACHIEVEMENTS.size)
     }
 
     @Test
@@ -175,8 +175,39 @@ class LooksTest {
         assertEquals(7, Road.NAMES.size)
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("song_unlock", "song_snow", "song_shop", "song_hat", "song_rich", "song_fish", "song_boot", "song_fish_all", "song_elder",
-                "shrine_dark", "shrine_ice", "shrine_altar", "song_beasts", "song_quests"))
+                "shrine_dark", "shrine_ice", "shrine_altar", "song_beasts", "song_quests",
+                "shrine_warden", "shrine_smith", "shrine_thorn", "shrine_wolf", "shrine_relic5", "shrine_goose", "shrine_untouched"))
             assertTrue(k, k in keys)
+        // heart charms are gone: health is part of the challenge now
+        assertTrue(Gear.ALL.none { it.key.startsWith("heart") })
+        assertEquals(16, Quests.ALL.size)
+    }
+
+    @Test
+    fun theWolfBeneath() {
+        // gear for a run: unique keys, every cart piece is something Mossback sells, and something is always on offer
+        assertEquals(Relics.ALL.size, Relics.ALL.map { it.key }.toSet().size)
+        for (k in Relics.KIT) { assertTrue(k, Relics.get(k)?.cart == true); assertTrue(k, Gear.ALL.any { it.key == k }) }
+        assertTrue(Relics.ALL.filter { it.cart }.all { it.key in Relics.KIT })
+        val r = java.util.Random(3)
+        val none = Relics.offer(r, emptySet(), emptyList(), 3)
+        assertEquals(3, none.size); assertEquals(3, none.toSet().size)
+        assertTrue(none.none { it in Relics.KIT })
+        // nothing you carry is offered twice, except hearts
+        val have = Relics.ALL.filter { !it.cart && !it.stack }.map { it.key }
+        repeat(20) { assertEquals(listOf("heart"), Relics.offer(r, emptySet(), have, 3)) }
+        assertTrue(Relics.pool(Relics.KIT.toSet(), emptyList()).any { it.key == "jar" })
+        // the story: three chapters and the wolf, a guardian for each, beats with words
+        assertEquals(4, Story.CHAPTERS.size); assertEquals(4, Story.BOSSES.size)
+        assertEquals(4, Story.STONE.size); assertEquals(4, Story.SEAL.size)
+        val all = Story.prologue(true) + Story.prologue(false) + (0..3).flatMap { Story.chapterIntro(it) + Story.bossIntro(it) } +
+            (0..2).flatMap { Story.bossDown(it) + Story.rest(it) } + Story.wolfRage() + Story.ending(1) + Story.ending(4)
+        for (b in all) { assertTrue(b.text, b.text.isNotBlank()); assertTrue(b.text, b.art in 0..7) }
+        assertTrue(Story.prologue(true).size > Story.prologue(false).size)
+        for (k in 20..23) assertTrue(Beasts.ALL.any { it.kind == k && it.boss && it.name == Story.BOSSES[k - 20] })
+        // a saved run reads back in words
+        assertEquals("chapter II, room 3 · 2½ hearts · 2 gear", RunSave.describe(RunSave.Run(1, 2, 5, 6, listOf("whet", "goose"), false, 0, 0, 2, false)))
+        assertEquals("the wolf's lair · 3 hearts · 0 gear", RunSave.describe(RunSave.Run(3, 0, 6, 6, emptyList(), false, 0, 0, 2, false)))
     }
 
     @Test
