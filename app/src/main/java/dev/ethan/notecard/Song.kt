@@ -1882,13 +1882,26 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         }
         keys = 0; guardians = 0
         gooseOn = has("goose")
+        // DEBUG (shots branch only)
+        DbgShots.run++
+        val dbg = DbgShots.run
+        if (save == null && dbg > 1) {
+            Story.markPrologue(context)
+            relics.addAll(listOf("whet", "goose", "ember", "heart", "bombs", "lantern")); maxHp = 8; hp = 8; gooseOn = true
+            when (dbg) { 2 -> { chapter = 0; step = 1 }; 3 -> { chapter = 1; step = 1 }; 4 -> { chapter = 2; step = 1 }; 5 -> { chapter = 0; step = 4 }; 6 -> { chapter = 1; step = 4 }
+                7 -> { chapter = 2; step = 4 }; 8, 9 -> { chapter = 3; step = 0 }; 10 -> { chapter = 0; step = 5 }; 11 -> { chapter = 1; step = 0; hp = 1 }; else -> { chapter = 0; step = 1 } }
+        }
         phase = 1; phaseT = 0f
         plan()
+        if (dbg in 2..4) planned[0] = 8
+        if (dbg >= 12) planned[0] = 0
         resuming = save != null
         makeRoom()
         resuming = false
+        if (dbg == 9) foes.firstOrNull { it.kind == 23 }?.hp = 7
+        if (dbg >= 12 && save == null) choose { say("Picked. (debug)") }
         onStart?.invoke(); syncMusic()
-        if (save == null) {
+        if (save == null && dbg <= 1) {
             val first = !Story.seenPrologue(context)
             tell(Story.prologue(first) + Story.chapterIntro(0)) { Story.markPrologue(context) }
         } else if (phase == 1) say("You pick up where you left off.")
@@ -3945,3 +3958,6 @@ internal fun songLook() = Look(
         "pet_25" to "Old Friends", "named" to "A Name on the Map", "backup" to "Copied by Candlelight", "wiped" to "A Fresh Page", "full" to "Out of Magic",
         "burned" to "Ashes to Ashes", "perfect" to "Flawless Quest", "themes" to "Seen Every Land", "who" to "A Stranger's Scroll", "adopt" to "A Companion Joins", "well_fed" to "Supper by the Fire")
 )
+
+/** DEBUG (shots branch only) */
+object DbgShots { var run = 0 }
