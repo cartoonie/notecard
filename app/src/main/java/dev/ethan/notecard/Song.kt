@@ -1904,7 +1904,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         if (save == null && dbg <= 1) {
             val first = !Story.seenPrologue(context)
             tell(Story.prologue(first) + Story.chapterIntro(0)) { Story.markPrologue(context) }
-        } else if (phase == 1) say("You pick up where you left off.")
+        } else if (phase == 1 && save != null) say("You pick up where you left off.")
     }
 
     /** Which rooms a chapter holds between its first room and its guardian: always treasure and the chapter's own kind of room, then one more. */
