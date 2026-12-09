@@ -109,7 +109,7 @@ object Sky {
     var cozyUntil = 0L
     var adult = false
 
-    fun load(ctx: Context) { adult = ctx.getSharedPreferences("looks", Context.MODE_PRIVATE).getBoolean("song_adult", false) }
+    fun load(ctx: Context) { adult = ctx.getSharedPreferences("looks", Context.MODE_PRIVATE).getBoolean("song_adult", false); Gear.load(ctx) }
     fun saveAge(ctx: Context) { ctx.getSharedPreferences("looks", Context.MODE_PRIVATE).edit().putBoolean("song_adult", adult).apply() }
 
     /** Which part of the day a clock time falls in: dawn 5–8, day 8–17, dusk 17–20, night otherwise. */
@@ -291,11 +291,13 @@ private fun drawWanderer(canvas: Canvas, p: Paint, path: Path, x: Float, y: Floa
         path.reset(); path.moveTo(-7 * u, top + 3 * u); path.lineTo(-8 * u + sx, 4 * u); limb(canvas, p, path, 3.2f * u, TUNIC, sw * 0.8f)
         path.reset(); path.moveTo(7 * u, top + 3 * u); path.lineTo(8 * u - sx, 4 * u); limb(canvas, p, path, 3.2f * u, TUNIC, sw * 0.8f)
     }
-    // scarf
-    path.reset(); path.addRoundRect(-7 * u, top - 1 * u, 7 * u, top + 3 * u, 2 * u, 2 * u, Path.Direction.CW); inked(canvas, p, path, SCARF, sw * 0.8f)
+    // scarf, in whatever colour you're wearing
+    val sc = scarfColor()
+    path.reset(); path.addRoundRect(-7 * u, top - 1 * u, 7 * u, top + 3 * u, 2 * u, 2 * u, Path.Direction.CW); inked(canvas, p, path, sc, sw * 0.8f)
+    if (Gear.scarf == 4) { p.color = SCARF; for (k in -1..1) canvas.drawRect(k * 4 * u - 0.9f * u, top - 0.6f * u, k * 4 * u + 0.9f * u, top + 2.6f * u, p) }
     val tail = if (adult) 12f else 7f
     path.reset(); path.moveTo(-4 * u, top + 2 * u); path.quadTo(-9 * u, top + 6 * u + wave * u, -12 * u, top + tail * u + wave * 1.5f * u); path.lineTo(-8.5f * u, top + tail * u + wave * u); path.quadTo(-6 * u, top + 6 * u, -1 * u, top + 2 * u); path.close()
-    inked(canvas, p, path, SCARF, sw * 0.8f)
+    inked(canvas, p, path, sc, sw * 0.8f)
     // head
     canvas.save(); canvas.translate(0f, top - 7 * u * hs); canvas.scale(hs, hs)
     for (s in floatArrayOf(-1f, 1f)) {
@@ -319,12 +321,56 @@ private fun drawWanderer(canvas: Canvas, p: Paint, path: Path, x: Float, y: Floa
         p.color = argb(0xFFE88AA0); canvas.drawCircle(0f, 1 * u, 1 * u, p)
         p.style = Paint.Style.STROKE; p.strokeWidth = sw * 0.7f; p.color = INK; canvas.drawArc(-2 * u, 1 * u, 0f, 3 * u, 0f, 180f, false, p); canvas.drawArc(0f, 1 * u, 2 * u, 3 * u, 0f, 180f, false, p); p.style = Paint.Style.FILL
     }
+    if (Gear.hat > 0) drawHat(canvas, p, path, Gear.hat, u, sw)
     canvas.restore()
     canvas.restore()
 }
 
+/** The scarf you're wearing (cream unless Mossback sold you another). */
+private fun scarfColor(): Int = Gear.SCARVES.getOrElse(Gear.scarf) { SCARF }
+
+/**
+ * A hat, drawn on a head whose middle is (0, -1), 18u wide, with ears up to -13u (the wanderer's,
+ * in its own coordinates). 1 straw hat, 2 pointy hat, 3 paper crown, 4 leaf cap, 5 fishing hat, 6 little horns.
+ */
+private fun drawHat(canvas: Canvas, p: Paint, path: Path, kind: Int, u: Float, sw: Float) {
+    when (kind) {
+        1 -> {
+            path.reset(); path.addOval(-16 * u, -11 * u, 16 * u, -5 * u, Path.Direction.CW); inked(canvas, p, path, argb(0xFFE8C872), sw)
+            path.reset(); path.moveTo(-8 * u, -8 * u); path.cubicTo(-8 * u, -19 * u, 8 * u, -19 * u, 8 * u, -8 * u); path.close(); inked(canvas, p, path, argb(0xFFF0D488), sw)
+            p.color = argb(0xFFB8402F); canvas.drawRect(-8 * u, -10.8f * u, 8 * u, -8.4f * u, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 0.7f * u; p.color = al(0xFF9A7A3A, 0.7f); canvas.drawArc(-13 * u, -10 * u, 13 * u, -6 * u, 20f, 140f, false, p); p.style = Paint.Style.FILL
+        }
+        2 -> {
+            path.reset(); path.addOval(-13 * u, -10.5f * u, 13 * u, -5.5f * u, Path.Direction.CW); inked(canvas, p, path, argb(0xFF2E3270), sw)
+            path.reset(); path.moveTo(-8 * u, -8 * u); path.lineTo(8 * u, -8 * u); path.quadTo(5 * u, -18 * u, 10 * u, -27 * u); path.quadTo(-1 * u, -21 * u, -8 * u, -8 * u); path.close(); inked(canvas, p, path, argb(0xFF3B3F8A), sw)
+            sparkle(canvas, p, path, -1.5f * u, -14 * u, 2.2f * u, GOLD_LT); sparkle(canvas, p, path, 4 * u, -20 * u, 1.5f * u, GOLD_LT)
+            p.color = GOLD; canvas.drawCircle(10 * u, -27 * u, 1.4f * u, p)
+        }
+        3 -> {
+            path.reset(); path.moveTo(-8 * u, -6.5f * u); path.lineTo(-8.5f * u, -15 * u); path.lineTo(-5 * u, -10.5f * u); path.lineTo(-2.5f * u, -16 * u); path.lineTo(0f, -11 * u)
+            path.lineTo(2.5f * u, -16 * u); path.lineTo(5 * u, -10.5f * u); path.lineTo(8.5f * u, -15 * u); path.lineTo(8 * u, -6.5f * u); path.close(); inked(canvas, p, path, GOLD, sw)
+            p.color = argb(0xFFE8455A); canvas.drawCircle(-4 * u, -8.5f * u, 1.2f * u, p); p.color = argb(0xFF5F9FE8); canvas.drawCircle(0f, -8.5f * u, 1.2f * u, p); p.color = argb(0xFF5FD38A); canvas.drawCircle(4 * u, -8.5f * u, 1.2f * u, p)
+        }
+        4 -> {
+            path.reset(); path.moveTo(-11 * u, -7 * u); path.quadTo(-5 * u, -19 * u, 11 * u, -13 * u); path.quadTo(3 * u, -5 * u, -11 * u, -7 * u); path.close(); inked(canvas, p, path, argb(0xFF5FA84A), sw)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 0.9f * u; p.color = argb(0xFF2F6A2A); path.reset(); path.moveTo(-10 * u, -7.5f * u); path.quadTo(0f, -12 * u, 10 * u, -12.8f * u); canvas.drawPath(path, p)
+            p.strokeWidth = 1.4f * u; p.color = argb(0xFF6A4A2A); canvas.drawLine(-11 * u, -7 * u, -13 * u, -5 * u, p); p.style = Paint.Style.FILL
+        }
+        5 -> {
+            path.reset(); path.moveTo(-13 * u, -5.5f * u); path.lineTo(13 * u, -5.5f * u); path.lineTo(10 * u, -9 * u); path.lineTo(-10 * u, -9 * u); path.close(); inked(canvas, p, path, argb(0xFFA89868), sw)
+            path.reset(); path.addRoundRect(-8 * u, -16 * u, 8 * u, -8 * u, 3 * u, 3 * u, Path.Direction.CW); inked(canvas, p, path, argb(0xFFB8A878), sw)
+            p.color = argb(0xFF6A5A3A); canvas.drawRect(-8 * u, -10.5f * u, 8 * u, -8.8f * u, p)
+            p.color = argb(0xFFE8455A); canvas.drawCircle(5 * u, -13 * u, 1.3f * u, p); p.color = argb(0xFFFFE07A); canvas.drawCircle(6.2f * u, -14 * u, 0.8f * u, p)
+        }
+        6 -> for (s in floatArrayOf(-1f, 1f)) {
+            path.reset(); path.moveTo(s * 3 * u, -7.5f * u); path.quadTo(s * 4 * u, -16 * u, s * 10 * u, -18 * u); path.quadTo(s * 7 * u, -13 * u, s * 7 * u, -7 * u); path.close(); inked(canvas, p, path, argb(0xFFEDE3C8), sw)
+        }
+    }
+}
+
 /** A white goose. It knows what it did. */
-private fun drawGoose(canvas: Canvas, p: Paint, path: Path, x: Float, y: Float, u: Float, t: Float, flip: Float, flying: Boolean = false) {
+private fun drawGoose(canvas: Canvas, p: Paint, path: Path, x: Float, y: Float, u: Float, t: Float, flip: Float, flying: Boolean = false, bell: Boolean = false) {
     val sw = 1.2f * u
     canvas.save(); canvas.translate(x, y); canvas.scale(flip, 1f)
     if (!flying) {
@@ -340,11 +386,46 @@ private fun drawGoose(canvas: Canvas, p: Paint, path: Path, x: Float, y: Float, 
     path.reset(); path.addCircle(7.5f * u, -15 * u, 3.4f * u, Path.Direction.CW); inked(canvas, p, path, WHITE, sw)
     path.reset(); path.moveTo(10 * u, -16 * u); path.lineTo(15 * u, -14.5f * u); path.lineTo(10 * u, -13.2f * u); path.close(); inked(canvas, p, path, argb(0xFFF08A24), sw * 0.8f)
     p.color = INK; canvas.drawCircle(8.4f * u, -15.8f * u, 0.9f * u, p)
+    if (bell) {
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1 * u; p.color = argb(0xFFB8402F); canvas.drawLine(5.2f * u, -8.5f * u, 9.4f * u, -9.5f * u, p); p.style = Paint.Style.FILL
+        path.reset(); path.addCircle(7.6f * u, -6.6f * u, 1.9f * u, Path.Direction.CW); inked(canvas, p, path, GOLD, 0.8f * u)
+    }
     canvas.restore()
 }
 
-/** A low-poly landscape, rendered once per size and time of day: sky, sun or moon, mountains, hills, a field, and fog. */
-private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: Long, trees: Boolean, orb: Boolean = true): Bitmap {
+/** Leaf colours for a low-poly tree in a season: lit side, shaded side. Some trees blossom in spring. */
+private fun treeColors(season: Int, k: Int): IntArray = when (season) {
+    Seasons.WINTER -> intArrayOf(argb(0xFF3F6A4A), argb(0xFF2A4A36))
+    Seasons.SPRING -> if (k % 3 == 0) intArrayOf(argb(0xFFF2B8CC), argb(0xFFD890B0)) else intArrayOf(argb(0xFF4E9A4A), argb(0xFF2F6A3A))
+    Seasons.FALL -> when (k % 3) { 0 -> intArrayOf(argb(0xFFD8742A), argb(0xFFA84A22)); 1 -> intArrayOf(argb(0xFFE8B83A), argb(0xFFB8862A)); else -> intArrayOf(argb(0xFFB84A2A), argb(0xFF8A321E)) }
+    else -> intArrayOf(argb(0xFF2F6A3A), argb(0xFF1F4A2A))
+}
+
+/** Things drifting down for the season: snow in winter, petals in spring, leaves in autumn. Nothing in summer. */
+private fun seasonFall(canvas: Canvas, p: Paint, path: Path, w: Float, h: Float, t: Float, d: Float, n: Int, season: Int = Seasons.now()) {
+    if (season == Seasons.SUMMER) return
+    val r = java.util.Random(77)
+    val count = if (season == Seasons.WINTER) n else maxOf(4, n / 3)
+    repeat(count) { k ->
+        val speed = (season.let { if (it == Seasons.WINTER) 16f else 22f } + r.nextFloat() * 20f) * d
+        val x = ((r.nextFloat() * w + sin(t * 0.7f + k) * 14 * d + t * (if (season == Seasons.WINTER) 4f else 12f) * d) % w + w) % w
+        val y = (r.nextFloat() * h + t * speed) % (h + 20 * d) - 10 * d
+        when (season) {
+            Seasons.WINTER -> { p.color = al(WHITE, 0.45f + r.nextFloat() * 0.45f); canvas.drawCircle(x, y, (0.9f + r.nextFloat() * 1.6f) * d, p) }
+            else -> {
+                val c = if (season == Seasons.SPRING) (if (k % 2 == 0) argb(0xFFF6C8D8) else argb(0xFFFFE6EE)) else intArrayOf(argb(0xFFD8742A), argb(0xFFE8B83A), argb(0xFFB84A2A))[k % 3]
+                canvas.save(); canvas.translate(x, y); canvas.rotate(t * (60f + k * 9f) + k * 40f)
+                p.color = al(c, 0.9f); val sz = (if (season == Seasons.SPRING) 2.6f else 3.6f) * d
+                path.reset(); path.moveTo(-sz, 0f); path.quadTo(0f, -sz * 0.8f, sz, 0f); path.quadTo(0f, sz * 0.8f, -sz, 0f); path.close(); canvas.drawPath(path, p)
+                canvas.restore()
+            }
+        }
+    }
+}
+
+/** A low-poly landscape, rendered once per size, time of day and season: sky, sun or moon, mountains, hills, a field, and fog. */
+private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: Long, trees: Boolean, orb: Boolean = true, season: Int = Seasons.now()): Bitmap {
+    val winter = season == Seasons.WINTER
     val bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val c = Canvas(bm); val q = Paint(Paint.ANTI_ALIAS_FLAG)
     val wf = w.toFloat(); val hf = h.toFloat()
@@ -381,7 +462,7 @@ private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: L
             val a = Path().apply { moveTo(x, base); lineTo(px, pk); lineTo(px + wd * 0.08f, base); close() }
             val b = Path().apply { moveTo(px, pk); lineTo(x + wd, base); lineTo(px + wd * 0.08f, base); close() }
             q.color = land(colL); c.drawPath(a, q); q.color = land(colR); c.drawPath(b, q)
-            if (pk < base - hmax * 0.7f && ph != Sky.NIGHT) { q.color = land(argb(0xFFF2F2EC)); c.drawPath(Path().apply { moveTo(px, pk); lineTo(px - wd * 0.08f, pk + (base - pk) * 0.22f); lineTo(px + wd * 0.1f, pk + (base - pk) * 0.25f); close() }, q) }
+            if ((pk < base - hmax * 0.7f && ph != Sky.NIGHT) || (winter && pk < base - hmax * 0.35f)) { q.color = land(argb(0xFFF2F2EC)); c.drawPath(Path().apply { moveTo(px, pk); lineTo(px - wd * 0.08f, pk + (base - pk) * 0.22f); lineTo(px + wd * 0.1f, pk + (base - pk) * 0.25f); close() }, q) }
             x += wd * 0.75f
         }
         q.shader = LinearGradient(0f, base - hmax * 0.5f, 0f, base, al(sky[2], 0f), al(sky[2], 0.55f), Shader.TileMode.CLAMP); c.drawRect(0f, base - hmax * 0.5f, wf, base, q); q.shader = null
@@ -395,7 +476,13 @@ private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: L
     for (i in 0 until pts.size - 1) {
         val (x1, y1) = pts[i]; val (x2, y2) = pts[i + 1]
         val slope = (y2 - y1) / (x2 - x1)
-        val base = mixc(argb(0xFF4E8A4A), argb(0xFF2F6A3A), (0.5f + slope * 2f).coerceIn(0f, 1f))
+        val lit = (0.5f + slope * 2f).coerceIn(0f, 1f)
+        val base = when (season) {
+            Seasons.WINTER -> mixc(argb(0xFFF0F4F8), argb(0xFFC2CED8), lit)
+            Seasons.FALL -> mixc(argb(0xFFB0923A), argb(0xFF7E6228), lit)
+            Seasons.SPRING -> mixc(argb(0xFF62A452), argb(0xFF387838), lit)
+            else -> mixc(argb(0xFF4E8A4A), argb(0xFF2F6A3A), lit)
+        }
         q.color = land(base); c.drawPath(Path().apply { moveTo(x1, y1); lineTo(x2, y2); lineTo(x2, hf); lineTo(x1, hf); close() }, q)
     }
     // the field: a mesh of flat-shaded triangles getting larger toward the viewer
@@ -404,21 +491,33 @@ private fun landscape(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: L
         var x = if (row % 2 == 0) 0f else -rowH * 0.9f
         val cw = rowH * 1.8f
         while (x < wf) {
-            val g = mixc(argb(0xFF5E9E4E), argb(0xFF3E7A3A), r.nextFloat())
+            val g = when (season) {
+                Seasons.WINTER -> mixc(argb(0xFFF4F8FB), argb(0xFFD2DCE6), r.nextFloat())
+                Seasons.FALL -> mixc(argb(0xFFC8A84A), argb(0xFF9C7832), r.nextFloat())
+                Seasons.SPRING -> mixc(argb(0xFF7ABA5A), argb(0xFF4E8A42), r.nextFloat())
+                else -> mixc(argb(0xFF5E9E4E), argb(0xFF3E7A3A), r.nextFloat())
+            }
             q.color = land(g); c.drawPath(Path().apply { moveTo(x, y); lineTo(x + cw, y); lineTo(x + cw * 0.5f, y + rowH); close() }, q)
             q.color = land(mixc(g, argb(0xFF1E3A22), 0.18f)); c.drawPath(Path().apply { moveTo(x + cw, y); lineTo(x + cw * 1.5f, y + rowH); lineTo(x + cw * 0.5f, y + rowH); close() }, q)
             x += cw
         }
+        // flowers in spring and summer, a few frosty glints in winter
+        if (season == Seasons.SPRING || season == Seasons.SUMMER) repeat((wf / (rowH * 3f)).toInt()) {
+            q.color = land(intArrayOf(argb(0xFFFFFFFF), argb(0xFFFFE07A), argb(0xFFF2A8C8), argb(0xFFC9B6FF))[r.nextInt(4)])
+            c.drawCircle(r.nextFloat() * wf, y + r.nextFloat() * rowH, maxOf(0.8f * d, rowH * 0.09f), q)
+        } else if (winter) repeat((wf / (rowH * 5f)).toInt()) { q.color = al(WHITE, 0.7f); c.drawCircle(r.nextFloat() * wf, y + r.nextFloat() * rowH, maxOf(0.6f * d, rowH * 0.05f), q) }
         y += rowH; rowH *= 1.22f; row++
     }
     // low-poly trees on the hills
-    if (trees) repeat(9) {
+    if (trees) repeat(9) { n ->
         val tx = r.nextFloat() * wf; val ty = hillTop + r.nextFloat() * 30 * d; val th = (24 + r.nextFloat() * 26) * d
+        val tc2 = treeColors(season, n)
         q.color = land(argb(0xFF5A3A22)); c.drawRect(tx - 2 * d, ty - th * 0.25f, tx + 2 * d, ty + 2 * d, q)
         for (k in 0..2) {
             val ly = ty - th * 0.2f - k * th * 0.25f; val lw = th * (0.42f - k * 0.1f)
-            q.color = land(argb(0xFF2F6A3A)); c.drawPath(Path().apply { moveTo(tx - lw, ly); lineTo(tx, ly - th * 0.38f); lineTo(tx, ly); close() }, q)
-            q.color = land(argb(0xFF1F4A2A)); c.drawPath(Path().apply { moveTo(tx, ly - th * 0.38f); lineTo(tx + lw, ly); lineTo(tx, ly); close() }, q)
+            q.color = land(tc2[0]); c.drawPath(Path().apply { moveTo(tx - lw, ly); lineTo(tx, ly - th * 0.38f); lineTo(tx, ly); close() }, q)
+            q.color = land(tc2[1]); c.drawPath(Path().apply { moveTo(tx, ly - th * 0.38f); lineTo(tx + lw, ly); lineTo(tx, ly); close() }, q)
+            if (winter) { q.color = land(argb(0xFFF4F8FB)); c.drawPath(Path().apply { moveTo(tx - lw * 0.45f, ly - th * 0.21f); lineTo(tx, ly - th * 0.38f); lineTo(tx + lw * 0.45f, ly - th * 0.21f); lineTo(tx, ly - th * 0.26f); close() }, q) }
         }
     }
     // distance fog over everything near the horizon
@@ -482,6 +581,7 @@ class SongPanel(private val d: Float, private val fill: Int, private val radiusD
 class Twilight(private val d: Float) : Drawable() {
     private var cache: Bitmap? = null
     private var cachedPhase = -1
+    private var cachedSeason = -1
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val dst = RectF()
     private val shade = Paint()
@@ -489,12 +589,12 @@ class Twilight(private val d: Float) : Drawable() {
     private fun build() {
         val w = bounds.width() / 2; val h = bounds.height() / 2
         if (w <= 0 || h <= 0) { cache = null; return }
-        cachedPhase = Sky.phase()
-        cache = landscape(w, h, d / 2f, cachedPhase, h * 0.52f, 21L, true, orb = false)
+        cachedPhase = Sky.phase(); cachedSeason = Seasons.now()
+        cache = landscape(w, h, d / 2f, cachedPhase, h * 0.52f, 21L, true, orb = false, season = cachedSeason)
     }
     override fun onBoundsChange(bounds: Rect) { build() }
     override fun draw(canvas: Canvas) {
-        if (cache == null || cachedPhase != Sky.phase()) build()
+        if (cache == null || cachedPhase != Sky.phase() || cachedSeason != Seasons.now()) build()
         val bm = cache
         if (bm == null) { canvas.drawColor(argb(0xFF0E1A16)); return }
         dst.set(bounds); canvas.drawBitmap(bm, null, dst, p)
@@ -526,7 +626,9 @@ class WispDrift(ctx: Context) : Ticking(ctx, 33L), Calm {
         else { x = w * (0.5f + 0.4f * sin(t * 0.21f) * cos(t * 0.09f)); y = h * (0.32f + 0.24f * sin(t * 0.17f + 1f)) }
         trail.addLast(floatArrayOf(x, y, t)); while (trail.size > 16) trail.removeFirst()
         val ph = Sky.phase(now)
-        if (ph == Sky.NIGHT || ph == Sky.DUSK) {
+        val season = Seasons.now()
+        seasonFall(canvas, p, path, w, h, t, d, 46, season)
+        if ((ph == Sky.NIGHT || ph == Sky.DUSK) && season != Seasons.WINTER) {
             val r = java.util.Random(5)
             repeat(14) { k ->
                 val fx = (r.nextFloat() * w + sin(t * 0.3f + k) * 30 * d) % w; val fy = h * (0.3f + r.nextFloat() * 0.65f) + cos(t * 0.4f + k * 2) * 20 * d
@@ -596,9 +698,7 @@ private fun placeWords(t: String): Pair<String, String> = when (t) {
 
 internal fun MainActivity.songHeader(t: String, right: List<View>) {
     val (title, sub) = placeWords(t)
-    val sp = getSharedPreferences("stats", Context.MODE_PRIVATE)
-    val saves = sp.getInt("saves", 0)
-    content.addView(PlaceCard(this, title, sub, 3 + saves / 10, saves), lin(-1, dp(112)).apply { setMargins(0, dp(2), 0, dp(if (right.isEmpty()) 14 else 4)) })
+    content.addView(PlaceCard(this, title, sub, 3 + Gear.hearts(), Purse.get(this)), lin(-1, dp(112)).apply { setMargins(0, dp(2), 0, dp(if (right.isEmpty()) 14 else 4)) })
     if (right.isNotEmpty()) {
         val r = row()
         r.gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -752,13 +852,16 @@ object Camp {
 class CampScene(ctx: Context) : SoundView(ctx, 33L) {
     var onWisp: (() -> Unit)? = null
     var onHonk: (() -> Unit)? = null
+    /** Tapping Mossback twice opens his cart. */
+    var onShop: (() -> Unit)? = null
+    private var mossT = -99f
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val rnd = java.util.Random()
     private var bg: Bitmap? = null
     private var bgPhase = -1
-    private var msg = ""; private var msgT = -9f
+    private var msg = if (Seasons.now() == Seasons.WINTER) "Snow on the field. The fire's extra welcome tonight." else ""; private var msgT = 0f
     private var gooseX = 0.78f; private var gooseDir = -1f; private var gooseTaps = 0; private var gooseLast = 0f
     private val sparks = ArrayList<FloatArray>()
     private val swarm = ArrayList<FloatArray>()
@@ -788,6 +891,10 @@ class CampScene(ctx: Context) : SoundView(ctx, 33L) {
         when {
             hypot(e.x - wx, e.y - wy) < 34 * d -> talkWisp()
             hypot(e.x - gooseX * w, e.y - (h * 0.9f - 6 * d)) < 30 * d -> honk()
+            hypot(e.x - w * 0.76f, e.y - (ground - 30 * d)) < 34 * d -> {
+                if (t - mossT < 6f && onShop != null) { mossT = -99f; onShop?.invoke() }
+                else { mossT = t; say("Mossback: Fine wares, freshly dusted! Tap me again to have a look."); synth.play(Wind.tone(Wind.NOTES[2], 0.35f), 0.4f) }
+            }
             hypot(e.x - w * 0.52f, e.y - (ground - 8 * d)) < 34 * d -> {
                 say(Camp.FIRE.random()); synth.play(Wind.crackle, 0.6f)
                 repeat(18) { sparks.add(floatArrayOf(w * 0.52f + (rnd.nextFloat() - 0.5f) * 14 * d, ground - 12 * d, (rnd.nextFloat() - 0.5f) * 60 * d, -(60 + rnd.nextFloat() * 120) * d, 0f)) }
@@ -802,6 +909,7 @@ class CampScene(ctx: Context) : SoundView(ctx, 33L) {
         if (t - gooseLast > 20f) gooseTaps = 0
         gooseLast = t; gooseTaps++
         synth.play(Wind.honk, 0.7f)
+        if (Gear.has("bell")) synth.play(Sounds.bell(Sounds.midi(96), 0.5f), 0.35f)
         if (gooseTaps >= 8) {
             say("HONK HONK HONK HONK HONK"); gooseTaps = 0
             repeat(12) { swarm.add(floatArrayOf(-0.1f - rnd.nextFloat() * 0.6f, 0.1f + rnd.nextFloat() * 0.55f, 0.35f + rnd.nextFloat() * 0.25f, rnd.nextFloat() * 10f)) }
@@ -830,18 +938,45 @@ class CampScene(ctx: Context) : SoundView(ctx, 33L) {
         val w = width.toFloat(); val h = height.toFloat(); val d = resources.displayMetrics.density
         if (w < 60f || h < 60f) return
         val ph = Sky.phase()
-        if (bg == null || bgPhase != ph) { bg = landscape(width, height, d, ph, h * 0.5f, 7L, true); bgPhase = ph }
+        val season = Seasons.now()
+        if (bg == null || bgPhase != ph * 10 + season) { bg = landscape(width, height, d, ph, h * 0.5f, 7L, true, season = season); bgPhase = ph * 10 + season }
         canvas.save(); path.reset(); path.addRoundRect(0f, 0f, w, h, 12 * d, 12 * d, Path.Direction.CW); canvas.clipPath(path)
         canvas.drawBitmap(bg!!, 0f, 0f, null)
         val ground = h * 0.74f
         val dark = ph == Sky.NIGHT || ph == Sky.DUSK
-        // a big low-poly tree on the left
+        // a big low-poly tree on the left, dressed for the season
         val tx = w * 0.12f
+        val tcol = treeColors(season, if (season == Seasons.SPRING) 0 else 1)
         p.color = argb(0xFF4A2E1A); canvas.drawRect(tx - 5 * d, ground - 70 * d, tx + 5 * d, ground + 4 * d, p)
         for (k in 0..3) {
             val ly = ground - 50 * d - k * 22 * d; val lw = (46 - k * 8) * d
-            p.color = argb(0xFF2F6A3A); path.reset(); path.moveTo(tx - lw, ly); path.lineTo(tx, ly - 34 * d); path.lineTo(tx, ly); path.close(); canvas.drawPath(path, p)
-            p.color = argb(0xFF1F4A2A); path.reset(); path.moveTo(tx, ly - 34 * d); path.lineTo(tx + lw, ly); path.lineTo(tx, ly); path.close(); canvas.drawPath(path, p)
+            p.color = tcol[0]; path.reset(); path.moveTo(tx - lw, ly); path.lineTo(tx, ly - 34 * d); path.lineTo(tx, ly); path.close(); canvas.drawPath(path, p)
+            p.color = tcol[1]; path.reset(); path.moveTo(tx, ly - 34 * d); path.lineTo(tx + lw, ly); path.lineTo(tx, ly); path.close(); canvas.drawPath(path, p)
+            if (season == Seasons.WINTER) { p.color = argb(0xFFF2F6FA); path.reset(); path.moveTo(tx - lw * 0.5f, ly - 17 * d); path.lineTo(tx, ly - 34 * d); path.lineTo(tx + lw * 0.5f, ly - 17 * d); path.lineTo(tx, ly - 21 * d); path.close(); canvas.drawPath(path, p) }
+        }
+        // the lantern from Mossback, hung on a low branch
+        if (Gear.has("lantern")) {
+            val lx = tx + 30 * d; val ly = ground - 64 * d
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1 * d; p.color = INK; canvas.drawLine(lx, ly - 12 * d, lx, ly - 4 * d, p); p.style = Paint.Style.FILL
+            if (dark) { p.shader = RadialGradient(lx, ly, 46 * d, intArrayOf(al(0xFFFFD27A, 0.4f + 0.05f * sin(t * 9f)), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(lx, ly, 46 * d, p); p.shader = null }
+            path.reset(); path.addRoundRect(lx - 4 * d, ly - 5 * d, lx + 4 * d, ly + 6 * d, 1.5f * d, 1.5f * d, Path.Direction.CW); inked(canvas, p, path, if (dark) argb(0xFFFFE07A) else argb(0xFFF2E6C0), 1 * d)
+        }
+        // the tent and the banner, if you've bought them
+        val hasTent = Gear.has("tent")
+        if (hasTent) {
+            val cx = w * 0.23f; val bw = 34 * d; val th = 44 * d
+            path.reset(); path.moveTo(cx - bw, ground + 2 * d); path.lineTo(cx, ground - th); path.lineTo(cx + bw, ground + 2 * d); path.close(); inked(canvas, p, path, argb(0xFFD8C48A), 1.4f * d)
+            p.color = al(INK, 0.12f); path.reset(); path.moveTo(cx, ground - th); path.lineTo(cx + bw, ground + 2 * d); path.lineTo(cx, ground + 2 * d); path.close(); canvas.drawPath(path, p)
+            path.reset(); path.moveTo(cx - 9 * d, ground + 2 * d); path.lineTo(cx, ground - 18 * d); path.lineTo(cx + 9 * d, ground + 2 * d); path.close(); inked(canvas, p, path, argb(0xFF4A3A22), 1.2f * d)
+            if (season == Seasons.WINTER) { p.color = argb(0xFFF2F6FA); path.reset(); path.moveTo(cx - 10 * d, ground - th + 12 * d); path.lineTo(cx, ground - th - 1 * d); path.lineTo(cx + 10 * d, ground - th + 12 * d); path.close(); canvas.drawPath(path, p) }
+        }
+        if (Gear.has("banner")) {
+            val bx0 = if (hasTent) w * 0.23f else w * 0.24f; val top = if (hasTent) ground - 44 * d - 26 * d else ground - 62 * d
+            p.color = argb(0xFF5A3A1E); canvas.drawRect(bx0 - 1.5f * d, top, bx0 + 1.5f * d, if (hasTent) ground - 40 * d else ground + 2 * d, p)
+            val wv = sin(t * 4f) * 3 * d
+            path.reset(); path.moveTo(bx0, top + 1 * d); path.quadTo(bx0 + 12 * d, top - 2 * d + wv, bx0 + 26 * d, top + 3 * d); path.lineTo(bx0 + 20 * d, top + 9 * d); path.lineTo(bx0 + 26 * d, top + 15 * d); path.quadTo(bx0 + 12 * d, top + 12 * d + wv, bx0, top + 15 * d); path.close()
+            inked(canvas, p, path, argb(0xFFB8402F), 1 * d)
+            gem(canvas, p, path, bx0 + 9 * d, top + 8 * d, 3 * d, GOLD)
         }
         // firelight
         val fx = w * 0.52f; val fy = ground - 2 * d
@@ -868,12 +1003,16 @@ class CampScene(ctx: Context) : SoundView(ctx, 33L) {
             p.color = c; canvas.drawPath(path, p)
         }
         for (k in sparks) { p.color = al(0xFFFFC060, 1f - k[4] / 1.4f); canvas.drawCircle(k[0], k[1], 1.6f * d, p) }
+        // Mossback and his cart, at the edge of camp
+        drawCart(canvas, p, path, w * 0.92f, ground + 4 * d, 1.05f * d, t, dark)
+        drawTortoise(canvas, p, path, w * 0.76f, ground + 2 * d, 1.15f * d, t, t - mossT < 3f)
         // the goose
-        drawGoose(canvas, p, path, gooseX * w, h * 0.9f - 6 * d, 1.05f * d, t, gooseDir)
+        drawGoose(canvas, p, path, gooseX * w, h * 0.9f - 6 * d, 1.05f * d, t, gooseDir, bell = Gear.has("bell"))
         for (g in swarm) drawGoose(canvas, p, path, g[0] * w, g[1] * h, 1.1f * d, g[3], 1f, true)
         // the wisp
         val (wx, wy) = wispAt(w, h, d)
         drawWisp(canvas, p, wx, wy, 1.05f * d, t)
+        seasonFall(canvas, p, path, w, h, t, d, 60, season)
         // the dialogue box
         if (msg.isNotEmpty() && t - msgT < msg.length / 40f + 3.5f) {
             val shown = ((t - msgT) * 45f).toInt()
@@ -1012,6 +1151,7 @@ class ChestScene(ctx: Context) : SoundView(ctx, 33L) {
     private var open = -1f
     private var item = -1
     private var msg = ""; private var msgT = 0f
+    private var bonus = 0
 
     init { isClickable = true; contentDescription = "A treasure chest. Tap to open it." }
     override fun performClick(): Boolean { super.performClick(); openIt(); return true }
@@ -1023,6 +1163,8 @@ class ChestScene(ctx: Context) : SoundView(ctx, 33L) {
         item = Curios.roll(have, rnd)
         val isNew = item !in have
         val total = Curios.add(context, item)
+        Tally.bump(context, "chests")
+        bonus = Purse.daily(context, "chest", 3, 1)
         val it = Curios.ALL[item]
         msg = "Found: ${it.name}${if (isNew) "  (new!)" else ""}\n${it.text}"
         contentDescription = "Found ${it.name}. ${it.text}"
@@ -1079,6 +1221,12 @@ class ChestScene(ctx: Context) : SoundView(ctx, 33L) {
                 val it = Curios.ALL[item]
                 drawCurio(canvas, p, path, it.icon, it.color, cx, iy, 22 * d)
                 for (k in 0..3) sparkle(canvas, p, path, cx + cos(t * 2f + k * 1.57f) * 30 * d, iy + sin(t * 2f + k * 1.57f) * 14 * d, (3 + (k % 2) * 2) * d, al(GOLD_LT, 0.9f))
+                // the day's first chest also has a few glimmers in it
+                if (bonus > 0) {
+                    val ga = (1f - (open - 1f) / 3f).coerceIn(0f, 1f); val gy = iy - 10 * d - minOf(open, 3f) * 8 * d
+                    gem(canvas, p, path, cx + 44 * d, gy, 7 * d, al(argb(0xFF5FD38A), ga))
+                    tp.typeface = Rune.title; tp.textSize = 14 * d; tp.color = al(GOLD_LT, ga); canvas.drawText("+$bonus", cx + 54 * d, gy + 5 * d, tp)
+                }
             }
             if (open > 0.6f) textBox(canvas, p, tp, msg, ((open - 0.6f) * 45f).toInt(), 8 * d, h - 82 * d, w - 8 * d, h - 8 * d, d, t)
         } else {
@@ -1092,19 +1240,31 @@ class ChestScene(ctx: Context) : SoundView(ctx, 33L) {
 
 internal fun MainActivity.songHome() {
     val sp = getSharedPreferences("stats", Context.MODE_PRIVATE)
-    content.addView(CampScene(this).apply { onWisp = { achieve("song_wisp") }; onHonk = { achieve("honk") } }, lin(-1, dp(270)).apply { setMargins(0, 0, 0, dp(14)) })
+    if (Seasons.now() == Seasons.WINTER) achieve("song_snow")
+    content.addView(CampScene(this).apply { onWisp = { achieve("song_wisp") }; onHonk = { achieve("honk") }; onShop = { Road.section = 4; openLookPage() } }, lin(-1, dp(270)).apply { setMargins(0, 0, 0, dp(14)) })
     content.addView(signpost(), lin(-1, -2).apply { setMargins(dp(10), 0, dp(10), dp(14)) })
     nfcBanner()
+    content.addView(purseBadge().apply { (this as View).asButton("${contentDescription} Opens the adventure log."); onTap { Road.section = 6; openLookPage() } }, lin(-1, dp(52)).apply { setMargins(0, 0, 0, dp(16)) })
     content.addView(label("treasure"), lpm(4, 8))
     content.addView(ChestScene(this).apply { onFind = { _, n -> achieve("chest_open"); if (n >= 10) achieve("chest_ten"); if (n >= Curios.ALL.size) achieve("chest_all") } }, lin(-1, dp(260)).apply { setMargins(0, 0, 0, dp(18)) })
     content.addView(label("the road ahead"), lpm(0, 8))
     content.addView(Btn(this, "The Shrine · a dungeon", Btn.PRIMARY, R.drawable.ic_gamepad).tap { Road.section = 0; openLookPage() }, lpm(0, 10))
-    val two = row()
-    two.addView(Btn(this, "Ocarina", Btn.QUIET, R.drawable.ic_songcat).tap { Road.section = 1; openLookPage() }, lin(0, -2, 1f).apply { setMargins(0, 0, dp(6), 0) })
-    two.addView(Btn(this, "Curiosities", Btn.QUIET, R.drawable.ic_tab_plugins).tap { Road.section = 2; openLookPage() }, lin(0, -2, 1f).apply { setMargins(dp(6), 0, 0, 0) })
-    content.addView(two, lpm(0, 16))
+    val ready = Quests.ready(this)
+    val places = listOf(
+        Triple("Ocarina", R.drawable.ic_songcat, 1), Triple("The Pond", R.drawable.ic_fish, 3),
+        Triple("Mossback's Cart", R.drawable.ic_coins, 4), Triple(if (ready > 0) "Adventure Log ($ready)" else "Adventure Log", R.drawable.ic_trophy, 6),
+        Triple("Curiosities", R.drawable.ic_tab_plugins, 2), Triple("Bestiary", R.drawable.ic_mask, 5))
+    for (i in places.indices step 2) {
+        val two = row()
+        for (j in 0..1) {
+            val (name, ic, sec) = places[i + j]
+            two.addView(Btn(this, name, if (sec == 6 && ready > 0) Btn.AMBER else Btn.QUIET, ic).tap { Road.section = sec; openLookPage() },
+                lin(0, -2, 1f).apply { setMargins(if (j == 0) 0 else dp(6), 0, if (j == 0) dp(6) else 0, 0) })
+        }
+        content.addView(two, lpm(0, 10))
+    }
     val found = Curios.found(this).size
-    content.addView(caption("It's ${Sky.NAMES[Sky.phase()]}. Notes saved: ${sp.getInt("saves", 0)} · cards read: ${sp.getInt("reads", 0)} · curiosities: $found of ${Curios.ALL.size}"), lpm(0, 16))
+    content.addView(caption("It's ${Sky.NAMES[Sky.phase()]} in ${Seasons.NAMES[Seasons.now()]}. Notes saved: ${sp.getInt("saves", 0)} · cards read: ${sp.getInt("reads", 0)} · curiosities: $found of ${Curios.ALL.size} · fish caught: ${Fishlog.total(this)}"), lpm(6, 16))
     Looks.cur?.strip?.let { st -> content.addView(st(this), lin(-1, dp(Looks.cur!!.stripDp)).apply { setMargins(0, 0, 0, dp(16)) }) }
     content.addView(space(24))
 }
@@ -1463,7 +1623,9 @@ internal fun MainActivity.ocarinaPage() {
     val oc = OcarinaView(this)
     oc.onSong = { s ->
         achieve("song_first")
+        val isNew = s.key !in Songs.learned(this)
         if (Songs.learn(this, s.key) >= Songs.ALL.size) achieve("song_all")
+        if (isNew) { Purse.add(this, 5); snack("New song: ${s.name}. +5 glimmers.") }
         if (s.key == "seasons") achieve("song_years")
     }
     content.addView(oc, lin(-1, dp(330)).apply { setMargins(0, 0, 0, dp(16)) })
@@ -1535,6 +1697,9 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     var onHeart: (() -> Unit)? = null
     var onRoom: ((Int) -> Unit)? = null
     var onOver: ((Int) -> Unit)? = null
+    var onDark: (() -> Unit)? = null
+    var onIce: (() -> Unit)? = null
+    var onAltar: (() -> Unit)? = null
     var best = 0
     var musicOn = true
         set(v) { field = v; syncMusic() }
@@ -1566,7 +1731,16 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     private var bx = 0f; private var by = 0f; private var bTx = 0; private var bTy = 0; private var bMove = 0f; private var bFromX = 0f; private var bFromY = 0f
     private var plateX = -1; private var plateY = -1; private var pushT = 0f
     private val crystals = ArrayList<FloatArray>()
-    private var chestX = -1; private var chestY = -1; private var chestState = 0
+    private var chestX = -1; private var chestY = -1; private var chestState = 0; private var chestKind = 0
+    // the rune altar: six rune stones in a ring around a bare middle, and a tablet naming a song
+    private var altarSong = -1; private var altarKnown = false; private var altarSolved = false; private var altarOn = -1; private var lastAltar = -10
+    /** The tablet stands at the top of the room, unless you came in that way; then at the bottom. */
+    private var tabletRow = 2
+    private val altarPlayed = ArrayList<Int>()
+    private val altarLit = FloatArray(6)
+    // gear from Mossback
+    private var shieldUp = false; private var shieldFlash = 0f
+    private var ivx = 0f; private var ivy = 0f
     private val foes = ArrayList<Foe>()
     private val drops = ArrayList<Drop>()
     private val bits = ArrayList<Bit>()
@@ -1632,7 +1806,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
 
     fun start() {
         warm()
-        hp = 6; maxHp = 6; keys = 0; glim = 0; guardians = 0; room = 1; entry = 2
+        maxHp = 6 + 2 * Gear.hearts(); hp = maxHp; keys = 0; glim = 0; guardians = 0; room = 1; entry = 2; lastAltar = -10
         phase = 1; phaseT = 0f
         makeRoom()
         onStart?.invoke(); syncMusic()
@@ -1646,9 +1820,27 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val r = java.util.Random(seed)
         for (c in 0 until COLS) for (rr in 0 until ROWS) solid[idx(c, rr)] = c == 0 || rr == 0 || c == COLS - 1 || rr == ROWS - 1
         pots.clear(); crystals.clear(); foes.clear(); drops.clear(); orbs.clear(); bits.clear()
-        plateX = -1; chestX = -1; chestState = 0; bTx = -1
+        plateX = -1; chestX = -1; chestState = 0; chestKind = 0; bTx = -1
+        altarSong = -1; altarSolved = false; altarOn = -1; altarPlayed.clear(); java.util.Arrays.fill(altarLit, 0f)
+        shieldUp = Gear.has("shield"); ivx = 0f; ivy = 0f
         exit = listOf(0, 1, 2, 3).filter { it != entry }.let { it[r.nextInt(it.size)] }
-        kind = when { room % 5 == 0 -> 3; room == 1 -> 0; else -> { val q = r.nextFloat(); if (q < 0.45f) 0 else if (q < 0.75f) 1 else 2 } }
+        kind = when {
+            room % 5 == 0 -> 3
+            room == 1 -> 0
+            else -> {
+                val q = r.nextFloat()
+                when {
+                    q < 0.3f -> 0
+                    q < 0.47f -> 1
+                    q < 0.62f -> 2
+                    q < 0.75f && room >= 3 -> 4
+                    q < 0.87f && room >= 4 -> 5
+                    room - lastAltar >= 4 -> 6
+                    else -> 0
+                }
+            }
+        }
+        if (kind == 6) lastAltar = room
         roomName = Road.roomName(r)
         roomT = 0f
         val (ec, er) = doorAt(entry)
@@ -1660,7 +1852,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val depth = room
         fun foe(k: Int) {
             val (c, rr) = spot()
-            foes.add(Foe(k, c + 0.5f, rr + 0.5f).apply { hp = when (k) { 2 -> if (depth > 8) 3 else 2; else -> if (depth > 8) 2 else 1 }; st = r.nextFloat() })
+            foes.add(Foe(k, c + 0.5f, rr + 0.5f).apply { hp = when (k) { 2, 3 -> if (depth > 8) 3 else 2; 4 -> 1; else -> if (depth > 8) 2 else 1 }; st = r.nextFloat() })
         }
         when (kind) {
             0 -> { exitState = 1; repeat(minOf(7, 2 + room / 2)) { foe(if (room >= 4 && r.nextFloat() < 0.3f) 2 else if (room >= 2 && r.nextFloat() < 0.4f) 1 else 0) } }
@@ -1679,6 +1871,16 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 repeat(1 + room / 4) { foe(0) }
             }
             2 -> { exitState = 0; repeat(3) { val (c, rr) = spot(); crystals.add(floatArrayOf(c.toFloat(), rr.toFloat(), 0f, 0f)) }; repeat(1 + room / 3) { foe(if (room >= 3 && r.nextFloat() < 0.5f) 1 else 0) } }
+            4 -> { exitState = 1; repeat(minOf(6, 2 + room / 3)) { val q = r.nextFloat(); foe(if (q < 0.5f) 3 else if (q < 0.75f) 1 else 0) } }
+            5 -> { exitState = 1; repeat(minOf(6, 2 + room / 3)) { foe(if (r.nextFloat() < 0.65f) 4 else 0) } }
+            6 -> {
+                exitState = 2
+                tabletRow = if (entry == 0) 6 else 2
+                for (c in 4..6) solid[idx(c, tabletRow)] = true
+                altarSong = r.nextInt(Songs.ALL.size)
+                altarKnown = Songs.ALL[altarSong].key in Songs.learned(context)
+                pots.removeAll { pt -> ALTAR.any { it[0] == pt[0] && it[1] == pt[1] } || (pt[1] == tabletRow && pt[0] in 4..6) }
+            }
             else -> {
                 exitState = 0
                 val bk = (room / 5 - 1) % 3
@@ -1689,7 +1891,15 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         bg = null
         onRoom?.invoke(room)
         if (room > best) best = room
-        say(when (kind) { 0 -> "Something stirs. The door is locked."; 1 -> "A stone block, and a plate in the floor."; 2 -> "Three dark crystals. Light them all."; else -> "A guardian wakes." })
+        say(when (kind) {
+            0 -> "Something stirs. The door is locked."
+            1 -> "A stone block, and a plate in the floor."
+            2 -> "Three dark crystals. Light them all."
+            4 -> if (Gear.has("lantern")) "Pitch dark. Your lantern pushes it back." else "Pitch dark. A lantern would help in here."
+            5 -> "The floor is ice. Careful how you stop."
+            6 -> if (altarKnown) "Runes in the floor. The tablet names a song you know. Walk it." else "Runes in the floor. The tablet names a song you haven't learned yet."
+            else -> "A guardian wakes."
+        })
     }
 
     private fun say(s: String) { msg = s; msgT = phaseT }
@@ -1772,7 +1982,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             if (!inArc(f.x, f.y, range + (if (f.big) 0.8f else 0f), arc)) continue
             if (f.kind == 11 && f.state != 3) { say("The shell is too hard. Make it crash into a wall."); synth.play(Sounds.pop, 0.5f); continue }
             if (f.kind == 12 && f.state != 1) { synth.play(Sounds.pop, 0.4f); continue }
-            f.hp--; f.flash = 0.25f
+            f.hp -= if (Gear.has("sword")) 2 else 1; f.flash = 0.25f
             val dx = f.x - hx; val dy = f.y - hy; val m = maxOf(0.1f, hypot(dx, dy))
             if (!f.big) { f.vx = dx / m * 6f; f.vy = dy / m * 6f; f.st = 0.25f; f.state = 9 }
             synth.play(Sounds.kick, 0.5f); synth.play(Sounds.pop, 0.4f)
@@ -1793,8 +2003,15 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
 
     private fun hurt(n: Int, fromX: Float, fromY: Float) {
         if (inv > 0f || phase != 1) return
-        hp -= n; inv = 1.1f
         val dx = hx - fromX; val dy = hy - fromY; val m = maxOf(0.1f, hypot(dx, dy)); kx = dx / m * 7f; ky = dy / m * 7f
+        if (shieldUp) {
+            // the pot lid takes the first hit in a room
+            shieldUp = false; shieldFlash = 0.5f; inv = 0.8f
+            synth.play(Sounds.pop, 0.7f); synth.play(Sounds.bell(Sounds.midi(64), 0.3f), 0.4f)
+            repeat(6) { bits.add(Bit(hx - dx / m * 0.3f, hy - dy / m * 0.3f, (rnd.nextFloat() - 0.5f) * 5f, -rnd.nextFloat() * 4f, argb(0xFFC9D2DA))) }
+            return
+        }
+        hp -= n; inv = 1.1f
         synth.play(Wind.ouch, 0.7f); performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         if (hp <= 0) { hp = 0; phase = 3; phaseT = 0f; syncMusic(); onOver?.invoke(room) }
     }
@@ -1821,12 +2038,41 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         // move
         var mx = stickX; var my = stickY
         if (abs(mx) > 0.15f || abs(my) > 0.15f) { val m = hypot(mx, my); fx = mx / m; fy = my / m } else { mx = 0f; my = 0f }
-        val speed = 4.2f * (if (spin >= 0f) 0.3f else 1f)
+        val speed = 4.2f * (if (spin >= 0f) 0.3f else 1f) * (if (Gear.has("boots")) 1.15f else 1f)
         var vx = mx * speed + kx; var vy = my * speed + ky
+        if (kind == 5) {
+            // ice: you keep sliding, and it takes a moment to turn
+            ivx += (mx * speed - ivx) * minOf(1f, s * 1.5f); ivy += (my * speed - ivy) * minOf(1f, s * 1.5f)
+            vx = ivx + kx; vy = ivy + ky
+        }
         kx *= maxOf(0f, 1f - s * 8f); ky *= maxOf(0f, 1f - s * 8f)
         val rad = 0.3f
-        if (!blocked(hx + vx * s, hy, rad)) hx += vx * s else vx = 0f
-        if (!blocked(hx, hy + vy * s, rad)) hy += vy * s else vy = 0f
+        if (!blocked(hx + vx * s, hy, rad)) hx += vx * s else { vx = 0f; ivx *= -0.3f }
+        if (!blocked(hx, hy + vy * s, rad)) hy += vy * s else { vy = 0f; ivy *= -0.3f }
+        if (shieldFlash > 0f) shieldFlash -= s
+        // the rune altar: stepping on a stone plays its note; walk the song on the tablet to open it
+        if (kind == 6 && altarSong >= 0) {
+            val tc = hx.toInt(); val tr = hy.toInt()
+            val k = ALTAR.indexOfFirst { it[0] == tc && it[1] == tr }
+            if (k != altarOn) {
+                altarOn = k
+                if (k >= 0 && !altarSolved) {
+                    altarPlayed.add(k); if (altarPlayed.size > 12) altarPlayed.removeAt(0)
+                    altarLit[k] = 1f
+                    synth.play(Wind.tone(Wind.NOTES[k], 0.5f), 0.6f)
+                    val want = Songs.ALL[altarSong].notes.toList()
+                    if (altarPlayed.size >= want.size && altarPlayed.takeLast(want.size) == want) {
+                        altarSolved = true
+                        val cr = if (tabletRow == 2) 6 else 2
+                        chestX = 5; chestY = cr; if (hypot(hx - 5.5f, hy - (cr + 0.5f)) < 1.2f) { chestY = 4 }
+                        chestState = 1; chestKind = 1
+                        say("The runes answer. A chest rises out of the floor."); synth.play(Wind.solved, 0.7f)
+                        onAltar?.invoke()
+                    }
+                }
+            }
+            for (i in 0..5) if (altarLit[i] > 0f) altarLit[i] = maxOf(0f, altarLit[i] - s * 0.7f)
+        }
         // push the block
         if (bTx >= 0 && bMove >= 1f && exitState != 2) {
             val ddx = if (abs(mx) > 0.7f) (if (mx > 0) 1 else -1) else 0; val ddy = if (abs(my) > 0.7f) (if (my > 0) 1 else -1) else 0
@@ -1865,8 +2111,14 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 onBoss?.invoke()
             } else { val q = rnd.nextFloat(); if (q < 0.18f && hp < maxHp) drops.add(Drop(0, f.x, f.y)) else if (q < 0.5f) drops.add(Drop(1, f.x, f.y)) }
             glim += if (f.big) 10 else 1
+            Purse.add(context, if (f.big) 10 else 1)
+            Beasts.add(context, f.kind)
         }
-        if (kind == 0 && foes.isEmpty() && chestState == 0) { chestX = 5; chestY = 4; if (hypot(hx - 5.5f, hy - 4.5f) < 1.2f) chestX = 3; chestState = 1; say("A chest appears."); synth.play(Wind.solved, 0.5f) }
+        if ((kind == 0 || kind == 4 || kind == 5) && foes.isEmpty() && chestState == 0) {
+            chestX = 5; chestY = 4; if (hypot(hx - 5.5f, hy - 4.5f) < 1.2f) chestX = 3; chestState = 1; say("A chest appears."); synth.play(Wind.solved, 0.5f)
+            if (kind == 4) onDark?.invoke()
+            if (kind == 5) onIce?.invoke()
+        }
         if (kind == 3 && foes.isEmpty() && drops.none { it.kind == 3 } && exitState != 2) openExit("The way forward opens.")
         // orbs from the totem
         val oi = orbs.iterator()
@@ -1875,7 +2127,13 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             if (hypot(o.x - hx, o.y - hy) < 0.45f) { hurt(1, o.x, o.y); oi.remove() } }
         // the chest
         if (chestState == 1 && hypot(hx - (chestX + 0.5f), hy - (chestY + 0.5f)) < 1.05f && (abs(mx) > 0f || swing >= 0f)) {
-            chestState = 2; keys++; say("Found a key. The locked door is waiting."); synth.play(Wind.treasure, 0.6f); onKey?.invoke()
+            chestState = 2
+            if (chestKind == 1) {
+                // the altar's treasure: a spray of glimmers, and sometimes a heart
+                for (k in 0 until 10) { val a = k * 2 * PI.toFloat() / 10; drops.add(Drop(1, (chestX + 0.5f + cos(a) * 1.1f).coerceIn(1.3f, COLS - 1.3f), (chestY + 0.5f + sin(a) * 1.1f).coerceIn(1.3f, ROWS - 1.3f))) }
+                if (rnd.nextFloat() < 0.3f) drops.add(Drop(3, chestX + 0.5f, (chestY - 1 + 0.5f).coerceAtLeast(1.5f)))
+                say("Treasure! Glimmers everywhere."); synth.play(Wind.treasure, 0.7f)
+            } else { keys++; say("Found a key. The locked door is waiting."); synth.play(Wind.treasure, 0.6f); onKey?.invoke() }
         }
         // drops
         val di = drops.iterator()
@@ -1884,7 +2142,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             if (hypot(dr.x - hx, dr.y - hy) < 0.6f) {
                 when (dr.kind) {
                     0 -> { hp = minOf(maxHp, hp + 2); synth.play(Sounds.bell(Sounds.midi(88), 0.4f), 0.4f) }
-                    1 -> { glim += 1; synth.play(Sounds.bell(Sounds.midi(96), 0.25f), 0.3f) }
+                    1 -> { glim += 1; Purse.add(context, 1); synth.play(Sounds.bell(Sounds.midi(96), 0.25f), 0.3f) }
                     else -> { maxHp = minOf(20, maxHp + 2); hp = maxHp; say("Your heart grows stronger."); synth.play(Wind.treasure, 0.7f); onHeart?.invoke() }
                 }
                 di.remove()
@@ -1934,6 +2192,20 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 }
                 if (dist < 0.55f) hurt(2, f.x, f.y)
             }
+            3 -> {
+                // the shade: drifts straight at you over everything; a lantern slows it down
+                val sp = if (Gear.has("lantern") && dist < 3.5f) 0.55f else 1.2f
+                move(dx / dist * sp, dy / dist * sp, 0.3f, true)
+                if (dist < 0.5f) hurt(1, f.x, f.y)
+            }
+            4 -> {
+                // the snow puff: bounces around the room at a steady clip
+                val m = hypot(f.vx, f.vy)
+                if (m < 0.05f) { val a = rnd.nextFloat() * 2 * PI.toFloat(); f.vx = cos(a) * 3.2f; f.vy = sin(a) * 3.2f } else if (m < 3f) { f.vx *= 3.2f / m; f.vy *= 3.2f / m }
+                if (blocked(f.x + f.vx * s, f.y, 0.28f)) f.vx = -f.vx else f.x += f.vx * s
+                if (blocked(f.x, f.y + f.vy * s, 0.28f)) f.vy = -f.vy else f.y += f.vy * s
+                if (dist < 0.5f) hurt(1, f.x, f.y)
+            }
             11 -> {
                 // the armoured beetle: aims, charges, crashes into walls and flips over
                 f.st -= s
@@ -1980,7 +2252,12 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bm); val q = Paint(Paint.ANTI_ALIAS_FLAG)
         val r = java.util.Random(seed)
-        val tint = when ((room - 1) / 5 % 3) { 0 -> argb(0xFF3B4A43); 1 -> argb(0xFF4A4338); else -> argb(0xFF3A4152) }
+        val tint = when {
+            kind == 4 -> argb(0xFF222C28)
+            kind == 5 -> argb(0xFF4A5E6E)
+            kind == 6 -> argb(0xFF3E3A52)
+            else -> when ((room - 1) / 5 % 3) { 0 -> argb(0xFF3B4A43); 1 -> argb(0xFF4A4338); else -> argb(0xFF3A4152) }
+        }
         for (cc in 0 until COLS) for (rr in 0 until ROWS) {
             val x = ox + cc * ts; val y = oy + rr * ts
             if (solid[idx(cc, rr)] && (cc == 0 || rr == 0 || cc == COLS - 1 || rr == ROWS - 1)) {
@@ -1988,9 +2265,17 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 q.color = mixc(tint, INK, 0.35f)
                 for (k in 0..2) { val by = y + k * ts / 3; val off = if (k % 2 == 0) 0f else ts / 2; c.drawRect(x + off + 1f, by + 1f, x + off + ts / 2 - 1f, by + ts / 3 - 1f, q); c.drawRect(x + off - ts / 2 + 1f, by + 1f, x + off - 1f, by + ts / 3 - 1f, q) }
             } else {
-                q.color = mixc(tint, argb(0xFF5A6A62), r.nextFloat() * 0.25f); c.drawRect(x + 0.8f, y + 0.8f, x + ts - 0.8f, y + ts - 0.8f, q)
-                q.color = al(WHITE, 0.04f); c.drawRect(x + 0.8f, y + 0.8f, x + ts - 0.8f, y + ts * 0.15f, q)
-                if (r.nextFloat() < 0.12f) { q.color = al(0xFF6AA05A, 0.35f); c.drawCircle(x + ts * r.nextFloat(), y + ts * r.nextFloat(), ts * 0.12f, q) }
+                if (kind == 5) {
+                    // ice: pale blue, with streaks of shine
+                    q.color = mixc(argb(0xFFB8D8E8), argb(0xFFE4F2F8), r.nextFloat() * 0.6f); c.drawRect(x + 0.5f, y + 0.5f, x + ts - 0.5f, y + ts - 0.5f, q)
+                    q.style = Paint.Style.STROKE; q.strokeWidth = maxOf(1f, ts * 0.04f); q.color = al(WHITE, 0.7f)
+                    if (r.nextFloat() < 0.4f) { val sx = x + ts * r.nextFloat() * 0.5f; val sy = y + ts * (0.3f + r.nextFloat() * 0.5f); c.drawLine(sx, sy, sx + ts * 0.35f, sy - ts * 0.2f, q) }
+                    q.style = Paint.Style.FILL
+                } else {
+                    q.color = mixc(tint, argb(0xFF5A6A62), r.nextFloat() * 0.25f); c.drawRect(x + 0.8f, y + 0.8f, x + ts - 0.8f, y + ts - 0.8f, q)
+                    q.color = al(WHITE, 0.04f); c.drawRect(x + 0.8f, y + 0.8f, x + ts - 0.8f, y + ts * 0.15f, q)
+                    if (r.nextFloat() < 0.12f && kind != 4) { q.color = al(0xFF6AA05A, 0.35f); c.drawCircle(x + ts * r.nextFloat(), y + ts * r.nextFloat(), ts * 0.12f, q) }
+                }
             }
         }
         // inner wall shadow
@@ -2026,14 +2311,16 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 else -> { p.color = al(GOLD_LT, 0.25f + 0.15f * sin(phaseT * 4f)); canvas.drawRoundRect(x + ts * 0.2f, y + ts * 0.2f, x + ts * 0.8f, y + ts * 0.8f, ts * 0.25f, ts * 0.25f, p) }
             }
         }
-        // torches on the walls
-        for ((c, r) in listOf(2 to 0, 8 to 0, 2 to 8, 8 to 8)) {
+        // torches on the walls (out, in the dark rooms)
+        if (kind != 4) for ((c, r) in listOf(2 to 0, 8 to 0, 2 to 8, 8 to 8)) {
             val x = ox + (c + 0.5f) * ts; val y = oy + (r + 0.5f) * ts
             val fl = 0.8f + 0.2f * sin(phaseT * 13f + c) * sin(phaseT * 7f + r)
             p.shader = RadialGradient(x, y, ts * 2.2f * fl, intArrayOf(al(0xFFFFB060, 0.22f), al(0xFFFFB060, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 2.2f * fl, p); p.shader = null
             p.color = argb(0xFFFF8A3A); canvas.drawOval(x - ts * 0.12f, y - ts * 0.3f * fl, x + ts * 0.12f, y + ts * 0.05f, p)
             p.color = argb(0xFFFFE07A); canvas.drawOval(x - ts * 0.06f, y - ts * 0.18f * fl, x + ts * 0.06f, y + ts * 0.02f, p)
         }
+        // the rune altar
+        if (kind == 6 && altarSong >= 0) drawAltar(canvas)
         // things in the room
         for (pt in pots) if (pt[2] == 0) drawPot(canvas, ox + (pt[0] + 0.5f) * ts, oy + (pt[1] + 0.5f) * ts)
         if (plateX >= 0 && exitState == 2) { p.color = al(GOLD, 0.4f + 0.2f * sin(phaseT * 5f)); canvas.drawRect(ox + plateX * ts + ts * 0.16f, oy + plateY * ts + ts * 0.16f, ox + plateX * ts + ts * 0.84f, oy + plateY * ts + ts * 0.84f, p) }
@@ -2055,10 +2342,21 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             p.shader = RadialGradient(x, y, ts * 0.4f, intArrayOf(argb(0xFFFFFFFF), argb(0xFFB06AFF), al(0xFFB06AFF, 0f)), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.4f, p); p.shader = null }
         drawHero(canvas)
         for (bt in bits) { p.color = al(bt.c, 1f - bt.age / 0.7f); canvas.drawRect(ox + bt.x * ts - 2 * d, oy + bt.y * ts - 2 * d, ox + bt.x * ts + 2 * d, oy + bt.y * ts + 2 * d, p) }
-        // a pool of light around the hero; the rest of the room in shadow
+        // a pool of light around the hero; the rest of the room in shadow (nearly black in the dark rooms)
         val hxp = ox + hx * ts; val hyp = oy + hy * ts
-        p.shader = RadialGradient(hxp, hyp, ts * 5.5f, intArrayOf(0, al(0xFF000000, 0.1f), al(0xFF000000, 0.5f)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p); p.shader = null
+        if (kind == 4) {
+            val lr = ts * (if (Gear.has("lantern")) 3.9f else 2.1f) * (0.97f + 0.03f * sin(phaseT * 9f))
+            p.shader = RadialGradient(hxp, hyp, lr, intArrayOf(0, al(0xFF000000, 0.25f), al(0xFF020403, 0.97f)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p); p.shader = null
+            // eyes in the dark
+            for (f in foes) if (hypot(f.x - hx, f.y - hy) * ts > lr * 0.8f) {
+                val ex = ox + f.x * ts; val ey = oy + f.y * ts - ts * 0.08f; val blink = ((phaseT + f.x) % 3.1f) < 0.12f
+                if (!blink) { p.color = if (f.kind == 3) argb(0xFFB8F0FF) else argb(0xFFFF6A5A); canvas.drawCircle(ex - ts * 0.1f, ey, ts * 0.045f, p); canvas.drawCircle(ex + ts * 0.1f, ey, ts * 0.045f, p) }
+            }
+        } else {
+            p.shader = RadialGradient(hxp, hyp, ts * 5.5f, intArrayOf(0, al(0xFF000000, 0.1f), al(0xFF000000, 0.5f)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p); p.shader = null
+        }
         if (roomT < 2.4f) {
             val a = minOf(1f, (2.4f - roomT) * 2f)
             tp.typeface = Rune.title; tp.textSize = 18 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(TEXT, a)
@@ -2097,6 +2395,34 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         if (lit && exitState == 0) { p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = al(0xFF7FE0FF, 0.8f); canvas.drawArc(x - ts * 0.42f, y - ts * 0.55f, x + ts * 0.42f, y + ts * 0.3f, -90f, 360f * (left / 9f), false, p); p.style = Paint.Style.FILL }
     }
 
+    /** The altar: six rune stones set in the floor, and a stone tablet with the song's name (and its runes, if you know it). */
+    private fun drawAltar(canvas: Canvas) {
+        for ((k, a) in ALTAR.withIndex()) {
+            val x = ox + (a[0] + 0.5f) * ts; val y = oy + (a[1] + 0.5f) * ts
+            val lit = altarLit[k] + (if (altarSolved) 0.6f + 0.3f * sin(phaseT * 3f + k) else 0f)
+            if (lit > 0.05f) { p.shader = RadialGradient(x, y, ts * 0.9f, intArrayOf(al(RUNE_COL[k], 0.55f * lit.coerceAtMost(1f)), al(RUNE_COL[k], 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(x, y, ts * 0.9f, p); p.shader = null }
+            p.color = argb(0xFF4A4A5E); canvas.drawRoundRect(x - ts * 0.42f, y - ts * 0.42f, x + ts * 0.42f, y + ts * 0.42f, ts * 0.12f, ts * 0.12f, p)
+            p.color = argb(0xFF5E5E74); canvas.drawRoundRect(x - ts * 0.38f, y - ts * 0.4f, x + ts * 0.38f, y + ts * 0.2f, ts * 0.1f, ts * 0.1f, p)
+            rune(canvas, p, path, k, x, y - ts * 0.04f, ts * 0.22f, if (lit > 0.05f) mixc(argb(0xFF9A9AB0), RUNE_COL[k], lit.coerceAtMost(1f)) else argb(0xFF9A9AB0), maxOf(1.4f, ts * 0.06f))
+        }
+        // the tablet, standing over three tiles
+        val l = ox + 4.1f * ts; val r = ox + 6.9f * ts; val t = oy + (tabletRow - 0.85f) * ts; val b = oy + (tabletRow + 0.95f) * ts
+        p.color = al(0xFF000000, 0.35f); canvas.drawRoundRect(l + 3 * d, t + 4 * d, r + 3 * d, b + 4 * d, ts * 0.2f, ts * 0.2f, p)
+        p.shader = LinearGradient(0f, t, 0f, b, argb(0xFF8A8478), argb(0xFF5E5A52), Shader.TileMode.CLAMP); canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = INK; canvas.drawRoundRect(l, t, r, b, ts * 0.2f, ts * 0.2f, p)
+        p.color = al(GOLD, 0.5f); p.strokeWidth = 1 * d; canvas.drawRoundRect(l + 3 * d, t + 3 * d, r - 3 * d, b - 3 * d, ts * 0.15f, ts * 0.15f, p); p.style = Paint.Style.FILL
+        val song = Songs.ALL[altarSong]
+        tp.typeface = Rune.title; tp.textSize = ts * 0.3f; tp.textAlign = Paint.Align.CENTER; tp.color = if (altarSolved) GOLD_LT else argb(0xFF2A2620)
+        if (tp.measureText(song.name.uppercase()) > (r - l) * 0.88f) tp.textSize *= (r - l) * 0.88f / tp.measureText(song.name.uppercase())
+        canvas.drawText(song.name.uppercase(), (l + r) / 2, t + ts * 0.62f, tp); tp.textAlign = Paint.Align.LEFT
+        val step = (r - l) * 0.8f / 6
+        for (i in 0 until 6) {
+            val cx = l + (r - l) * 0.1f + step * (i + 0.5f); val cy = t + ts * 1.22f
+            if (altarKnown || altarSolved) rune(canvas, p, path, song.notes[i], cx, cy, ts * 0.13f, if (altarSolved) RUNE_COL[song.notes[i]] else argb(0xFF2A2620), maxOf(1.2f, ts * 0.045f))
+            else { tp.typeface = Rune.title; tp.textSize = ts * 0.28f; tp.color = argb(0xFF2A2620); tp.textAlign = Paint.Align.CENTER; canvas.drawText("?", cx, cy + ts * 0.1f, tp); tp.textAlign = Paint.Align.LEFT }
+        }
+    }
+
     private fun drawChest(canvas: Canvas, x: Float, y: Float, opened: Boolean) {
         val w2 = ts * 0.4f; val h2 = ts * 0.28f
         path.reset(); path.addRect(x - w2, y - h2 * 0.2f, x + w2, y + h2, Path.Direction.CW); inked(canvas, p, path, argb(0xFF7A4A24), 1.2f * d)
@@ -2110,6 +2436,24 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val x = ox + f.x * ts; val y = oy + f.y * ts
         val fl = f.flash > 0f && ((f.flash * 30f).toInt() % 2 == 0)
         when (f.kind) {
+            3 -> {
+                val r = ts * 0.4f; val wob = sin(f.t * 5f) * ts * 0.05f; val bob = sin(f.t * 2.2f) * ts * 0.06f
+                path.reset(); path.moveTo(x - r, y + r * 0.7f + bob); path.cubicTo(x - r * 1.1f, y - r * 1.25f + bob, x + r * 1.1f, y - r * 1.25f + bob, x + r, y + r * 0.7f + bob)
+                path.quadTo(x + r * 0.66f, y + r * 0.4f + wob + bob, x + r * 0.33f, y + r * 0.85f + bob); path.quadTo(x, y + r * 0.45f - wob + bob, x - r * 0.33f, y + r * 0.85f + bob)
+                path.quadTo(x - r * 0.66f, y + r * 0.4f + wob + bob, x - r, y + r * 0.7f + bob); path.close()
+                p.style = Paint.Style.FILL; p.color = if (fl) WHITE else al(0xFF1A1426, 0.9f); canvas.drawPath(path, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = al(0xFF8A6AFF, 0.6f); canvas.drawPath(path, p); p.style = Paint.Style.FILL
+                p.color = argb(0xFFB8F0FF); canvas.drawCircle(x - r * 0.3f, y - r * 0.15f + bob, r * 0.13f, p); canvas.drawCircle(x + r * 0.3f, y - r * 0.15f + bob, r * 0.13f, p)
+            }
+            4 -> {
+                val r = ts * 0.3f; val sq = 1f + 0.08f * sin(f.t * 12f)
+                p.color = al(0xFF000000, 0.25f); canvas.drawOval(x - r, y + r * 0.6f, x + r, y + r * 0.95f, p)
+                p.color = if (fl) argb(0xFFFFE07A) else argb(0xFFF4F8FC)
+                for (k in 0 until 8) { val a = k * PI.toFloat() / 4 + f.t; canvas.drawCircle(x + cos(a) * r * 0.85f * sq, y + sin(a) * r * 0.85f / sq, r * 0.35f, p) }
+                path.reset(); path.addOval(x - r * sq, y - r / sq, x + r * sq, y + r / sq, Path.Direction.CW); inked(canvas, p, path, if (fl) argb(0xFFFFE07A) else argb(0xFFF4F8FC), 1.1f * d, argb(0xFF6A8AB0))
+                p.color = INK; canvas.drawCircle(x - r * 0.3f, y - r * 0.1f, r * 0.11f, p); canvas.drawCircle(x + r * 0.3f, y - r * 0.1f, r * 0.11f, p)
+                p.color = al(0xFFE88AA0, 0.7f); canvas.drawCircle(x - r * 0.52f, y + r * 0.18f, r * 0.12f, p); canvas.drawCircle(x + r * 0.52f, y + r * 0.18f, r * 0.12f, p)
+            }
             0, 10 -> {
                 val r = ts * (if (f.kind == 10) 0.95f else 0.32f)
                 val sq = if (f.state == 1) 0.85f else 1f + 0.06f * sin(f.t * 8f)
@@ -2209,7 +2553,12 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         path.reset(); path.addRoundRect(-8 * u, -4 * u, 8 * u, 10 * u, 5 * u, 5 * u, Path.Direction.CW); inked(canvas, p, path, TUNIC, 1.2f * u)
         p.color = LEATHER; canvas.drawRect(-7.5f * u, 4 * u, 7.5f * u, 6 * u, p)
         if (swing < 0f && spin < 0f) { p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = 2 * u; p.color = STEEL; canvas.drawLine(8 * u, 2 * u, 14 * u, -6 * u, p); p.style = Paint.Style.FILL }
-        path.reset(); path.addRoundRect(-7 * u, -6 * u, 7 * u, -2 * u, 2 * u, 2 * u, Path.Direction.CW); inked(canvas, p, path, SCARF, u)
+        path.reset(); path.addRoundRect(-7 * u, -6 * u, 7 * u, -2 * u, 2 * u, 2 * u, Path.Direction.CW); inked(canvas, p, path, scarfColor(), u)
+        if (Gear.has("shield")) {
+            // the pot lid on the back, shining when it's ready
+            path.reset(); path.addCircle(-8 * u, 3 * u, 5 * u, Path.Direction.CW); inked(canvas, p, path, if (shieldUp) argb(0xFFB8C0C8) else argb(0xFF6A727A), u)
+            if (shieldUp) { p.color = al(WHITE, 0.6f); canvas.drawCircle(-9.5f * u, 1.5f * u, 1.2f * u, p) }
+        }
         for (s in floatArrayOf(-1f, 1f)) { path.reset(); path.moveTo(s * 7 * u, -13 * u); path.lineTo(s * 8 * u, -22 * u); path.lineTo(s * 2 * u, -17 * u); path.close(); inked(canvas, p, path, FUR, 1.2f * u) }
         path.reset(); path.addOval(-8.5f * u, -20 * u, 8.5f * u, -5 * u, Path.Direction.CW); inked(canvas, p, path, FUR, 1.2f * u)
         if (!back) {
@@ -2217,7 +2566,9 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             p.color = INK; canvas.drawOval(-5 * u + lx, -15 * u, -2 * u + lx, -11 * u, p); canvas.drawOval(2 * u + lx, -15 * u, 5 * u + lx, -11 * u, p)
             p.color = argb(0xFFE88AA0); canvas.drawCircle(lx, -9.5f * u, 1 * u, p)
         } else { p.color = FUR_DK; for (k in -1..1) canvas.drawRect(k * 3 * u - 0.8f * u, -19 * u, k * 3 * u + 0.8f * u, -14 * u, p) }
+        if (Gear.hat > 0) { canvas.save(); canvas.translate(0f, -11.5f * u); drawHat(canvas, p, path, Gear.hat, u * 0.95f, 1.1f * u); canvas.restore() }
         canvas.restore()
+        if (shieldFlash > 0f) { p.style = Paint.Style.STROKE; p.strokeWidth = 3 * d; p.color = al(WHITE, shieldFlash / 0.5f); canvas.drawCircle(x, y - ts * 0.1f, ts * (0.9f - shieldFlash * 0.6f), p); p.style = Paint.Style.FILL }
     }
 
     private fun hud(canvas: Canvas, w: Float) {
@@ -2233,6 +2584,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         gem(canvas, p, path, w - 120 * d, 19 * d, 7 * d, argb(0xFF5FD38A))
         tp.textSize = 12 * d; canvas.drawText("$glim", w - 110 * d, 23.5f * d, tp)
         if (keys > 0) { drawKey(canvas, w - 170 * d, 19 * d); canvas.drawText("×$keys", w - 160 * d, 23.5f * d, tp) }
+        if (Gear.has("shield")) { val sx = w - 133 * d; p.color = if (shieldUp) argb(0xFFB8C0C8) else al(0xFF6A727A, 0.5f); canvas.drawCircle(sx, 19 * d, 6 * d, p); p.color = argb(0xFF7A5230); canvas.drawCircle(sx, 19 * d, 1.8f * d, p) }
     }
 
     private fun drawKey(canvas: Canvas, x: Float, y: Float) {
@@ -2287,23 +2639,43 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             Triple("Use the stick to move and the gold button to swing.", 13.5f, TEXT),
             Triple("Hold the button, then let go, to spin.", 13.5f, TEXT),
             Triple("Beat everything in a room for a key. Push blocks onto plates. Light every crystal before they go out.", 13.5f, TEXT),
-            Triple("Every fifth room, a guardian. Pots have hearts in them, sometimes.", 13.5f, SUBT),
+            Triple("Deeper down: dark rooms, ice, and rune altars that open for the right song. Every fifth room, a guardian.", 13.5f, SUBT),
+            Triple(gearLine(), 12.5f, GOLD),
             Triple(if (best > 1) "deepest: room $best · tap to enter" else "tap to enter", 17f, GOLD_LT)))
+    }
+
+    private fun gearLine(): String {
+        val bits = mutableListOf("${3 + Gear.hearts()} hearts")
+        if (Gear.has("sword")) bits.add("keen sword")
+        if (Gear.has("boots")) bits.add("quick boots")
+        if (Gear.has("shield")) bits.add("pot-lid shield")
+        if (Gear.has("lantern")) bits.add("lantern")
+        return "you bring: " + bits.joinToString(" · ")
     }
 
     private fun drawOver(canvas: Canvas, w: Float, h: Float) {
         panelText(canvas, w, h, listOf(
             Triple("YOUR JOURNEY PAUSES HERE", 20f, GOLD),
             Triple("You reached room $room.", 15f, TEXT),
-            Triple("guardians: $guardians · glimmers: $glim", 13f, SUBT),
+            Triple("guardians: $guardians · glimmers banked: $glim", 13f, SUBT),
             Triple(if (room >= best) "Your deepest yet." else "Deepest: room $best", 15f, GOLD_LT),
             Triple("tap to try again", 13f, SUBT)))
+    }
+
+    /** A creature on its own, for the bestiary: [size] stands in for a tile. */
+    internal fun portrait(canvas: Canvas, kind: Int, cx: Float, cy: Float, size: Float, clock: Float) {
+        ts = size; ox = 0f; oy = 0f; phaseT = clock; room = 1
+        hx = cx / size; hy = cy / size + 3f
+        val f = Foe(kind, cx / size, cy / size).apply { t = clock; state = if (kind == 12) 1 else 0 }
+        drawFoe(canvas, f)
     }
 
     private companion object {
         const val COLS = 11
         const val ROWS = 9
         val YELLOW_STAR = 0xFFFFE07A.toInt()
+        /** The altar's six rune stones, in a ring around the middle of the room (column, row), one per note. */
+        val ALTAR = arrayOf(intArrayOf(3, 4), intArrayOf(4, 3), intArrayOf(6, 3), intArrayOf(7, 4), intArrayOf(6, 5), intArrayOf(4, 5))
     }
 }
 
@@ -2318,6 +2690,10 @@ internal fun MainActivity.shrineScreen() {
     game.onBoss = { achieve("shrine_boss") }
     game.onHeart = { achieve("shrine_heart") }
     game.onRoom = { n -> if (n >= 15) achieve("shrine_deep"); if (n > lp.getInt("shrine_best", 0)) lp.edit().putInt("shrine_best", n).apply() }
+    game.onDark = { Tally.bump(this, "dark"); achieve("shrine_dark") }
+    game.onIce = { Tally.bump(this, "ice"); achieve("shrine_ice") }
+    game.onAltar = { Tally.bump(this, "altars"); achieve("shrine_altar") }
+    game.onOver = { if (Beasts.counts(this).size >= Beasts.ALL.size) achieve("song_beasts"); if (Purse.get(this) >= 500) achieve("song_rich") }
     content.addView(game, lin(-1, dp(560)).apply { setMargins(0, 0, 0, dp(12)) })
     val r = row()
     val music = Btn(this, if (game.musicOn) "Music: on" else "Music: off", Btn.QUIET)
@@ -2331,7 +2707,7 @@ internal fun MainActivity.shrineScreen() {
     game.onStart = { achieve("shrine_first"); go.setLabel("Start over") }
     r.addView(go, lin(0, -2, 1f))
     content.addView(r, lpm(0, 10))
-    content.addView(caption("You can use two thumbs: one on the stick, one on the sword. Rooms change every time you go in."), lpm(0, 24))
+    content.addView(caption("You can use two thumbs: one on the stick, one on the sword. Rooms change every time you go in. Glimmers you pick up are banked straight away, even if the run ends."), lpm(0, 24))
 }
 
 // =================================================================== the road: one page, three places
@@ -2341,17 +2717,93 @@ object Road {
     private val ADJ = listOf("Mossy", "Dripping", "Quiet", "Sunken", "Forgotten", "Echoing", "Crooked", "Dusty", "Flooded", "Hollow", "Glimmering", "Narrow")
     private val NOUN = listOf("Hall", "Stair", "Chamber", "Vault", "Gallery", "Cellar", "Passage", "Crypt", "Court", "Well", "Landing", "Undercroft")
     fun roomName(r: java.util.Random): String = "The ${ADJ[r.nextInt(ADJ.size)]} ${NOUN[r.nextInt(NOUN.size)]}"
+    val NAMES = listOf("the shrine", "ocarina", "curiosities", "the pond", "mossback", "bestiary", "adventure log")
     fun page(): Pair<String, String> = when (section) {
         1 -> "ocarina" to "six stones, six songs. some of them change the world."
         2 -> "curiosities" to "everything the chest has given you"
+        3 -> "the pond" to "cast a line. see what's down there."
+        4 -> "mossback's cart" to "fine wares, only slightly used"
+        5 -> "bestiary" to "everything you've met in the shrine"
+        6 -> "adventure log" to "quests, glimmers, and your rank"
         else -> "the shrine" to "a dungeon, one room at a time"
     }
 }
 
 internal fun MainActivity.songRoad() {
-    val names = listOf("the shrine", "ocarina", "curiosities")
-    content.addView(chipRow(names.mapIndexed { i, n -> chip(n, Road.section == i) { Road.section = i; render() } }), lpm(0, 12))
-    when (Road.section) { 1 -> ocarinaPage(); 2 -> curiositiesPage(); else -> shrineScreen() }
+    val strip = chipRow(Road.NAMES.mapIndexed { i, n -> chip(n, Road.section == i) { Road.section = i; render() } })
+    content.addView(strip, lpm(0, 12))
+    // keep the chosen place in view
+    (strip as? android.widget.HorizontalScrollView)?.let { hs -> hs.post { val inner = hs.getChildAt(0) as? android.view.ViewGroup; inner?.getChildAt(Road.section)?.let { c -> hs.scrollTo(maxOf(0, c.left - dp(24)), 0) } } }
+    when (Road.section) { 1 -> ocarinaPage(); 2 -> curiositiesPage(); 3 -> pondPage(); 4 -> shopPage(); 5 -> bestiaryPage(); 6 -> questsPage(); else -> shrineScreen() }
+}
+
+/** The theme's little fanfares, played outside any scene: opening a card, saving, finishing a quest. All written for this app. */
+object Jingle {
+    private var synth: Synth? = null
+    private fun play(buf: FloatArray, gain: Float) { val s = synth ?: Synth().also { synth = it }; s.start(); s.play(buf, gain) }
+    /** A card opening: four quick ocarina notes going up, then a bright bell chord. */
+    private val open: FloatArray by lazy {
+        val run = listOf(0, 1, 2, 4).map { Wind.tone(Wind.NOTES[it], 0.24f) to 0.7f }
+        val chord = FloatArray((Synth.RATE * 1.4f).toInt())
+        for (m in intArrayOf(84, 88, 91)) { val x = Sounds.bell(Sounds.midi(m), 1.4f); for (i in chord.indices) if (i < x.size) chord[i] += x[i] * 0.3f }
+        Wind.seq(run + listOf(chord to 1f), 0.09f)
+    }
+    /** Saved: a soft two-note chime, high then lower. */
+    private val save: FloatArray by lazy { Wind.seq(listOf(Sounds.bell(Sounds.midi(88), 0.7f) to 0.45f, Sounds.bell(Sounds.midi(84), 1f) to 0.45f), 0.16f) }
+    /** A quest done: a short climb on the ocarina that lands on the high note. */
+    private val quest: FloatArray by lazy { Wind.seq(listOf(2, 3, 5, 4, 5).map { Wind.tone(Wind.NOTES[it], if (it == 5) 0.6f else 0.2f) to 0.6f }, 0.1f) }
+    fun unlock(ctx: Context) = play(open, 0.6f)
+    fun saved(ctx: Context) = play(save, 0.45f)
+    fun quest(ctx: Context) = play(quest, 0.5f)
+}
+
+/** The drawing kit and sounds, shared with Ocarina's other files (Trail.kt and Pond.kt). */
+internal object SongKit {
+    private val kitPath = Path()
+    fun inkedPath(canvas: Canvas, p: Paint, path: Path, fill: Int, sw: Float) = inked(canvas, p, path, fill, sw)
+    fun box(canvas: Canvas, p: Paint, tp: TextPaint, text: String, shown: Int, l: Float, t: Float, r: Float, b: Float, d: Float, clock: Float) = textBox(canvas, p, tp, text, shown, l, t, r, b, d, clock)
+    fun heartAt(canvas: Canvas, p: Paint, path: Path, cx: Float, cy: Float, r: Float, fill: Float, d: Float) = heart(canvas, p, path, cx, cy, r, fill, d)
+    fun gemAt(canvas: Canvas, p: Paint, path: Path, cx: Float, cy: Float, r: Float, color: Int) = gem(canvas, p, path, cx, cy, r, color)
+    fun sparkleAt(canvas: Canvas, p: Paint, path: Path, x: Float, y: Float, r: Float, color: Int) = sparkle(canvas, p, path, x, y, r, color)
+    fun runeAt(canvas: Canvas, p: Paint, path: Path, k: Int, cx: Float, cy: Float, r: Float, color: Int, sw: Float) = rune(canvas, p, path, k, cx, cy, r, color, sw)
+    fun wisp(canvas: Canvas, p: Paint, x: Float, y: Float, s: Float, t: Float, bright: Float = 1f) = drawWisp(canvas, p, x, y, s, t, bright)
+    fun wanderer(canvas: Canvas, p: Paint, path: Path, x: Float, y: Float, u: Float, t: Float, pose: Int, flip: Float = 1f) = drawWanderer(canvas, p, path, x, y, u, t, pose, Sky.adult, flip)
+    fun hatAt(canvas: Canvas, p: Paint, path: Path, kind: Int, u: Float, sw: Float) = drawHat(canvas, p, path, kind, u, sw)
+    fun land(w: Int, h: Int, d: Float, ph: Int, horizon: Float, seed: Long, trees: Boolean, season: Int = Seasons.now()) = landscape(w, h, d, ph, horizon, seed, trees, true, season)
+    fun snow(canvas: Canvas, p: Paint, w: Float, h: Float, t: Float, d: Float, n: Int) = seasonFall(canvas, p, kitPath, w, h, t, d, n)
+    fun tone(k: Int, sec: Float): FloatArray = Wind.tone(Wind.NOTES[k.coerceIn(0, 5)], sec)
+    fun seq(parts: List<Pair<FloatArray, Float>>, step: Float) = Wind.seq(parts, step)
+    val solved: FloatArray get() = Wind.solved
+    val treasure: FloatArray get() = Wind.treasure
+    val swish: FloatArray get() = Wind.swish
+    val crunch: FloatArray get() = Wind.crunch
+}
+
+/** The home-screen widget's picture for this theme: camp at the real time of day and season, the fire going. */
+internal fun songWidgetScene(c: Canvas, w: Float, h: Float, d: Float) {
+    if (w < 20f || h < 20f) return
+    val p = Paint(Paint.ANTI_ALIAS_FLAG); val path = Path()
+    val ph = Sky.phase(); val season = Seasons.now()
+    val bm = landscape(w.toInt(), h.toInt(), d * 0.6f, ph, h * 0.5f, 7L, true, true, season)
+    c.save(); path.addRoundRect(0f, 0f, w, h, 10 * d, 10 * d, Path.Direction.CW); c.clipPath(path)
+    c.drawBitmap(bm, 0f, 0f, null)
+    val u = h / 120f
+    val ground = h * 0.84f; val fx = w * 0.66f
+    val dark = ph == Sky.NIGHT || ph == Sky.DUSK
+    p.shader = RadialGradient(fx, ground - 8 * u, 70 * u, intArrayOf(al(0xFFFFB060, if (dark) 0.5f else 0.25f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); c.drawCircle(fx, ground - 8 * u, 70 * u, p); p.shader = null
+    drawWanderer(c, p, path, w * 0.36f, ground - 10 * u, u * 1.25f, 1f, 1, Sky.adult)
+    p.color = argb(0xFF5A3A22)
+    c.save(); c.rotate(18f, fx, ground); c.drawRoundRect(fx - 14 * u, ground - 2.5f * u, fx + 14 * u, ground + 2.5f * u, 2 * u, 2 * u, p); c.restore()
+    c.save(); c.rotate(-18f, fx, ground); c.drawRoundRect(fx - 14 * u, ground - 2.5f * u, fx + 14 * u, ground + 2.5f * u, 2 * u, 2 * u, p); c.restore()
+    for ((k, col) in intArrayOf(argb(0xFFFF6A2A), argb(0xFFFFA23A), argb(0xFFFFE07A)).withIndex()) {
+        val fh = (26 - k * 7) * u; val fw = (11 - k * 3) * u
+        path.reset(); path.moveTo(fx - fw, ground - 2 * u); path.lineTo(fx - fw * 0.4f, ground - fh * 0.6f); path.lineTo(fx + 2 * u, ground - fh); path.lineTo(fx + fw * 0.4f, ground - fh * 0.55f); path.lineTo(fx + fw, ground - 2 * u); path.close()
+        p.color = col; c.drawPath(path, p)
+    }
+    drawWisp(c, p, w * 0.55f, h * 0.36f, u * 0.9f, 2f)
+    seasonFall(c, p, path, w, h, 3f, d, 24, season)
+    c.restore()
+    p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = GOLD; c.drawRoundRect(0.7f * d, 0.7f * d, w - 0.7f * d, h - 0.7f * d, 10 * d, 10 * d, p); p.style = Paint.Style.FILL
 }
 
 internal fun songLook() = Look(
@@ -2369,6 +2821,8 @@ internal fun songLook() = Look(
     tabBar = { a -> a.songTabs() },
     home = { a -> a.songHome() },
     noteCard = { a, n -> a.questNote(n) },
+    onUnlock = { a -> Road2.unlocked(a) },
+    onSave = { a -> Road2.saved(a) },
     helloAt = { Sky.phase() },
     hello = listOf("Morning on the road. The field is waking up.", "The sun's high. Good day for a quest.", "Dusk. The fire's lit. One more entry before dark.", "Night. The wisp is keeping watch."),
     say = mapOf("HOME_TITLE" to "Hold a card to the back of your phone.", "SAVED" to "Written in the journal.", "SAVED_SUB" to "Your notes are safe on the card. The wisp is pleased.",

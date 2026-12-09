@@ -234,7 +234,7 @@ object Personality {
         "Blocks" to "A blocky voxel world: dig down, craft better picks, find diamonds.",
         "Issue One" to "The whole app becomes a superhero comic: newsprint pages, halftone dots, comic lettering, notes as panels, a costume lab, a letters page, and Sky Patrol, an arcade game (no gore).",
         "All Smiles" to "The whole app turns into a tiny company that makes people smile: wobbly cartoons on photo-real rooms, client files, a waiting room with hold music, and an arcade game.",
-        "Ocarina" to "The whole app becomes a fantasy adventure at twilight: a low-poly world whose sky follows the real time of day, a wisp who follows you around, notes as quest scrolls, a playable ocarina with songs that change things, a treasure chest, and The Shrine, a dungeon to explore."
+        "Ocarina" to "The whole app becomes a fantasy adventure: a low-poly world that follows the real time of day and the seasons, notes as quest scrolls, a playable ocarina whose songs change things, a treasure chest, The Shrine (a dungeon), a fishing pond, Mossback's cart full of hats and gear, a bestiary, and an adventure log with quests and ranks."
     )
 
     /** How the picker groups the themes. Every theme is in exactly one group. */
@@ -644,7 +644,7 @@ object Personality {
         const val VOXEL_DESC = "A blocky world with a pixel cat, a tree and a day that turns to night. Tap to mine a block."
         const val BEACH_DESC = "Sunset at the beach: the cat on a towel and a dalmatian. Tap to throw the ball."
         const val CAPE_DESC = "The splash page: a caped cat hero hovering over the city at dusk. Tap him to swoop."
-        const val SONG_DESC = "Camp at the edge of a field: a wandering cat by a fire, a glowing wisp, and a goose. Tap the wisp to talk."
+        const val SONG_DESC = "Camp at the edge of a field: a wandering cat by a fire, a glowing wisp, a goose, and Mossback the tortoise at his cart. Tap the wisp to talk; tap Mossback twice to shop."
         const val SMILE_DESC = "The front desk of a tiny company that makes people smile: two coworkers behind a desk. Tap to ring the bell."
 
         // Other Side
@@ -1080,6 +1080,20 @@ object Personality {
         Ach("shrine_boss", "Guardian Down", "Defeat a shrine guardian (Ocarina)."),
         Ach("shrine_deep", "Deep Delver", "Reach room 15 in the shrine (Ocarina)."),
         Ach("shrine_heart", "Stronger Heart", "Win a new heart from a guardian (Ocarina)."),
+        Ach("song_unlock", "The Seal Breaks", "Open a card while the Ocarina theme is on, and hear it."),
+        Ach("song_snow", "First Snow", "Visit camp in winter (Ocarina)."),
+        Ach("song_shop", "Fine Wares", "Buy something from Mossback (Ocarina)."),
+        Ach("song_hat", "Dressed for the Road", "Wear a hat (Ocarina)."),
+        Ach("song_rich", "Glimmering", "Have 500 glimmers at once (Ocarina)."),
+        Ach("song_fish", "Gone Fishing", "Catch something at the pond (Ocarina)."),
+        Ach("song_boot", "Sole Survivor", "Fish an old boot out of the pond (Ocarina)."),
+        Ach("song_fish_all", "Master Angler", "Catch every kind of fish, in every season (Ocarina)."),
+        Ach("song_elder", "Elder of the Pond", "Catch the oldest thing in the pond (Ocarina)."),
+        Ach("shrine_dark", "Lights Out", "Clear a dark room in the shrine (Ocarina)."),
+        Ach("shrine_ice", "On Thin Ice", "Clear an ice room in the shrine (Ocarina)."),
+        Ach("shrine_altar", "The Secret Song", "Walk the right song on a rune altar (Ocarina)."),
+        Ach("song_beasts", "Field Notes", "Fill every page of the bestiary (Ocarina)."),
+        Ach("song_quests", "Legend of the Road", "Finish every quest in the adventure log (Ocarina)."),
         Ach("smile_save", "Saved With a Smile", "Save while the All Smiles theme is on."),
         Ach("poked", "Ding Ding", "Ring the front desk (All Smiles)."),
         Ach("smile_strip", "Hop Along", "Make the round one hop as he jogs by (All Smiles)."),

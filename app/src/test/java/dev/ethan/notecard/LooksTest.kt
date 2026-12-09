@@ -109,7 +109,7 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("geode_strip", "rainy_strip", "crystal_garden", "double_double", "side_b", "encore", "own_part", "golden_brown",
             "full_log", "golden_fish", "giant_pumpkin", "rain_listener")) assertTrue(k, k in keys)
-        assertEquals(275, Personality.ACHIEVEMENTS.size)
+        assertEquals(289, Personality.ACHIEVEMENTS.size)
     }
 
     @Test
@@ -135,6 +135,47 @@ class LooksTest {
         val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
         for (k in listOf("song_save", "song_wisp", "honk", "chest_open", "chest_ten", "chest_all", "song_first", "song_all", "song_years", "song_strip",
                 "shrine_first", "shrine_key", "shrine_puzzle", "shrine_spin", "shrine_boss", "shrine_deep", "shrine_heart"))
+            assertTrue(k, k in keys)
+    }
+
+    @Test
+    fun theRoadGoesOn() {
+        // seasons from the month, northern hemisphere
+        assertEquals(Seasons.WINTER, Seasons.of(11)); assertEquals(Seasons.WINTER, Seasons.of(0)); assertEquals(Seasons.SPRING, Seasons.of(3))
+        assertEquals(Seasons.SUMMER, Seasons.of(6)); assertEquals(Seasons.FALL, Seasons.of(9)); assertEquals(Seasons.FALL, Seasons.of(10))
+        // Mossback's wares: unique keys, real prices, prerequisites that exist, a look for everything you wear
+        assertEquals(Gear.ALL.size, Gear.ALL.map { it.key }.toSet().size)
+        for (it in Gear.ALL) {
+            assertTrue(it.key, it.price > 0)
+            if (it.needs != null) assertTrue(it.key, Gear.ALL.any { o -> o.key == it.needs })
+            if (it.slot == Gear.HAT) assertTrue(it.key, it.look in 1..6)
+            if (it.slot == Gear.SCARF) assertTrue(it.key, it.look in 1 until Gear.SCARVES.size)
+        }
+        assertEquals(6, Gear.ALL.filter { it.slot == Gear.HAT }.map { it.look }.toSet().size)
+        assertTrue(Gear.special(2026343L) != null)
+        // the fish: every one can bite sometime, sizes make sense, and something can always bite
+        assertTrue(Fish.ALL.size >= 12)
+        assertEquals(Fish.ALL.size, Fish.ALL.map { it.name }.toSet().size)
+        for (k in Fish.ALL) { assertTrue(k.name, k.times in 1..15); assertTrue(k.name, k.min < k.max); assertTrue(k.name, Fish.worth(k, k.min * 10) >= 1) }
+        val r = java.util.Random(7)
+        for (season in 0..3) for (ph in 0..3) {
+            val w = Fish.weights(season, ph, false, false)
+            assertTrue("season $season phase $ph", w.count { it > 0f } >= 3)
+            repeat(40) { val f = Fish.roll(r, season, ph, false, false); assertTrue(Fish.fits(Fish.ALL[f], season, ph)) }
+        }
+        // the pond elder only bites at night, and only for a starglass rod
+        assertEquals(0f, Fish.weights(Seasons.WINTER, Sky.NIGHT, false, false)[Fish.ELDER])
+        assertTrue(Fish.weights(Seasons.WINTER, Sky.NIGHT, false, true)[Fish.ELDER] > 0f)
+        assertEquals(0f, Fish.weights(Seasons.WINTER, Sky.DAY, false, true)[Fish.ELDER])
+        // the bestiary, the quests and the ranks
+        assertEquals(Beasts.ALL.size, Beasts.ALL.map { it.kind }.toSet().size)
+        assertEquals(Quests.ALL.size, Quests.ALL.map { it.key }.toSet().size)
+        assertTrue(Quests.ALL.all { it.reward > 0 && it.goal > 0 })
+        assertEquals("Wanderer", Quests.rank(0)); assertEquals("Hero", Quests.rank(7)); assertEquals("Legend of the Road", Quests.rank(Quests.ALL.size))
+        assertEquals(7, Road.NAMES.size)
+        val keys = Personality.ACHIEVEMENTS.map { it.key }.toSet()
+        for (k in listOf("song_unlock", "song_snow", "song_shop", "song_hat", "song_rich", "song_fish", "song_boot", "song_fish_all", "song_elder",
+                "shrine_dark", "shrine_ice", "shrine_altar", "song_beasts", "song_quests"))
             assertTrue(k, k in keys)
     }
 

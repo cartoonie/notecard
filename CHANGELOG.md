@@ -10,6 +10,15 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
   - **The ocarina**: six rune stones to play it with and six songs, all written for this app. They change the world for a while — bring the morning or the night, start the rain, make the wisp dance, let the fire burn low, or switch the wanderer between kitten and grown cat.
   - **The Shrine**, a dungeon game: move with a stick, swing with the sword button (hold for a spin attack), and go room to room — fights that give you a key, block puzzles, crystal rooms that go dark if you're slow — with a guardian every fifth room (a slime king, an armoured beetle, a stone totem) and a new heart for beating one. Its own cave music, and different music for guardians.
   - Seventeen new achievements (275 in total).
+- **Ocarina grows into a whole game**:
+  - **Glimmers** are now a real currency, banked as you earn them: from the shrine, the chest (once a day), new songs, the pond, quests, and a few for opening and saving your card.
+  - **Mossback's cart**: a travelling tortoise in spectacles who sells six hats and five scarves for the wanderer (they show up everywhere, even in the shrine), heart charms, a keen sword, quick boots, a pot-lid shield, a lantern, a bait pot, two better fishing rods, and a tent, a banner and a goose bell for camp. Something is a quarter off every day.
+  - **The pond**: hold to wind up a cast, wait for a bite (not a nibble), tap to hook, then reel without snapping the line. Fourteen fish (and a boot), different by season, time of day and rain, with a fish log and size records. In winter you fish through the ice.
+  - **Seasons**: the world follows the date. Snow on the fields, trees and camp in winter, blossom in spring, flowers in summer, falling leaves in autumn.
+  - **The Shrine** has dark rooms (bring a lantern), ice rooms, rune altars that open only when you walk the right song, and two new creatures: the shade and the snow puff.
+  - A **bestiary** of everything you've beaten, and an **adventure log** with fifteen quests, rewards, and ranks from Wanderer to Legend of the Road.
+  - A short jingle when a card opens and a chime when you save; the home-screen widget shows the camp at the real time of day.
+  - Fourteen new achievements (289 in total).
 
 ### Fixed
 - The Shrine no longer crashes when your sword hits the slime king while it splits off a little slime.
