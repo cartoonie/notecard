@@ -1957,7 +1957,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         altarSong = -1; altarSolved = false; altarOn = -1; altarPlayed.clear(); java.util.Arrays.fill(altarLit, 0f)
         shieldUp = has("shield"); ivx = 0f; ivy = 0f; boom = null; boomHit.clear(); stall = emptyList()
         exit = if (kind == 3 || kind == 9 || kind == 10) (entry + 2) % 4 else listOf(0, 1, 2, 3).filter { it != entry }.let { it[r.nextInt(it.size)] }
-        roomName = when (kind) { 3 -> Story.BOSSES[chapter]; 9 -> "Mossback's Fire"; 10 -> "The Wolf's Lair"; else -> Road.roomName(r) }
+        roomName = when (kind) { 3 -> Story.BOSSES[chapter]; 9 -> "Mossback's Fire"; 10 -> "The Wolf's Lair"; else -> "The ${ROOM_ADJ[chapter.coerceIn(0, 2)].let { it[r.nextInt(it.size)] }} ${ROOM_NOUN[r.nextInt(ROOM_NOUN.size)]}" }
         val (ec, er) = doorAt(entry)
         hx = ec + 0.5f + (if (entry == 1) -1.2f else if (entry == 3) 1.2f else 0f); hy = er + 0.5f + (if (entry == 0) 1.2f else if (entry == 2) -1.2f else 0f)
         gx = hx - 0.8f; gy = hy + 0.3f
@@ -1987,7 +1987,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         fun foe(k: Int) {
             val (c, rr) = spot()
             foes.add(Foe(k, c + 0.5f, rr + 0.5f).apply {
-                hp = when (k) { 2, 3, 5, 6 -> 2 + chapter / 2; 7 -> 3; 4 -> 1; else -> 1 + chapter / 2 }; maxHp = hp; st = r.nextFloat()
+                hp = when (k) { 2, 3, 5, 6 -> 2 + chapter / 2; 7 -> 3; 4 -> 1; else -> 1 + chapter / 2 }; maxHp = hp; st = r.nextFloat() + (if (k == 6 || k == 7) 1f else 0f)
             })
         }
         fun local(): Int = when (chapter) {
@@ -2143,8 +2143,9 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val i = e.actionIndex
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
                 val x = e.getX(i); val y = e.getY(i)
+                // hold on to the touch only for the stick and sword; anywhere else, the page can still scroll
+                if (phase == 1 && y > oy + ROWS * ts) parent?.requestDisallowInterceptTouchEvent(true)
                 when (phase) {
                     0 -> { val hit = taps.firstOrNull { it.first.contains(x, y) }; if (hit != null) hit.second() else start(true); return true }
                     3 -> { if (phaseT > 0.8f) start(false); return true }
@@ -2159,6 +2160,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                     5, 6 -> { if (phaseT > 0.35f) taps.firstOrNull { it.first.contains(x, y) }?.second?.invoke(); return true }
                 }
                 val id = e.getPointerId(i)
+                if (kind == 9 && y < oy + ROWS * ts && hypot(x - (ox + 3.5f * ts), y - (oy + 3.4f * ts)) < ts * 1.4f) { openStall(); return true }
                 if (y > oy + ROWS * ts) {
                     if (x < width / 2f) { stickId = id; aim(x, y) } else { swordId = id; swordDown = phaseT }
                 }
@@ -2280,7 +2282,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             repeat(6) { bits.add(Bit(hx - dx / m * 0.3f, hy - dy / m * 0.3f, (rnd.nextFloat() - 0.5f) * 5f, -rnd.nextFloat() * 4f, argb(0xFFC9D2DA))) }
             return
         }
-        hp -= n; inv = 1.1f; hitInRoom = true
+        hp -= n; inv = 1.3f; hitInRoom = true
         synth.play(Wind.ouch, 0.7f); performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         if (has("thorns")) for (f in foes) if (hypot(f.x - hx, f.y - hy) < 1.6f) strike(f, 1, hx, hy, push = false, quiet = true)
         if (hp <= 0 && has("jar") && !jarUsed) {
@@ -2363,9 +2365,9 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         }
         // Mossback's stall: walk up to him to see it
         if (kind == 9) {
-            val near = hypot(hx - 3.5f, hy - 3.9f) < 1.25f
+            val near = hypot(hx - 3.5f, hy - 4.4f) < 1.6f
             if (near && !nearMoss) openStall()
-            if (hypot(hx - 3.5f, hy - 3.9f) > 1.8f) nearMoss = false
+            if (hypot(hx - 3.5f, hy - 4.4f) > 2.2f) nearMoss = false
         }
         // push the block
         if (bTx >= 0 && bMove >= 1f && exitState != 2) {
@@ -2393,8 +2395,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             for (c in crystals) if (c[2] > 0f) { c[3] -= s; if (c[3] <= 0f) { c[2] = 0f; synth.play(Sounds.pop, 0.3f) } }
             if (crystals.isNotEmpty() && crystals.all { it[2] > 0f }) openExit("Every crystal shines. The door opens.")
         }
-        // foes
-        for (f in foes) foeStep(f, s)
+        // foes: they give you a moment when you walk in
+        if (roomT > 0.9f) for (f in foes) foeStep(f, s) else for (f in foes) f.t += s
         foes.addAll(spawn); spawn.clear()
         // fire left by the ember charm
         val fi = flames.iterator()
@@ -2524,7 +2526,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         val (tx, ty) = if (target != null) target.x to target.y else (hx - fx * 0.9f) to (hy - fy * 0.9f + 0.2f)
         val dx = tx - gx; val dy = ty - gy; val m = hypot(dx, dy)
         if (m > (if (target != null) 0.5f else 0.3f)) { val sp = if (target != null) 3.6f else minOf(5f, 2f + m * 2f); gx += dx / m * sp * s; gy += dy / m * sp * s; if (abs(dx) > 0.05f) gFlip = if (dx > 0) 1f else -1f }
-        else if (target != null && gPeck <= 0f) { gPeck = 1f; strike(target, 1, gx, gy, quiet = true); synth.play(Wind.honk, 0.25f) }
+        else if (target != null && gPeck <= 0f) { gPeck = 1.6f; strike(target, 1, gx, gy, quiet = true); synth.play(Wind.honk, 0.25f) }
         // in the last fight the goose honks at the wolf: a flash of courage, and it falters
         if (kind == 10 && wolfPhase >= 3 && gHonk <= 0f) {
             gHonk = 6f; flash = 1f; synth.play(Wind.honk, 0.8f)
@@ -2587,7 +2589,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 f.st -= s
                 if (f.state == 0) { if (abs(dx) > abs(dy)) move(if (dx > 0) 2.1f else -2.1f, 0f, 0.3f) else move(0f, if (dy > 0) 2.1f else -2.1f, 0.3f); if (f.st <= 0f) { f.state = 1; f.st = 0.5f } }
                 else if (f.st <= 0f) { f.state = 0; f.st = 1.1f + rnd.nextFloat() * 0.5f }
-                if (dist < 0.55f) hurt(hurtBy(2), f.x, f.y)
+                if (dist < 0.55f) hurt(hurtBy(1), f.x, f.y)
             }
             6 -> {
                 // the ember imp: keeps its distance and throws fire
@@ -2595,7 +2597,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 val want = if (dist < 2.6f) -1.8f else if (dist > 4.2f) 1.6f else 0f
                 move(dx / dist * want + cos(f.t * 1.7f) * 1.2f, dy / dist * want + sin(f.t * 1.3f) * 1.2f, 0.25f, true)
                 if (f.state == 0 && f.st <= 0f) { f.state = 1; f.st = 0.5f }
-                else if (f.state == 1 && f.st <= 0f) { f.state = 0; f.st = 2.2f + rnd.nextFloat(); orbs.add(Orb(f.x, f.y, dx / dist * 4f, dy / dist * 4f, argb(0xFFFF8A3A), 2)); synth.play(Sounds.pop, 0.3f) }
+                else if (f.state == 1 && f.st <= 0f) { f.state = 0; f.st = 2.2f + rnd.nextFloat(); orbs.add(Orb(f.x, f.y, dx / dist * 4f, dy / dist * 4f, argb(0xFFFF8A3A), 1)); synth.play(Sounds.pop, 0.3f) }
                 if (dist < 0.5f) hurt(hurtBy(1), f.x, f.y)
             }
             7 -> {
@@ -2604,7 +2606,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 if (f.state == 0 && f.st <= 0f) { f.state = 1; f.st = 0.45f }
                 else if (f.state == 1 && f.st <= 0f) {
                     f.state = 0; f.st = 2.6f; f.n++
-                    for (k in 0 until 4) { val a = k * PI.toFloat() / 2 + (if (f.n % 2 == 0) PI.toFloat() / 4 else 0f); orbs.add(Orb(f.x, f.y, cos(a) * 3f, sin(a) * 3f, argb(0xFF9AD85A), 2)) }
+                    for (k in 0 until 4) { val a = k * PI.toFloat() / 2 + (if (f.n % 2 == 0) PI.toFloat() / 4 else 0f); orbs.add(Orb(f.x, f.y, cos(a) * 3f, sin(a) * 3f, argb(0xFF9AD85A), 1)) }
                     synth.play(Sounds.pop, 0.3f)
                 }
                 if (dist < 0.55f) hurt(hurtBy(1), f.x, f.y)
@@ -2669,9 +2671,9 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             0 -> { move(dx / dist * 1.1f, dy / dist * 1.1f, 0.8f, false); if (f.st <= 0f) { f.state = 1; f.st = if (angry) 0.6f else 0.8f } }
             1 -> if (f.st <= 0f) {
                 f.state = 3; f.st = 1.8f
-                if (dist < 1.7f) hurt(hurtBy(2), f.x, f.y)
+                if (dist < 1.5f) hurt(hurtBy(2), f.x, f.y)
                 val n = if (angry) 10 else 6
-                for (k in 0 until n) { val a = k * 2 * PI.toFloat() / n + 0.3f; orbs.add(Orb(f.x, f.y, cos(a) * 3.2f, sin(a) * 3.2f, argb(0xFFFF8A3A), 2)) }
+                for (k in 0 until n) { val a = k * 2 * PI.toFloat() / n + 0.3f; orbs.add(Orb(f.x, f.y, cos(a) * 3.2f, sin(a) * 3.2f, argb(0xFFFF8A3A), 1)) }
                 marks.add(Mark(hx, hy, 0.75f, 1f, 2, argb(0xFFFF8A3A)))
                 synth.play(Sounds.kick, 1f); synth.play(Sounds.crash, 0.5f); performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             }
@@ -2997,7 +2999,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         drawFlame(canvas, fx2, fy2, 0f, 1.4f)
         drawTortoise(canvas, p, path, ox + 3.5f * ts, oy + 4f * ts, ts / 34f, phaseT, phase == 6)
         if (!gooseOn) drawGoose(canvas, p, path, ox + 7.3f * ts, oy + 5.2f * ts, ts / 30f, phaseT, -1f)
-        if (!nearMoss && phase == 1) { tp.typeface = Rune.mid; tp.textSize = 10 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(GOLD_LT, 0.6f + 0.3f * sin(phaseT * 3f)); canvas.drawText("stall", ox + 3.5f * ts, oy + 5.25f * ts, tp); tp.textAlign = Paint.Align.LEFT }
+        if (!nearMoss && phase == 1) { tp.typeface = Rune.mid; tp.textSize = 10 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(GOLD_LT, 0.7f + 0.3f * sin(phaseT * 3f)); canvas.drawText("stall", ox + 3.5f * ts, oy + 4.62f * ts, tp); tp.textAlign = Paint.Align.LEFT }
     }
 
     /** A long bar along the top of the room for a chapter's guardian or the wolf. */
@@ -3560,13 +3562,22 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 // a head of night, two ember eyes
                 val hy2 = t + h * 0.55f
                 for (k in 0 until 10) { p.color = al(0xFF2A1A40, 0.35f); canvas.drawCircle(cx + sin(phaseT * 0.8f + k) * w * 0.3f, hy2 + cos(phaseT * 0.6f + k * 1.7f) * h * 0.25f, h * 0.18f, p) }
-                path.reset(); path.moveTo(cx - w * 0.3f, hy2 + h * 0.3f); path.lineTo(cx - w * 0.22f, hy2 - h * 0.32f); path.lineTo(cx - w * 0.08f, hy2 - h * 0.12f); path.lineTo(cx + w * 0.08f, hy2 - h * 0.12f); path.lineTo(cx + w * 0.22f, hy2 - h * 0.32f); path.lineTo(cx + w * 0.3f, hy2 + h * 0.3f)
-                path.quadTo(cx, hy2 + h * 0.55f, cx - w * 0.3f, hy2 + h * 0.3f); path.close()
-                p.color = argb(0xFF120C1E); canvas.drawPath(path, p); p.style = Paint.Style.STROKE; p.strokeWidth = 2 * u; p.color = al(0xFF6A4AB0, 0.7f); canvas.drawPath(path, p); p.style = Paint.Style.FILL
+                // a wolf's head, front on: tall ears, a ruff of fur at the cheeks, a long muzzle down to the nose
+                val k = h * 0.95f
+                path.reset(); path.moveTo(cx - k * 0.36f, hy2 + k * 0.02f); path.lineTo(cx - k * 0.44f, hy2 - k * 0.1f); path.lineTo(cx - k * 0.32f, hy2 - k * 0.12f)
+                path.lineTo(cx - k * 0.34f, hy2 - k * 0.48f); path.lineTo(cx - k * 0.13f, hy2 - k * 0.22f); path.quadTo(cx, hy2 - k * 0.28f, cx + k * 0.13f, hy2 - k * 0.22f)
+                path.lineTo(cx + k * 0.34f, hy2 - k * 0.48f); path.lineTo(cx + k * 0.32f, hy2 - k * 0.12f); path.lineTo(cx + k * 0.44f, hy2 - k * 0.1f); path.lineTo(cx + k * 0.36f, hy2 + k * 0.02f)
+                path.lineTo(cx + k * 0.42f, hy2 + k * 0.16f); path.lineTo(cx + k * 0.24f, hy2 + k * 0.15f); path.lineTo(cx + k * 0.1f, hy2 + k * 0.38f); path.quadTo(cx, hy2 + k * 0.44f, cx - k * 0.1f, hy2 + k * 0.38f)
+                path.lineTo(cx - k * 0.24f, hy2 + k * 0.15f); path.lineTo(cx - k * 0.42f, hy2 + k * 0.16f); path.close()
+                p.color = argb(0xFF120C1E); canvas.drawPath(path, p); p.style = Paint.Style.STROKE; p.strokeWidth = 2 * u; p.color = al(0xFF6A4AB0, 0.7f); canvas.drawPath(path, p)
+                p.color = al(0xFF6A4AB0, 0.45f); canvas.drawLine(cx - k * 0.05f, hy2 - k * 0.04f, cx - k * 0.06f, hy2 + k * 0.3f, p); canvas.drawLine(cx + k * 0.05f, hy2 - k * 0.04f, cx + k * 0.06f, hy2 + k * 0.3f, p)
+                canvas.drawLine(cx - k * 0.26f, hy2 - k * 0.38f, cx - k * 0.17f, hy2 - k * 0.24f, p); canvas.drawLine(cx + k * 0.26f, hy2 - k * 0.38f, cx + k * 0.17f, hy2 - k * 0.24f, p); p.style = Paint.Style.FILL
+                p.color = argb(0xFF050308); canvas.drawOval(cx - k * 0.07f, hy2 + k * 0.32f, cx + k * 0.07f, hy2 + k * 0.39f, p)
+                p.color = argb(0xFFE8E0C8); for (sx in floatArrayOf(-1f, 1f)) { path.reset(); path.moveTo(cx + sx * k * 0.05f, hy2 + k * 0.4f); path.lineTo(cx + sx * k * 0.07f, hy2 + k * 0.47f); path.lineTo(cx + sx * k * 0.09f, hy2 + k * 0.39f); path.close(); canvas.drawPath(path, p) }
                 val open = 0.6f + 0.4f * sin(phaseT * 1.2f).coerceAtLeast(0f)
-                for (sx in floatArrayOf(-1f, 1f)) { val ex = cx + sx * w * 0.1f; val ey = hy2 + h * 0.02f
+                for (sx in floatArrayOf(-1f, 1f)) { val ex = cx + sx * k * 0.15f; val ey = hy2 - k * 0.06f
                     p.shader = RadialGradient(ex, ey, 26 * u, intArrayOf(al(0xFFFF8A3A, 0.6f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, 26 * u, p); p.shader = null
-                    p.color = argb(0xFFFFB04A); canvas.drawOval(ex - 9 * u, ey - 4 * u * open, ex + 9 * u, ey + 4 * u * open, p) }
+                    canvas.save(); canvas.rotate(sx * 16f, ex, ey); p.color = argb(0xFFFFB04A); canvas.drawOval(ex - 8 * u, ey - 3.5f * u * open, ex + 8 * u, ey + 3.5f * u * open, p); canvas.restore() }
             }
             Story.ART_CAMP, Story.ART_DAWN -> {
                 val dawn = art == Story.ART_DAWN || kind == 10
@@ -3722,6 +3733,11 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         const val ROWS = 9
         /** How long a forge vent takes to go round: quiet, a warning glow, then fire. */
         const val VENT = 3.2f
+        /** Room names, by chapter. */
+        val ROOM_ADJ = arrayOf(listOf("Dripping", "Sunken", "Flooded", "Drowned", "Echoing", "Hollow", "Misty", "Glimmering"),
+            listOf("Scorched", "Smoking", "Ashen", "Glowing", "Cinder", "Molten", "Sooty", "Ringing"),
+            listOf("Overgrown", "Tangled", "Mossy", "Thorny", "Crooked", "Forgotten", "Rooted", "Blooming"))
+        val ROOM_NOUN = listOf("Hall", "Stair", "Chamber", "Vault", "Gallery", "Cellar", "Passage", "Crypt", "Court", "Well", "Landing", "Undercroft")
         /** How each chapter's tune is shifted, in semitones. */
         val SHIFT = intArrayOf(0, -2, 3, -5)
         val YELLOW_STAR = 0xFFFFE07A.toInt()
@@ -3811,7 +3827,7 @@ object Road {
         4 -> "mossback's cart" to "fine wares, only slightly used"
         5 -> "bestiary" to "everything you've met in the shrine"
         6 -> "adventure log" to "quests, glimmers, and your rank"
-        else -> "the shrine" to "a dungeon, one room at a time"
+        else -> "the shrine" to "three seals, and a wolf beneath them"
     }
 }
 
