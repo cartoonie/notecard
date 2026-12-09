@@ -283,6 +283,8 @@ object Quests {
 // =================================================================== Mossback
 
 private object Moss {
+    /** What Mossback says first when his page is built again (after a sale, say). */
+    var next: String? = null
     val LINES = listOf(
         "Wares! Fine wares! Most of them only slightly used.",
         "I walk slowly, but I always arrive.",
@@ -399,11 +401,17 @@ class MerchantScene(ctx: Context) : SoundView(ctx, 33L) {
     private var msg = Moss.LINES[0]; private var msgT = 0f
     private var li = 1
 
-    init { isClickable = true; contentDescription = "Mossback the travelling tortoise, at his cart. Tap to chat. ${Moss.LINES[0]}" }
+    init {
+        isClickable = true
+        Moss.next?.let { msg = it; Moss.next = null }
+        contentDescription = "Mossback the travelling tortoise, at his cart. Tap to chat. $msg"
+    }
 
     fun say(s: String) { msg = s; msgT = t; contentDescription = s }
-    fun sold() { say(Moss.SOLD.random()); synth.play(SongKit.solved, 0.5f) }
+    /** A sale: the page is about to be built again, so the next Mossback says it, and the fanfare plays outside the scene. */
+    fun sold() { Moss.next = Moss.SOLD.random(); Jingle.coin(context) }
     fun broke() { say(Moss.BROKE.random()) }
+    fun next(s: String) { Moss.next = s }
 
     override fun performClick(): Boolean {
         super.performClick()
@@ -630,7 +638,7 @@ internal fun MainActivity.shopPage() {
                 b = Btn(this, if (on) "Take off" else "Wear", Btn.QUIET).tap {
                     Gear.wear(this, it, !on)
                     if (!on && it.slot == Gear.HAT) achieve("song_hat")
-                    scene.say(if (!on) "Very dashing." else "Back to basics. Respectable.")
+                    scene.next(if (!on) "Very dashing. Very you." else "Back to basics. Respectable.")
                     render()
                 }
             } else { b = Btn(this, "Owned", Btn.QUIET); b.setOn(false) }

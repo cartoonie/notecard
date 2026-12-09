@@ -472,7 +472,14 @@ class PondView(ctx: Context) : SoundView(ctx, 16L) {
             val bob = sin(t * 3f) * 1.5f * d + dip * 7 * d
             p.color = argb(0xFFE8455A); canvas.drawArc(bx - 5 * d, by - 6 * d + bob, bx + 5 * d, by + 4 * d + bob, 180f, 180f, true, p)
             if (dip < 0.9f) { p.color = WHITE; canvas.drawArc(bx - 5 * d, by - 6 * d + bob, bx + 5 * d, by + 4 * d + bob, 0f, 180f, true, p) }
-            if (state == 4) { tp.typeface = Rune.title; tp.textSize = 26 * d; tp.textAlign = Paint.Align.CENTER; tp.color = GOLD_LT; canvas.drawText("!", bx, by - 16 * d, tp); tp.textAlign = Paint.Align.LEFT }
+            if (state == 4) {
+                // a big "!" in a bubble, bouncing
+                val jy = by - 30 * d - abs(sin(t * 12f)) * 5 * d
+                p.color = WHITE; canvas.drawCircle(bx, jy, 13 * d, p)
+                path.reset(); path.moveTo(bx - 5 * d, jy + 10 * d); path.lineTo(bx, jy + 20 * d); path.lineTo(bx + 4 * d, jy + 10 * d); path.close(); canvas.drawPath(path, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = INK; canvas.drawCircle(bx, jy, 13 * d, p); p.style = Paint.Style.FILL
+                tp.typeface = Rune.title; tp.textSize = 20 * d; tp.textAlign = Paint.Align.CENTER; tp.color = argb(0xFFE8455A); canvas.drawText("!", bx, jy + 7 * d, tp); tp.textAlign = Paint.Align.LEFT
+            }
         } else if (state == 2) { p.color = argb(0xFFE8455A); canvas.drawCircle(fx, fy, 4 * d, p) }
         // winding up: a power arc by the wanderer
         if (state == 1) {

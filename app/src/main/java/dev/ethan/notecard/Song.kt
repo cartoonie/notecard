@@ -2755,6 +2755,8 @@ object Jingle {
     fun unlock(ctx: Context) = play(open, 0.6f)
     fun saved(ctx: Context) = play(save, 0.45f)
     fun quest(ctx: Context) = play(quest, 0.5f)
+    /** A sale at Mossback's: the chest's little "that worked" figure. */
+    fun coin(ctx: Context) = play(Wind.solved, 0.5f)
 }
 
 /** The drawing kit and sounds, shared with Ocarina's other files (Trail.kt and Pond.kt). */
