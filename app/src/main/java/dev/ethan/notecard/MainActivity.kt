@@ -959,6 +959,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         applyRepeats()
         render()
         refreshWidget()
+        try { Looks.cur?.onUnlock?.invoke(this) } catch (e: Exception) { }
         if (offer) offerFingerprint(update)
     }
 
@@ -1322,6 +1323,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         WidgetData.saved(this)
         render()
         refreshWidget()
+        try { Looks.cur?.onSave?.invoke(this) } catch (e: Exception) { }
         // A brand-new card has its own password: offer fingerprint for it if it's in use elsewhere.
         if (pr.wasNew && !pr.passChanged && id != null && PassVault.hasAny(this) && !PassVault.hasOwn(this, id)) {
             main.postDelayed({ if (!isDestroyed && sheets.isEmpty()) offerFingerprint() }, 1400)

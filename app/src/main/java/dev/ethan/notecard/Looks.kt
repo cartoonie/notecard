@@ -67,7 +67,11 @@ class Look(
     /** Builds a note's card in the list instead of the usual one. */
     val noteCard: ((MainActivity, Note) -> View)? = null,
     /** The typeface for ordinary text. */
-    val body: Typeface? = null
+    val body: Typeface? = null,
+    /** Called once a card has opened with the right password. */
+    val onUnlock: ((MainActivity) -> Unit)? = null,
+    /** Called after the notes were written to the card. */
+    val onSave: ((MainActivity) -> Unit)? = null
 )
 
 object Looks {

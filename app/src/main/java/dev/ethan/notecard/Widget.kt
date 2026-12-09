@@ -244,7 +244,8 @@ class CatWidget : AppWidgetProvider() {
             eyes.layout(0, 0, eyesW.toInt(), eyesH.toInt())
             cv.save()
             cv.translate(pad * 0.5f, pad)
-            eyes.draw(cv)
+            // Ocarina shows its camp instead: the wanderer by the fire, at the real time of day and season
+            if (C.style == C.SONG) try { songWidgetScene(cv, eyesW, eyesH, d) } catch (e: Exception) { eyes.draw(cv) } else eyes.draw(cv)
             cv.restore()
 
             // text, on one of the theme's own panels so it reads over any scene
