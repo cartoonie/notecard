@@ -741,7 +741,7 @@ internal fun MainActivity.questsPage() {
 }
 
 /** The glimmers you get for using the app with this theme on, and the sounds that go with it. */
-internal object Road2 {
+internal object Rewards {
     fun unlocked(a: MainActivity) {
         Jingle.unlock(a)
         a.achieve("song_unlock")
