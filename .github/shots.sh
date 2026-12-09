@@ -72,6 +72,11 @@ stick() { read X1 Y1 X2 Y2 <<< "$GB"; W=$((X2 - X1)); H=$((Y2 - Y1)); R=$((H * 5
   adb shell input swipe $((CX + R * $1 / 2000)) $((CY + R * $2 / 2000)) $((CX + R * $1 / 1000)) $((CY + R * $2 / 1000)) $3; }
 sword() { read X1 Y1 X2 Y2 <<< "$GB"; H=$((Y2 - Y1)); adb shell input tap $((X2 - H * 68 / 600)) $((Y1 + H * 481 / 600)); }
 beat() { gt 500 400; sleep ${1:-2.6}; }
+# tap a tile of the room (column, row as decimals)
+tile() { read X1 Y1 X2 Y2 <<< "$GB"; XY=$(python3 -c "
+W=$X2-$X1; H=$Y2-$Y1; d=H/600; ts=min(W/11,(H-202*d)/9); ox=(W-11*ts)/2; oy=52*d
+print(int($X1+ox+$1*ts), int($Y1+oy+$2*ts))"); adb shell input tap $XY; }
+up_page() { adb shell input swipe 540 1000 540 300 500; sleep 1.8; }
 
 shot 00_launch
 sleep 6
@@ -128,6 +133,8 @@ beat; beat 1.4; shot 52_rest_room
 stick -640 -770 700; sleep 1.2; shot 53_stall
 gt 500 257; sleep 1.2; shot 54_stall_bought
 gt 500 800; sleep 1.2; shot 55_stall_left
+tile 3.5 3.4; sleep 1.2; shot 55b_stall_tapped
+gt 500 800; sleep 1
 # run 11: falling
 tap_text "New run"; sleep 2.6; beat 1
 sleep 9; shot 56_fallen
@@ -136,7 +143,7 @@ sleep 3; shot 57_fallen_b
 tap_text "New run"; sleep 2.2; shot 58_pick
 gt 500 300; sleep 1.2; shot 59_picked
 # the kit chips, then the title with a saved run
-down; shot 60_kit
+up_page; shot 60_kit
 tap_text "Lantern"; sleep 1.5; shot 61_kit_lantern
 home; down; down; tap_text "The Shrine"; sleep 3.5; shot 62_title_saved
 home; down; down; down; tap_text "Bestiary"; sleep 3.5; shot 70_bestiary
