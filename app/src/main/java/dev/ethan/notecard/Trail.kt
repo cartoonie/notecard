@@ -138,13 +138,12 @@ object Gear {
         Item("scarf_moss", "Moss Scarf", 25, SCARF, "Knitted by a tortoise. Very slowly.", 3),
         Item("scarf_stripe", "Striped Scarf", 35, SCARF, "Stripes are faster. Everyone knows that.", 4),
         Item("scarf_gold", "Golden Scarf", 120, SCARF, "Shines like a hero's. Or a very rich cat's.", 5),
-        Item("heart_1", "Heart Charm I", 50, TOOL, "Start every shrine run with one more heart."),
-        Item("heart_2", "Heart Charm II", 100, TOOL, "Another heart. Two charms, two extra hearts.", needs = "heart_1"),
-        Item("heart_3", "Heart Charm III", 150, TOOL, "The last one I've got. Three extra hearts in all.", needs = "heart_2"),
-        Item("sword", "Keen Sword", 80, TOOL, "Sharpened properly. Hits twice as hard in the shrine."),
-        Item("boots", "Quick Boots", 70, TOOL, "You really are faster in these. Fifteen percent. I measured."),
-        Item("shield", "Pot-Lid Shield", 90, TOOL, "Blocks the first hit in every shrine room."),
+        Item("sword", "Keen Sword", 80, TOOL, "Hits harder and reaches further. Turns up in the shrine once you own it, or bring it along."),
+        Item("boots", "Quick Boots", 70, TOOL, "You really are faster in these. Turns up in the shrine, or bring them along."),
+        Item("shield", "Pot-Lid Shield", 90, TOOL, "Blocks the first hit in every shrine room. Turns up there, or bring it along."),
         Item("lantern", "Lantern", 60, TOOL, "Pushes back the dark in the shrine. Hangs nicely at camp, too."),
+        Item("boomerang", "Boomerang", 70, TOOL, "Your spin throws it, and it comes back. Usually. Turns up in the shrine, or bring it along."),
+        Item("jar", "Firefly Jar", 110, TOOL, "If you fall in the shrine, the fireflies lift you back up. Once a run."),
         Item("bait", "Bait Pot", 25, TOOL, "Fish bite sooner. Don't ask what's in it."),
         Item("rod_willow", "Willow Rod", 50, TOOL, "Bends instead of snapping. Easier to land a fighter."),
         Item("rod_star", "Starglass Rod", 150, TOOL, "Rare fish notice it. Something very old in the pond might, too.", needs = "rod_willow"),
@@ -159,10 +158,20 @@ object Gear {
     @Volatile var scarf = 0
     @Volatile private var owned: Set<String> = emptySet()
 
+    /** Glimmers given back for heart charms, which no longer exist (health is part of the challenge now). 0 once told. */
+    @Volatile var refunded = 0
+
     fun load(ctx: Context) {
         val sp = songPrefs(ctx)
         owned = parseSet(sp.getString("song_gear", ""))
         hat = sp.getInt("song_hat", 0); scarf = sp.getInt("song_scarf", 0)
+        val old = mapOf("heart_1" to 50, "heart_2" to 100, "heart_3" to 150).filterKeys { it in owned }
+        if (old.isNotEmpty()) {
+            owned = owned - old.keys
+            save(ctx)
+            refunded = old.values.sum()
+            Purse.add(ctx, refunded)
+        }
     }
 
     private fun save(ctx: Context) {
@@ -199,9 +208,6 @@ object Gear {
         save(ctx)
     }
 
-    /** Heart charms owned: each one is another heart at the start of a shrine run. */
-    fun hearts() = listOf("heart_1", "heart_2", "heart_3").count { has(it) }
-
     /** Today's special: something you don't own yet, a quarter off. */
     fun special(day: Long = songDay()): Item? {
         val left = ALL.filter { !has(it.key) && (it.needs == null || has(it.needs)) }
@@ -222,10 +228,17 @@ object Beasts {
         Beast(1, "Cave Bat", "Flutters about, then dives. Hard to hit, easy to annoy."),
         Beast(2, "Skeleton Guard", "Raises its sword before it lunges. Watch for that."),
         Beast(3, "Shade", "Lives in the dark rooms and drifts over anything in its way. Slows right down near a lantern."),
-        Beast(4, "Snow Puff", "Bounces around the ice rooms like it's having the best day of its life."),
+        Beast(4, "Snow Puff", "Bounces around the slick rooms like it's having the best day of its life."),
+        Beast(5, "Cave Crab", "Scuttles sideways along the flooded caverns, pincers first."),
+        Beast(6, "Ember Imp", "Keeps its distance in the forge and throws fire. Rude."),
+        Beast(7, "Thornling", "A temple plant that spits seeds four ways at once. Doesn't move. Doesn't need to."),
         Beast(10, "Slime King", "A guardian. Hit it and little slimes split off.", true),
         Beast(11, "Armoured Beetle", "A guardian. Too hard to hurt until it charges into a wall and flips.", true),
-        Beast(12, "Stone Totem", "A guardian. Throws orbs with its eye shut; strike while it's open.", true))
+        Beast(12, "Stone Totem", "A guardian. Throws orbs with its eye shut; strike while it's open.", true),
+        Beast(20, "The Drowned Warden", "Set to guard the water seal. Slams, sinks, and comes up underneath you.", true),
+        Beast(21, "The Cinder Smith", "The last smith of the old kingdom. Hit him while his hammer's stuck in the floor.", true),
+        Beast(22, "The Thornmother", "Closed tight until you cut her buds. Roots burst up where you stand.", true),
+        Beast(23, "Gloamfang", "The wolf beneath the shrine, made of night. Make it crash, then strike.", true))
 
     fun counts(ctx: Context): Map<Int, Int> = parseCounts(songPrefs(ctx).getString("song_beasts", ""))
     fun add(ctx: Context, kind: Int): Int {
@@ -259,10 +272,11 @@ object Quests {
         Quest("q_fish5", "Angler", "Catch five different kinds of fish.", 5, 30) { Fishlog.kinds(it) },
         Quest("q_songs", "Songbook", "Play all six songs.", 6, 40) { Songs.learned(it).size },
         Quest("q_beasts", "Field Notes", "Fill every page of the bestiary.", Beasts.ALL.size, 50) { Beasts.counts(it).size },
-        Quest("q_room15", "Delver", "Reach room 15 of the shrine.", 15, 60) { songPrefs(it).getInt("shrine_best", 0) },
-        Quest("q_elder", "The Pond Elder", "Catch the oldest thing in the pond.", 1, 100) { Fishlog.count(it, Fish.ELDER) })
+        Quest("q_room15", "Delver", "Reach the third guardian, deep in the temple.", 15, 60) { songPrefs(it).getInt("shrine_best", 0) },
+        Quest("q_elder", "The Pond Elder", "Catch the oldest thing in the pond.", 1, 100) { Fishlog.count(it, Fish.ELDER) },
+        Quest("q_wolf", "The Wolf Beneath", "Reach the bottom of the shrine and chain the wolf again.", 1, 150) { Story.wins(it) })
 
-    val RANKS = listOf(0 to "Wanderer", 3 to "Adventurer", 7 to "Hero", 11 to "Champion", 15 to "Legend of the Road")
+    val RANKS = listOf(0 to "Wanderer", 3 to "Adventurer", 7 to "Hero", 11 to "Champion", 16 to "Legend of the Road")
     fun rank(done: Int): String = RANKS.last { done >= it.first }.second
     fun nextRank(done: Int): Pair<Int, String>? = RANKS.firstOrNull { it.first > done }
 
@@ -477,12 +491,6 @@ internal fun drawWare(canvas: Canvas, p: Paint, path: Path, it: Gear.Item, cx: F
             if (it.look == 5) for (k in 0..1) SongKit.sparkleAt(canvas, p, path, cx + r * (0.5f - k * 0.9f), cy - r * (0.6f - k * 0.1f), r * 0.18f, GOLD_LT)
         }
         else -> when (it.key) {
-            "heart_1", "heart_2", "heart_3" -> {
-                p.style = Paint.Style.STROKE; p.strokeWidth = sw; p.color = GOLD; canvas.drawCircle(cx, cy - r * 0.62f, r * 0.18f, p); p.style = Paint.Style.FILL
-                SongKit.heartAt(canvas, p, path, cx, cy + r * 0.05f, r * 0.55f, 1f, r / 20f)
-                val n = it.key.last() - '0'
-                p.color = GOLD_LT; p.textSize = r * 0.42f; p.typeface = Rune.title; p.textAlign = Paint.Align.CENTER; canvas.drawText("I".repeat(n), cx, cy + r * 0.2f, p); p.textAlign = Paint.Align.LEFT
-            }
             "sword" -> {
                 p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = r * 0.16f; p.color = STEEL; canvas.drawLine(cx - r * 0.45f, cy + r * 0.45f, cx + r * 0.6f, cy - r * 0.6f, p)
                 p.strokeWidth = r * 0.22f; p.color = GOLD_DK; canvas.drawLine(cx - r * 0.55f, cy + r * 0.15f, cx - r * 0.15f, cy + r * 0.55f, p); p.style = Paint.Style.FILL
@@ -537,7 +545,7 @@ internal fun drawWare(canvas: Canvas, p: Paint, path: Path, it: Gear.Item, cx: F
                 p.color = INK; canvas.drawCircle(cx, cy + r * 0.52f, r * 0.12f, p)
                 p.style = Paint.Style.STROKE; p.strokeWidth = sw; p.color = GOLD_DK; canvas.drawCircle(cx, cy - r * 0.72f, r * 0.12f, p); p.style = Paint.Style.FILL
             }
-            else -> SongKit.gemAt(canvas, p, path, cx, cy, r * 0.6f, GLIM)
+            else -> drawRelic(canvas, p, path, it.key, cx, cy, r, t)
         }
     }
 }

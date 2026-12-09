@@ -19,8 +19,20 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
   - A **bestiary** of everything you've beaten, and an **adventure log** with fifteen quests, rewards, and ranks from Wanderer to Legend of the Road.
   - A short jingle when a card opens and a chime when you save; the home-screen widget shows the camp at the real time of day.
   - Fourteen new achievements (289 in total).
+- **The Shrine becomes a story, played as a run**: *The Wolf Beneath*. Three seals hold a wolf of night under the shrine, and they're failing. Go down through **the flooded caverns**, **the burning forge** and **the overgrown temple** (four rooms and a guardian each), then face **Gloamfang** at the bottom. The story is the same every time; the rooms and the gear aren't.
+  - Story scenes with pictures drawn in code, a prologue the first time, an intro for every chapter and guardian, and an ending. Tap to go on, or skip.
+  - **Gear for the run**: eighteen pieces (a whetstone, a wide swing, thorn mail, an ember charm that leaves fire behind your spin, bomb pots, a frost charm, a glimmer magnet, a brave goose who bites things for you, and more). Pick one of three after every guardian, find them in treasure rooms and behind rune altars, or buy them from **Mossback**, who has set up a stall by a fire after each guardian. You can also bring one piece of his cart gear down with you, chosen under the game.
+  - New gear at his cart: a **boomerang** (thrown with your spin) and a **firefly jar** (lifts you back up once).
+  - Each chapter has its own look, music, creatures and hazards: water and cave crabs; vents that glow before they breathe fire, lava and ember imps; thorny floors, bushes to cut through and thornlings that spit seeds.
+  - Four new guardians, each with its own trick: **the Drowned Warden** (slams, sinks, and comes up under you), **the Cinder Smith** (only hurt while his hammer is stuck), **the Thornmother** (cut her buds to make her open) and **Gloamfang** in the dark (make it lunge and crash, then strike; it gets worse twice, and then the goose steps in).
+  - Strikes you can see coming, and a long health bar for every guardian.
+  - Seven new achievements (296 in total) and a new quest.
+
+### Changed
+- The Shrine is harder but fair: you start every run with three hearts, hits hurt more the deeper you go, and hearts drop less often. Falling sends you back to the top. Your run is saved at every door, so you can leave and carry on later. Heart charms are gone from Mossback's cart; anyone who bought them gets their glimmers back.
 
 ### Fixed
+- Crystals, pots and blocks no longer land in front of a door in the Shrine, and every room is checked so you can always get to the way out.
 - The Shrine no longer crashes when your sword hits the slime king while it splits off a little slime.
 
 ### Changed
