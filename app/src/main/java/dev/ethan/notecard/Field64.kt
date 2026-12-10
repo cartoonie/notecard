@@ -952,5 +952,12 @@ object Tex64 {
     val leaves: Tex by lazy { make(64) { x, y -> val n = noise(71, x, y, 8, 64); val m2 = noise(72, x, y, 4, 64); val clump = if (m2 > 0.55f) 1f else 0.6f; val v = 0.5f + n * 0.5f
         rgb(90f * v * clump + 20f, 150f * v * clump + 30f, 70f * v * clump + 15f) } }
     val falls: Tex by lazy { make(64) { x, y -> val n = noise(61, x * 4, y, 8, 256); val streak = noise(62, x * 4, y / 4, 8, 256); val v = 0.35f + n * 0.4f + streak * 0.4f; rgb(150f + v * 100f, 190f + v * 60f, 220f + v * 35f) } }
+    /** Lava: a dark crust broken by glowing cracks. */
+    val lava: Tex by lazy { make(64) { x, y ->
+        val n = fbm(91, x, y, 64); val m = noise(92, x, y, 16, 64)
+        val crack = abs(sin((x + n * 30f) * 0.2f) * sin((y + n * 26f) * 0.22f))
+        val hot = (1f - crack).let { it * it * it }
+        val v = (0.25f + hot * 0.75f + m * 0.15f).coerceAtMost(1f)
+        rgb(130f + v * 125f, 30f + v * 150f, 8f + v * v * 70f) } }
     val water: Tex by lazy { make(64) { x, y -> val n = fbm(51, x, y, 64); val w = sin((x + n * 24f) * 0.2f) * sin((y + n * 18f) * 0.25f); val v = 0.5f + 0.5f * w; rgb(60f + v * 80f, 120f + v * 80f, 170f + v * 70f) } }
 }

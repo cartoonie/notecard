@@ -1939,7 +1939,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         fieldMap = Field64(rnd.nextLong()); dungeon = null
         // a new run (or one saved out in the valley) starts at Mossback's camp; the caverns start again at their door
         if (save == null || save.step == 6) toField(-1)
-        else if (chapter == 0) { inField = true; enterDungeon(0) }
+        else if (chapter <= 1) { inField = true; enterDungeon(chapter) }
         else { inField = false; makeRoom() }
         resuming = false
         onStart?.invoke(); syncMusic()
@@ -3087,7 +3087,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         p.color = argb(0xFF070B0A); canvas.drawRect(0f, 0f, w, h, p)
         if (phase == 0) { drawTitle(canvas, w, h); return }
         if (inField) drawField(canvas, w, h) else if (view3d) draw3d(canvas, w) else draw2d(canvas)
-        if (!inField) drawBossBar(canvas, w) else dungeon?.let { if (it.bossOn && !it.bossDead && phase == 1) bossBar(canvas, w, Story.BOSSES[0], it.bossHp / it.bossMax.toFloat(), HEART) }
+        if (!inField) drawBossBar(canvas, w) else dungeon?.let { if (it.bossOn && !it.bossDead && phase == 1) bossBar(canvas, w, Story.BOSSES[it.chapter], it.bossHp / it.bossMax.toFloat(), HEART) }
         if (!inField && roomT < 2.4f && phase == 1) {
             val a = minOf(1f, (2.4f - roomT) * 2f)
             tp.typeface = Rune.title; tp.textSize = 18 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(TEXT, a)
@@ -3272,12 +3272,12 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         release()
         synth.play(low(36), 0.4f); rumble(60, 0.4f)
         foes.clear(); spawn.clear(); orbs.clear(); marks.clear(); flames.clear(); drops.clear(); boom = null
-        if (k == 0) {
-            // the caverns are walked in 3D now: the whole dungeon, one place
-            dungeon = Dungeon64(0, rnd.nextLong())
+        if (k <= 1) {
+            // the caverns and the forge are walked in 3D now: the whole dungeon, one place
+            dungeon = Dungeon64(k, rnd.nextLong())
             roomT = 0f; inv = 0f
             RunSave.save(context, RunSave.Run(chapter, 0, hp, maxHp, relics.toList(), jarUsed, glim, kills, entry, altarUsed))
-            if (!resuming) say("${Field64.SITE_NAMES[0]}. Clear a room and its bars lift.")
+            if (!resuming) say(if (k == 0) "${Field64.SITE_NAMES[0]}. Clear a room and its bars lift." else "${Field64.SITE_NAMES[1]}. Mind the lava: run at a gap to jump it.")
         } else { inField = false; makeRoom() }
         syncMusic()
     }

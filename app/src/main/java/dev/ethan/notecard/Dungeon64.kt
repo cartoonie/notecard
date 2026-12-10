@@ -65,10 +65,46 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
             "##########o........o##########",
             "##############################",
         )
+        /** The Burning Forge. North is up. */
+        val FORGE = arrayOf(
+            "##############################",
+            "#######~~............~~#######",
+            "#######~..T........T..~#######",
+            "#######................#######",
+            "#######..~~........~~..#######",
+            "#######..~~....W...~~..#######",
+            "#######................#######",
+            "##....#...T........T...#######",
+            "##.X..#~..............~#######",
+            "##....#~~............~~#######",
+            "###H###########B##############",
+            "#j....##.T..........T.##..C.i#",
+            "#^.c..##o.......i.....##.....#",
+            "#.....##~~~~~~~~~~~~~~##~~~~~#",
+            "#.....##~~~~n~~~~~q~~~##~~~~~#",
+            "#..k..##~~~~~~~~~~n~~~##.....#",
+            "#c....##..............##..K..#",
+            "#..i..L....k......i...D......#",
+            "#....c##.............o##.k...#",
+            "#.....##.T..o.......T.##o...T#",
+            "##############D###############",
+            "##########..........##########",
+            "##########.T......T.##########",
+            "##########..........##########",
+            "##########..k....i..##########",
+            "##########..........##########",
+            "##########..........##########",
+            "##########.o......o.##########",
+            "##########....S.....##########",
+            "##########..........##########",
+            "##############################",
+        )
         private const val GATES = "DLGHB"
     }
 
-    private val map = CAVERNS
+    private val map = if (chapter == 1) FORGE else CAVERNS
+    /** The forge's pits are full of lava, not water: it glows, it lights the room, and it burns. */
+    private val lava = chapter == 1
     val cols = map[0].length
     val rows = map.size
     private val cell = CharArray(cols * rows) { map[it / cols][it % cols] }
@@ -102,25 +138,33 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
     val boss = Body3()
     var bossOn = false; private set
     var bossDead = false; private set
-    var bossHp = 24; private set
-    val bossMax = 24
+    val bossMax = if (chapter == 1) 28 else 24
+    var bossHp = bossMax; private set
     private var arena = -1
     private var bossT = 0f
     private var rising = false
     private var hitBoss = false
+    // the Cinder Smith's leap, and the embers he calls down
+    private var bossY = 0f
+    private var leapX = 0f
+    private var leapZ = 0f
+    private var leapT = 0f
+    private var rainT = 1.5f
+    private var burnt = false
+    private val blockHome = HashMap<Block, Int>()
 
     init {
         for (r in 0 until rows) for (c in 0 until cols) {
             val ch = cell[r * cols + c]
             when (ch) {
                 'S' -> { startR = r; startC = c; cell[r * cols + c] = '.' }
-                'K' -> { blocks.add(Block(r, c)); cell[r * cols + c] = '.' }
+                'K' -> { val b = Block(r, c); blocks.add(b); blockHome[b] = r * cols + c; cell[r * cols + c] = '.' }
                 'P' -> plates.add(intArrayOf(r, c))
                 'c' -> crystals.add(Crystal(r, c))
                 'C', 'X', 'j', 'q' -> chests.add(DChest(r, c, ch))
                 'o' -> pots.add(Pot(r, c))
                 'T' -> torches.add(intArrayOf(r, c))
-                'W' -> { boss.kind = 20; boss.big = true; boss.x = c * T + 1f; boss.y = r * T + 1f; boss.hp = bossMax; boss.maxHp = bossMax; cell[r * cols + c] = '.' }
+                'W' -> { boss.kind = 20 + chapter; boss.big = true; boss.x = c * T + 1f; boss.y = r * T + 1f; boss.hp = bossMax; boss.maxHp = bossMax; cell[r * cols + c] = '.' }
                 in GATES -> gates.add(Gate(r, c, ch).also { it.acrossX = isWall(r, c - 1) || isWall(r, c + 1) })
             }
         }
@@ -140,7 +184,10 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
                     room[j] = id; q.add(j)
                 }
             }
-            roomName.add(when {
+            roomName.add(if (lava) when {
+                'W' in has -> "The Smith's Anvil"; 'S' in has -> "The Forge Gate"; 'K' in has -> "The Quench Pit"
+                'c' in has -> "The Bellows Hall"; 'X' in has -> "The Key Vault"
+                else -> "The Great Forge" } else when {
                 'W' in has -> "The Warden's Pool"; 'S' in has -> "The Entry Hall"; 'K' in has -> "The Block Room"
                 'c' in has -> "The Crystal Cave"; 'X' in has -> "The Key Alcove"; 'C' in has -> "A Little Alcove"
                 else -> "The Flooded Hall" })
@@ -170,11 +217,12 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
         }
         // the creatures, each belonging to its room
         for (r in 0 until rows) for (c in 0 until cols) {
-            val k = when (map[r][c]) { 's' -> 0; 'r' -> 5; 'b' -> 1; else -> -1 }
+            // s slime, r crab, b bat, i ember imp (throws fire), k skeleton
+            val k = when (map[r][c]) { 's' -> 0; 'r' -> 5; 'b' -> 1; 'i' -> 6; 'k' -> 2; else -> -1 }
             if (k < 0) continue
             val x = c * T + 1f; val z = r * T + 1f
             val b = Body3().apply { kind = k; this.x = x; y = z; t = rnd.nextFloat() * 5f; hp = 1; maxHp = 1 }
-            val f = Foe(b, if (k == 5) 3 else 2, x to z)
+            val f = Foe(b, if (k == 5 || k == 2) 3 else 2, x to z)
             foes.add(f); homeRoom[f] = room[r * cols + c]
         }
         camPitch = 0.5f
@@ -240,7 +288,7 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
         for (t in torches) circle(t[1] * T + 1f, t[0] * T + 1f, 0.35f)
         for (cr in crystals) circle(cr.c * T + 1f, cr.r * T + 1f, 0.45f)
         for (ch in chests) if (feet < ch.high + 0.3f && feet > ch.high - 0.6f) circle(ch.c * T + 1f, ch.r * T + 1f, 0.55f)
-        if (bossOn && !bossDead && boss.state != 4 && !(boss.state == 3 && !rising)) circle(boss.x, boss.y, 1.1f)
+        if (bossSolid()) circle(boss.x, boss.y, 1.1f)
         out[0] = x; out[1] = z
         return out
     }
@@ -272,10 +320,11 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
         if (blockFlash > 0f) blockFlash -= dt
         lookIdle += dt
         moveHero(dt, host)
-        // fell in the water: out you come, back where you last stood, a little worse for it
+        // fell in the water (or the lava): out you come, back where you last stood, a little worse for it
         if (grounded && terrain(px, pz) < -0.45f) {
-            host.sound(1, 0.5f); host.rumble(60, 0.4f); host.hurt(1)
-            repeat(10) { bits.add(Bit(px, -0.2f, pz, (rnd.nextFloat() - 0.5f) * 4f, 3f + rnd.nextFloat() * 2f, (rnd.nextFloat() - 0.5f) * 4f, c(0xFF9FD8FF))) }
+            host.sound(if (lava) 2 else 1, 0.5f); host.rumble(if (lava) 120 else 60, 0.6f); host.hurt(if (lava) 2 else 1)
+            if (lava && !burnt) { burnt = true; host.say("Hot! Lava burns. Run at a gap to jump it.") }
+            repeat(10) { bits.add(Bit(px, -0.2f, pz, (rnd.nextFloat() - 0.5f) * 4f, 3f + rnd.nextFloat() * 2f, (rnd.nextFloat() - 0.5f) * 4f, splash)) }
             px = safeX; pz = safeZ; py = terrain(px, pz); vx = 0f; vz = 0f; vy = 0f
             inv = max(inv, 1f)
         } else if (grounded && terrain(px, pz) > -0.1f) { safeX = px; safeZ = pz }
@@ -284,6 +333,11 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
         sword(dt, host)
         items(dt, host)
         runFoes(dt, host, false)
+        // fire doesn't go through walls
+        orbs.removeAll { terrain(it.x, it.z) > it.y }
+        // a block stuck in a corner goes back where it started once you leave the room
+        for (b in blocks) if (!b.gone && b.slide >= 1f) { val home = blockHome[b] ?: continue
+            if (b.r * cols + b.c != home && roomAt(px, pz) != room[home] && plates.none { it[0] == b.r && it[1] == b.c }) { b.r = home / cols; b.c = home % cols } }
         pickups(dt, host)
         doors(dt, host)
         for (cr in crystals) if (cr.lit > 0f && !gates.any { it.kind == 'H' && it.opening }) cr.lit -= dt
@@ -336,8 +390,8 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
                 if (b.slide >= 1f && b.sinking) {
                     // into the water: it sinks and becomes a step
                     b.gone = true; sunk.add(b.r * cols + b.c); host.sound(8, 0.5f); host.rumble(90, 0.6f)
-                    repeat(12) { bits.add(Bit(b.c * T + 1f, -0.2f, b.r * T + 1f, (rnd.nextFloat() - 0.5f) * 4f, 3f + rnd.nextFloat() * 2f, (rnd.nextFloat() - 0.5f) * 4f, c(0xFF9FD8FF))) }
-                    host.say("The block sinks into the water. You can walk on it now.")
+                    repeat(12) { bits.add(Bit(b.c * T + 1f, -0.2f, b.r * T + 1f, (rnd.nextFloat() - 0.5f) * 4f, 3f + rnd.nextFloat() * 2f, (rnd.nextFloat() - 0.5f) * 4f, splash)) }
+                    host.say(if (lava) "The block sinks into the lava and cools to stone. You can walk on it now." else "The block sinks into the water. You can walk on it now.")
                 }
                 continue
             }
@@ -379,7 +433,7 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
                 when (n.kind) {
                     'C' -> { keys++; host.say("A small key! It opens a locked door somewhere in here.") }
                     'X' -> { bigKey = true; host.say("The big key! The guardian's door will open for you now.") }
-                    'q' -> { host.glimmers(20); host.say("You found 20 glimmers on the island.") }
+                    'q' -> { host.glimmers(20); host.say(if (lava) "You found 20 glimmers out on the hot rock." else "You found 20 glimmers on the island.") }
                     else -> { host.glimmers(30); host.say("Tucked up on the ledge: 30 glimmers.") }
                 }
             }
@@ -413,18 +467,21 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
             cr.lit = 9f
         }
         if (bossOn && !bossDead && vulnerable() && inArc(boss.x, boss.y, 0.9f) && boss.flash <= 0f) {
-            val pw = power(host) * (if (boss.state == 0 && bossT > 2.6f) 1 else 1)
+            // the Smith takes a real beating while his hammer's stuck in the floor
+            val pw = power(host) * (if (lava && boss.state == 3) 2 else 1)
             bossHp -= pw; boss.hp = bossHp; boss.flash = 0.3f; hitBoss = true
             host.sound(1, 0.8f); host.rumble(50, 0.6f)
             if (bossHp <= 0) { bossDead = true; bossHp = 0; host.rumble(400, 1f); host.sound(8, 1f)
-                repeat(24) { bits.add(Bit(boss.x, 1f, boss.y, (rnd.nextFloat() - 0.5f) * 7f, 3f + rnd.nextFloat() * 5f, (rnd.nextFloat() - 0.5f) * 7f, c(0xFF8FD8FF))) }
+                bossY = 0f
+                repeat(24) { bits.add(Bit(boss.x, 1f, boss.y, (rnd.nextFloat() - 0.5f) * 7f, 3f + rnd.nextFloat() * 5f, (rnd.nextFloat() - 0.5f) * 7f, if (lava) c(0xFFFFB04A) else c(0xFF8FD8FF))) }
                 host.bossDown() }
         }
     }
 
     // =============================================================== the Drowned Warden
 
-    private fun vulnerable() = boss.state == 0 || boss.state == 1 || boss.state == 2 || (boss.state == 3 && boss.st > 0.5f)
+    private fun vulnerable() = if (lava) boss.state != 4 else boss.state == 0 || boss.state == 1 || boss.state == 2 || (boss.state == 3 && boss.st > 0.5f)
+    private fun bossSolid() = bossOn && !bossDead && (if (lava) boss.state != 4 else boss.state != 4 && !(boss.state == 3 && !rising))
 
     private fun bossUpdate(dt: Float, host: FieldHost) {
         // the waves and spouts it sends out
@@ -451,6 +508,7 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
         val angry = bossHp <= bossMax / 2
         val sp = if (angry) 1.5f else 1f
         val dx = px - boss.x; val dz = pz - boss.y; val d = hypot(dx, dz).coerceAtLeast(0.01f)
+        if (lava) { smithUpdate(dt, host, angry, sp, dx, dz, d); return }
         when (boss.state) {
             0 -> {
                 val g = terrain(boss.x + dx / d * 0.6f, boss.y + dz / d * 0.6f)
@@ -481,42 +539,105 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
         if (boss.state != 4 && d < 1.5f && !(boss.state == 3 && !rising && boss.st < 0.4f)) hurt(1, boss.x, boss.y, host)
     }
 
+    // =============================================================== the Cinder Smith
+
+    /** Walks you down; up close he swings the hammer into the floor (and it sticks: that's your chance); from afar he leaps on you. Hurt him and embers rain. */
+    private fun smithUpdate(dt: Float, host: FieldHost, angry: Boolean, sp: Float, dx: Float, dz: Float, d: Float) {
+        fun sparks(x: Float, z: Float, n: Int) = repeat(n) { bits.add(Bit(x, 0.2f, z, (rnd.nextFloat() - 0.5f) * 6f, 3f + rnd.nextFloat() * 4f, (rnd.nextFloat() - 0.5f) * 6f, c(0xFFFFB04A))) }
+        when (boss.state) {
+            0 -> {
+                val g = terrain(boss.x + dx / d * 0.7f, boss.y + dz / d * 0.7f)
+                if (d > 1.8f && g > -0.5f && g < 0.5f) { boss.x += dx / d * 1.5f * sp * dt; boss.y += dz / d * 1.5f * sp * dt }
+                if (bossT > 2.2f / sp) {
+                    bossT = 0f
+                    if (d < 4.5f || rnd.nextFloat() < 0.3f) { boss.state = 1; boss.st = 0.8f }
+                    else { boss.state = 4; leapT = 0f; leapX = boss.x; leapZ = boss.y; boss.tx = px; boss.ty = pz; host.sound(9, 0.9f); host.rumble(60, 0.5f) }
+                }
+            }
+            1 -> {
+                boss.st -= dt * sp
+                if (boss.st <= 0f) {
+                    // down comes the hammer, just in front of him, and a ring of fire runs out from it
+                    val hx = boss.x + dx / d * 1.3f; val hz = boss.y + dz / d * 1.3f
+                    waves.add(Wave(hx, hz, 0.8f, false)); host.sound(8, 0.9f); host.rumble(180, 1f)
+                    if (hypot(px - hx, pz - hz) < 1.3f) hurt(2, hx, hz, host)
+                    sparks(hx, hz, 12)
+                    boss.state = 3; boss.st = if (angry) 1.3f else 1.8f
+                }
+            }
+            3 -> { boss.st -= dt; if (boss.st <= 0f) { boss.state = 0; bossT = 0f } }
+            4 -> {
+                leapT += dt * min(sp, 1.25f)
+                val k = (leapT / 1.15f).coerceIn(0f, 1f)
+                // he steers at you for the first half, then he's committed: get out from under the shadow
+                if (k < 0.55f && terrain(px, pz) > -0.45f) { boss.tx = px; boss.ty = pz }
+                boss.x = leapX + (boss.tx - leapX) * k; boss.y = leapZ + (boss.ty - leapZ) * k
+                bossY = 4f * k * (1f - k) * 3.2f
+                if (k >= 1f) {
+                    bossY = 0f
+                    waves.add(Wave(boss.x, boss.y, 1.2f, false)); host.sound(8, 1f); host.rumble(220, 1f)
+                    if (hypot(px - boss.x, pz - boss.y) < 1.9f) hurt(2, boss.x, boss.y, host)
+                    sparks(boss.x, boss.y, 16)
+                    boss.state = 3; boss.st = 1.4f
+                }
+            }
+        }
+        if (angry) { rainT -= dt; if (rainT <= 0f) { rainT = 1.6f; if (waves.count { it.spout } < 3) waves.add(Wave(px + (rnd.nextFloat() - 0.5f) * 1.4f, pz + (rnd.nextFloat() - 0.5f) * 1.4f, 0f, true)) } }
+        if (boss.state != 4 && d < 1.5f) hurt(1, boss.x, boss.y, host)
+    }
+
     // =============================================================== drawing
 
-    private val FLOOR = c(0xFFB8CCC8)
-    private val WALLC = c(0xFFA8B8B4)
+    private val FLOOR = if (lava) c(0xFFC8B4A4) else c(0xFFB8CCC8)
+    private val WALLC = if (lava) c(0xFFB89C8C) else c(0xFFA8B8B4)
+    private val splash = if (lava) c(0xFFFFA04A) else c(0xFF9FD8FF)
 
     override fun draw(r: Raster3D, s: ShrineState, host: FieldHost, hero: Boolean) {
         rProj = r
-        val fog = c(0xFF0C1E24)
-        r.begin(c(0xFF06121A), c(0xFF040A0E))
+        val fog = if (lava) c(0xFF24100A) else c(0xFF0C1E24)
+        if (lava) r.begin(c(0xFF1A0A06), c(0xFF0E0604)) else r.begin(c(0xFF06121A), c(0xFF040A0E))
         val fov = if (r.w > r.h) 0.95f else 1.15f
         if (atX == 0f && atZ == 0f) { atX = px; atY = py + 0.95f; atZ = pz }
         r.look(camX, camY, camZ, atX, atY, atZ, fov)
         r.fog(fog, 9f, 26f, 1f)
-        r.ambient(0.3f, 0.38f, 0.42f)
-        r.key(-0.3f, 1f, 0.4f, 0.22f, 0.28f, 0.32f)
+        if (lava) { r.ambient(0.42f, 0.3f, 0.26f); r.key(-0.3f, 1f, 0.4f, 0.3f, 0.2f, 0.14f) }
+        else { r.ambient(0.3f, 0.38f, 0.42f); r.key(-0.3f, 1f, 0.4f, 0.22f, 0.28f, 0.32f) }
         // the braziers nearest you, and anything that glows
         val near = torches.sortedBy { hypot(it[1] * T + 1f - camX, it[0] * T + 1f - camZ) }
-        for ((i, tt) in near.withIndex()) { if (i >= 8) break
+        for ((i, tt) in near.withIndex()) { if (i >= (if (lava) 6 else 8)) break
             val f = 0.88f + 0.12f * sin(t * 13f + i) * sin(t * 7f + i * 2)
-            r.light(tt[1] * T + 1f, 1.5f, tt[0] * T + 1f, 7.5f * f, 0.55f * f, 0.85f * f, 1.15f * f) }
-        for (cr in crystals) if (cr.lit > 0f) r.light(cr.c * T + 1f, 1f, cr.r * T + 1f, 4f, 0.4f, 0.9f, 1.1f)
+            if (lava) r.light(tt[1] * T + 1f, 1.5f, tt[0] * T + 1f, 7f * f, 1.15f * f, 0.7f * f, 0.35f * f)
+            else r.light(tt[1] * T + 1f, 1.5f, tt[0] * T + 1f, 7.5f * f, 0.55f * f, 0.85f * f, 1.15f * f) }
+        if (lava) {
+            // the lava nearest you lights the room from below
+            val pools = ArrayList<Int>()
+            val cc = floor(px / T).toInt(); val cr = floor(pz / T).toInt()
+            for (row in max(0, cr - 6) until min(rows, cr + 7)) for (col in max(0, cc - 6) until min(cols, cc + 7)) { val i = row * cols + col; if (cell[i] == '~' && i !in sunk && (row + col) % 2 == 0) pools.add(i) }
+            pools.sortBy { hypot((it % cols) * T + 1f - px, (it / cols) * T + 1f - pz) }
+            for ((k, i) in pools.withIndex()) { if (k >= 5) break; val f = 0.85f + 0.15f * sin(t * 3f + i)
+                r.light((i % cols) * T + 1f, 0.4f, (i / cols) * T + 1f, 5f * f, 1.2f * f, 0.5f * f, 0.12f * f) }
+        }
+        for (cr in crystals) if (cr.lit > 0f) { if (lava) r.light(cr.c * T + 1f, 1f, cr.r * T + 1f, 4f, 1.1f, 0.6f, 0.25f) else r.light(cr.c * T + 1f, 1f, cr.r * T + 1f, 4f, 0.4f, 0.9f, 1.1f) }
         if (host.has("lantern")) r.light(px, py + 1.2f, pz, 6f, 1.1f, 0.95f, 0.7f)
-        if (bossOn && !bossDead) r.light(boss.x, 1.6f, boss.y, 5f, 0.6f, 0.4f, 0.9f)
+        if (bossOn && !bossDead) { if (lava) r.light(boss.x, 1.6f + bossY, boss.y, 5f, 1.1f, 0.55f, 0.2f) else r.light(boss.x, 1.6f, boss.y, 5f, 0.6f, 0.4f, 0.9f) }
 
         tiles(r)
         things(r, s)
         drawActors(r, s, host, hero)
-        if (bossOn || !bossDead) { r.lift = 0f; ShrineWorld.foe(r, s, boss) }
+        if (bossOn || !bossDead) {
+            // in the air, his shadow on the floor shows where he'll come down
+            if (bossY > 0.05f) { r.lift = 0f; ShrineWorld.shadow(r, boss.tx, boss.ty, 1.4f, 1.2f, 0.3f)
+                val pm = r.mode; r.mode = 2; r.ring(boss.tx, 0.04f, boss.ty, 1.5f, 1.75f, dimc(c(0xFFFF7A2A), 0.6f + 0.4f * sin(t * 18f)), 1f, 20); r.mode = pm }
+            r.lift = bossY; ShrineWorld.foe(r, s, boss); r.lift = 0f
+        }
         // the guardian's shockwaves and the spouts it calls up
         for (w in waves) {
             val pm = r.mode; r.mode = 2
             if (w.spout) {
                 val k = (w.t / 1.1f).coerceIn(0f, 1f)
-                if (w.t < 1.1f) r.ring(w.x, 0.05f, w.z, 0.9f * k, 1.05f * k, dimc(c(0xFF6AC8FF), 0.6f + 0.3f * sin(t * 20f)), 1f, 16)
-                else { r.mode = pm; r.emissive = true; r.push(); r.translate(w.x, 0f, w.z); r.prism(7, 0.5f, 0f, 0.2f, 2.4f * (1.7f - w.t) / 0.6f, c(0xFFB8E8FF)); r.pop(); r.emissive = false }
-            } else r.ring(w.x, 0.06f, w.z, w.rad - 0.35f, w.rad + 0.35f, dimc(c(0xFF8FD8FF), (1f - w.rad / 11f).coerceIn(0f, 1f)), 1f, 32)
+                if (w.t < 1.1f) r.ring(w.x, 0.05f, w.z, 0.9f * k, 1.05f * k, dimc(if (lava) c(0xFFFF8A3A) else c(0xFF6AC8FF), 0.6f + 0.3f * sin(t * 20f)), 1f, 16)
+                else { r.mode = pm; r.emissive = true; r.push(); r.translate(w.x, 0f, w.z); r.prism(7, 0.5f, 0f, 0.2f, 2.4f * (1.7f - w.t) / 0.6f, if (lava) c(0xFFFFC870) else c(0xFFB8E8FF)); r.pop(); r.emissive = false }
+            } else r.ring(w.x, 0.06f, w.z, w.rad - 0.35f, w.rad + 0.35f, dimc(if (lava) c(0xFFFF9A4A) else c(0xFF8FD8FF), (1f - w.rad / 11f).coerceIn(0f, 1f)), 1f, 32)
             r.mode = pm
         }
         r.finish()
@@ -544,40 +665,36 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
             val high = if (ch == '^' || ch == 'j' || ch == 'q') LEDGE else 0f
             if (water) {
                 // a deep pool: stone sides, a dark bottom, rippling water on top
-                r.quad(x0, DEEP, z0, x1, DEEP, z0, x1, DEEP, z1, x0, DEEP, z1, c(0xFF0A2430))
+                r.quad(x0, DEEP, z0, x1, DEEP, z0, x1, DEEP, z1, x0, DEEP, z1, pitBottom)
                 r.tex = Tex64.rock
                 for ((dr, dc) in arrayOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
                     val nr = row + dr; val nc = col + dc
                     if (nr !in 0 until rows || nc !in 0 until cols) continue
                     val nch = cell[nr * cols + nc]
                     if (nch == '#' || (nch == '~' && (nr * cols + nc) !in sunk) || nch == 'n') continue
-                    side(r, x0, z0, dr, dc, DEEP, 0f, c(0xFF8AA0A0))
+                    side(r, x0, z0, dr, dc, DEEP, 0f, if (lava) c(0xFF6A4A40) else c(0xFF8AA0A0))
                 }
-                r.tex = Tex64.water; r.emissive = false
-                val wy = -0.32f
-                fun wv(x: Float, z: Float) = wy + 0.04f * sin(x * 1.2f + t * 2f) * cos(z * 1.1f - t * 1.6f)
-                val off = t * 0.04f
-                r.texQuad4(x0, wv(x0, z0), z0, x0 * 0.3f + off, z0 * 0.3f, x1, wv(x1, z0), z0, x1 * 0.3f + off, z0 * 0.3f, x1, wv(x1, z1), z1, x1 * 0.3f + off, z1 * 0.3f, x0, wv(x0, z1), z1, x0 * 0.3f + off, z1 * 0.3f,
-                    c(0xFFB8E0F8), c(0xFFC8E8FF), c(0xFFB8E0F8), c(0xFFA8D8F0))
-                r.tex = null
+                liquid(r, x0, z0, x1, z1)
                 continue
             }
             if (ch == 'n') {
                 // a stepping stone standing up out of the water
-                r.quad(x0, DEEP, z0, x1, DEEP, z0, x1, DEEP, z1, x0, DEEP, z1, c(0xFF0A2430))
-                r.tex = Tex64.rock; r.texBox(x0 + 0.15f, DEEP, z0 + 0.15f, x1 - 0.15f, 0f, z1 - 0.15f, c(0xFFB0B8B0), c(0xFFC8D0C8), 0.5f)
-                r.tex = Tex64.water; val wy = -0.32f
-                r.texQuad(x0, wy, z0, 0f, 0f, x1, wy, z0, 0.6f, 0f, x1, wy, z0 + 0.15f, 0.6f, 0.05f, x0, wy, z0 + 0.15f, 0f, 0.05f, c(0xFFB8E0F8))
-                r.texQuad(x0, wy, z1 - 0.15f, 0f, 0f, x1, wy, z1 - 0.15f, 0.6f, 0f, x1, wy, z1, 0.6f, 0.05f, x0, wy, z1, 0f, 0.05f, c(0xFFB8E0F8))
-                r.texQuad(x0, wy, z0, 0f, 0f, x0 + 0.15f, wy, z0, 0.05f, 0f, x0 + 0.15f, wy, z1, 0.05f, 0.6f, x0, wy, z1, 0f, 0.6f, c(0xFFB8E0F8))
-                r.texQuad(x1 - 0.15f, wy, z0, 0f, 0f, x1, wy, z0, 0.05f, 0f, x1, wy, z1, 0.05f, 0.6f, x1 - 0.15f, wy, z1, 0f, 0.6f, c(0xFFB8E0F8))
-                r.tex = null
+                r.quad(x0, DEEP, z0, x1, DEEP, z0, x1, DEEP, z1, x0, DEEP, z1, pitBottom)
+                r.tex = Tex64.rock; r.texBox(x0 + 0.15f, DEEP, z0 + 0.15f, x1 - 0.15f, 0f, z1 - 0.15f, if (lava) c(0xFF8A7A70) else c(0xFFB0B8B0), if (lava) c(0xFFA89488) else c(0xFFC8D0C8), 0.5f)
+                // the thin ring of water (or lava) round the stone
+                val wy = -0.32f; val col = if (lava) c(0xFFFFB878) else c(0xFFB8E0F8)
+                r.tex = if (lava) Tex64.lava else Tex64.water; r.emissive = lava
+                r.texQuad(x0, wy, z0, 0f, 0f, x1, wy, z0, 0.6f, 0f, x1, wy, z0 + 0.15f, 0.6f, 0.05f, x0, wy, z0 + 0.15f, 0f, 0.05f, col)
+                r.texQuad(x0, wy, z1 - 0.15f, 0f, 0f, x1, wy, z1 - 0.15f, 0.6f, 0f, x1, wy, z1, 0.6f, 0.05f, x0, wy, z1, 0f, 0.05f, col)
+                r.texQuad(x0, wy, z0, 0f, 0f, x0 + 0.15f, wy, z0, 0.05f, 0f, x0 + 0.15f, wy, z1, 0.05f, 0.6f, x0, wy, z1, 0f, 0.6f, col)
+                r.texQuad(x1 - 0.15f, wy, z0, 0f, 0f, x1, wy, z0, 0.05f, 0f, x1, wy, z1, 0.05f, 0.6f, x1 - 0.15f, wy, z1, 0f, 0.6f, col)
+                r.tex = null; r.emissive = false
                 continue
             }
             if (ch in GATES) { r.tex = Tex64.flags; r.texQuad(x0, 0f, z0, x0 * 0.25f, z0 * 0.25f, x1, 0f, z0, x1 * 0.25f, z0 * 0.25f, x1, 0f, z1, x1 * 0.25f, z1 * 0.25f, x0, 0f, z1, x0 * 0.25f, z1 * 0.25f, dimc(tint, 0.85f)); r.tex = null; continue }
             // floor (or the top of a ledge, or a sunk block)
             r.tex = Tex64.flags
-            val top = if (i in sunk) c(0xFF9AA8A0) else tint
+            val top = if (i in sunk) (if (lava) c(0xFF6A5A54) else c(0xFF9AA8A0)) else tint
             val xm = x0 + 1f; val zm = z0 + 1f
             r.texQuad(x0, high, z0, x0 * 0.25f, z0 * 0.25f, xm, high, z0, xm * 0.25f, z0 * 0.25f, xm, high, zm, xm * 0.25f, zm * 0.25f, x0, high, zm, x0 * 0.25f, zm * 0.25f, top)
             r.texQuad(xm, high, z0, xm * 0.25f, z0 * 0.25f, x1, high, z0, x1 * 0.25f, z0 * 0.25f, x1, high, zm, x1 * 0.25f, zm * 0.25f, xm, high, zm, xm * 0.25f, zm * 0.25f, top)
@@ -595,6 +712,33 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
             }
             r.tex = null
         }
+    }
+
+    private val pitBottom = if (lava) c(0xFF3A0E04) else c(0xFF0A2430)
+
+    /** The surface of a pool: rippling water, or slow lava that glows on its own. */
+    private fun liquid(r: Raster3D, x0: Float, z0: Float, x1: Float, z1: Float) {
+        val wy = -0.32f
+        if (lava) {
+            fun lv(x: Float, z: Float) = wy + 0.05f * sin(x * 0.9f + t * 0.8f) * cos(z * 0.8f - t * 0.6f)
+            val off = t * 0.015f
+            r.tex = Tex64.lava; r.emissive = true
+            fun glow(x: Float, z: Float) = dimc(c(0xFFFFC890), 0.82f + 0.18f * sin(x * 0.7f + z * 0.5f + t * 1.7f))
+            r.texQuad4(x0, lv(x0, z0), z0, x0 * 0.22f + off, z0 * 0.22f, x1, lv(x1, z0), z0, x1 * 0.22f + off, z0 * 0.22f, x1, lv(x1, z1), z1, x1 * 0.22f + off, z1 * 0.22f, x0, lv(x0, z1), z1, x0 * 0.22f + off, z1 * 0.22f,
+                glow(x0, z0), glow(x1, z0), glow(x1, z1), glow(x0, z1))
+            r.emissive = false; r.tex = null
+            // now and then a bubble swells and pops
+            val ph = (t * 0.5f + hash(floor(x0).toInt(), floor(z0).toInt()) * 7f) % 1f
+            if (ph < 0.25f && visible(x0 + 1f, 0f, z0 + 1f, 1f, 16f)) { val k = ph / 0.25f; r.emissive = true
+                r.ball(x0 + 0.6f + hash(floor(z0).toInt(), 3) * 0.8f, wy, z0 + 0.6f + hash(floor(x0).toInt(), 5) * 0.8f, 0.08f + 0.14f * k, 0.06f + 0.1f * k, 0.08f + 0.14f * k, c(0xFFFFD890), 5, 2); r.emissive = false }
+            return
+        }
+        r.tex = Tex64.water; r.emissive = false
+        fun wv(x: Float, z: Float) = wy + 0.04f * sin(x * 1.2f + t * 2f) * cos(z * 1.1f - t * 1.6f)
+        val off = t * 0.04f
+        r.texQuad4(x0, wv(x0, z0), z0, x0 * 0.3f + off, z0 * 0.3f, x1, wv(x1, z0), z0, x1 * 0.3f + off, z0 * 0.3f, x1, wv(x1, z1), z1, x1 * 0.3f + off, z1 * 0.3f, x0, wv(x0, z1), z1, x0 * 0.3f + off, z1 * 0.3f,
+            c(0xFFB8E0F8), c(0xFFC8E8FF), c(0xFFB8E0F8), c(0xFFA8D8F0))
+        r.tex = null
     }
 
     /** One vertical face along the edge of tile (x0, z0) towards (dr, dc), from [y0] up to [y1]. */
@@ -633,7 +777,8 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
             val x = tt[1] * T + 1f; val z = tt[0] * T + 1f
             if (!visible(x, 1f, z, 1.5f, 26f)) continue
             r.push(); r.translate(x, 0f, z); r.prism(6, 0.2f, 0f, 0.12f, 1.1f, c(0xFF4A5050)); r.translate(0f, 1.1f, 0f); r.prism(8, 0.18f, 0f, 0.36f, 0.24f, c(0xFF5A6060), c(0xFF101818)); r.pop()
-            ShrineWorld.flame(r, s, x, 1.3f, z, 1.5f, c(0xFF5FB8FF), c(0xFFD8F4FF), x + z)
+            if (lava) ShrineWorld.flame(r, s, x, 1.3f, z, 1.5f, c(0xFFFF7A2A), c(0xFFFFE07A), x + z)
+            else ShrineWorld.flame(r, s, x, 1.3f, z, 1.5f, c(0xFF5FB8FF), c(0xFFD8F4FF), x + z)
         }
         for (p in pots) if (!p.broken) { val x = p.c * T + 1f; val z = p.r * T + 1f; if (visible(x, 0.4f, z, 0.8f, 24f)) { s.bombs = false; ShrineWorld.pot(r, s, x, z) } }
         for (ch in chests) {
@@ -642,7 +787,10 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
             r.lift = ch.high; ShrineWorld.chest(r, s, x, z, ch.open, if (ch.kind == 'X' || ch.kind == 'C') 2 else 0); r.lift = 0f
         }
         s.exitState = if (gates.any { it.kind == 'H' && it.opening }) 2 else 0
+        // the forge's crystals burn orange
+        if (lava) { r.tintR = 1.35f; r.tintG = 0.85f; r.tintB = 0.5f }
         for ((k, cr) in crystals.withIndex()) { val x = cr.c * T + 1f; val z = cr.r * T + 1f; if (visible(x, 0.6f, z, 1f, 26f)) ShrineWorld.crystal(r, s, x, z, cr.lit > 0f || s.exitState == 2, cr.lit, k) }
+        r.tintR = 1f; r.tintG = 1f; r.tintB = 1f
         for (p in plates) {
             val x = p[1] * T + 1f; val z = p[0] * T + 1f
             if (!visible(x, 0.1f, z, 1.2f, 26f)) continue
@@ -691,11 +839,11 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
                 r.box(-0.72f, up, -0.18f, 0.72f, 2.6f + up, 0.18f, c(0xFF2A3A44), c(0xFF3A4A54))
                 r.emissive = true
                 r.box(-0.74f, up + 1.1f, -0.2f, 0.74f, up + 1.25f, 0.2f, c(0xFFC8A040))
-                r.box(-0.3f, up + 1.55f, -0.22f, 0.3f, up + 2.15f, 0.22f, c(0xFF8FD8FF))
+                r.box(-0.3f, up + 1.55f, -0.22f, 0.3f, up + 2.15f, 0.22f, if (lava) c(0xFFFF8A3A) else c(0xFF8FD8FF))
                 r.emissive = false
             }
             else -> if (g.open < 1f) {
-                val col = when (g.kind) { 'G' -> c(0xFFC8A040); 'H' -> c(0xFF8FD8FF); else -> c(0xFFC9D2DA) }
+                val col = when (g.kind) { 'G' -> c(0xFFC8A040); 'H' -> if (lava) c(0xFFFF8A3A) else c(0xFF8FD8FF); else -> c(0xFFC9D2DA) }
                 for (k in 0..4) { r.push(); r.translate(-0.56f + k * 0.28f, up, 0f); r.prism(5, 0.05f, 0f, 0.05f, 2.6f, c(0xFFC9D2DA)); r.pop() }
                 r.box(-0.72f, up + 1.6f, -0.06f, 0.72f, up + 1.72f, 0.06f, col)
             }
