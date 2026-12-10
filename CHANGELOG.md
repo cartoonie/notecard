@@ -5,6 +5,13 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 ## [Unreleased]
 
 ### Added
+- **Shrine 64, stage 2: the Flooded Caverns in 3D.** The first dungeon is now one real 3D place you walk through, not a set of rooms. It's built from stone halls with flagstone floors, brick walls and blue braziers, plus flooded pits you can't swim in.
+  - **Bars and doors**: barred doors lift when you clear the room. A locked door needs the small key from a chest. The guardian's great door needs the big key.
+  - **A block puzzle**: push the stone block onto the plate to open the way. Push a block into water and it sinks, so you can walk across on top of it.
+  - **A crystal cave**: strike every crystal before the first one fades.
+  - **Hidden chests** of glimmers sit on ledges and an island, so look around with the camera.
+  - **The Drowned Warden**, rebuilt as a proper 3D fight. It slams the floor to send out a shockwave, so jump over the ring. It sinks into the water and comes up under you, so keep moving. Hurt it badly and it starts calling up water spouts. Its health bar runs along the bottom.
+  - Beating it sends you back up to the valley the way the other guardians do. Leaving mid-dungeon keeps your run, and you come back in at the caverns' entrance. The other three dungeons are still rooms until the next stages.
 - **Shrine 64: the old-adventure look.**
   - **Menus and messages** are dark see-through boxes with white words: things you can get show in red, places in blue, and a bouncing arrow means there's more. Choices show a cursor you can move with a controller (up and down to move, A to pick, B to back out).
   - **Mossback's cart**: he holds up one ware at a time while the camera moves in to his cart. Flick left and right (or tap the arrows) to see the next, then Buy or Leave. The "choose one" gift after a guardian works the same way. This also fixes the stall running off the bottom of the screen sideways, where you couldn't reach Leave.

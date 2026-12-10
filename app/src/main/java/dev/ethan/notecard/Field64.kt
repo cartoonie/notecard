@@ -42,9 +42,13 @@ interface FieldHost {
     /** 0 swish, 1 hit, 2 ouch, 3 glimmer, 4 heart, 5 chest, 6 crunch, 7 block, 8 boom, 9 jump, 10 thud */
     fun sound(id: Int, vol: Float)
     fun rumble(ms: Int, amp: Float)
+    /** A dungeon's guardian wakes up as you walk into its room. */
+    fun bossStart() {}
+    /** ...and falls. */
+    fun bossDown() {}
 }
 
-class Field64(seed: Long = 7L) {
+class Field64(seed: Long = 7L) : World64(seed) {
     companion object {
         const val SIZE = 96
         val SITE_NAMES = arrayOf("The Flooded Caverns", "The Burning Forge", "The Overgrown Temple", "The Shrine of Seals")
@@ -59,59 +63,19 @@ class Field64(seed: Long = 7L) {
             floatArrayOf(48f, 52f, 60f, 47f, 70f, 42f, 81.2f, 44f),
             floatArrayOf(48f, 52f, 52f, 63f, 46f, 73f, 48f, 82.4f),
             floatArrayOf(48f, 52f, 45f, 40f, 50f, 27f, 48f, 14.2f))
-        private fun c(v: Long) = v.toInt()
     }
 
-    // =============================================================== input, set by the game each frame
-    /** The stick: x right, y down, each -1..1. */
-    var moveX = 0f; var moveY = 0f
-    /** Camera turn to apply (radians), added up by the game and cleared here. */
-    var lookX = 0f; var lookY = 0f
-    var jumpPressed = false; var itemPressed = false; var recenter = false
-    var swordHeld = false; var shieldHeld = false
 
-    // =============================================================== the wanderer
-    var px = CAMP_X + 1.5f; var py = 0f; var pz = CAMP_Z + 3.5f
-    private var vx = 0f; private var vy = 0f; private var vz = 0f
-    var fx = 0f; var fz = -1f
-    private var grounded = true
-    private var rollT = 0f
-    var inv = 0f; private set
-    var swing = -1f; private set
-    var spin = -1f; private set
-    private var holdT = -1f
-    private var lastSword = false
-    var guarding = false; private set
-    private var blockFlash = 0f
-    var speedFrac = 0f; private set
-
-    // =============================================================== camera
-    var camYaw = 0f; private set
-    private var camPitch = 0.36f
-    private val camDist = 4.7f
-    private var lookIdle = 9f
-    var camX = 0f; private set
-    var camY = 0f; private set
-    var camZ = 0f; private set
-    /** Where the camera looks: you, normally; Mossback's cart while you're shopping. */
-    private var atX = 0f; private var atY = 0f; private var atZ = 0f
     /** While on, the camera moves in to Mossback's cart. */
     var shopCam = false
 
     // =============================================================== the world
     /** How far through the day: 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight. */
     var day = 0.08f
-    var t = 0f; private set
     /** The next dungeon to go down (0..3); the ones before it are mended. */
     var chapter = 0
     val isNight get() = day > 0.56f && day < 0.96f
-    /** What the jump button would do here instead of jumping ("Talk", "Open", "Enter", "Read"), or null. */
-    var prompt: String? = null; private set
-    /** The name of the place you're in, and how long since it changed (for the name popping up). */
-    var area = "Mossback's Camp"; private set
-    var areaT = 0f; private set
 
-    private val rnd = java.util.Random(seed)
     private val n = SIZE + 1
     private val hgt = FloatArray(n * n)
     private val tintG = IntArray(n * n)
@@ -123,32 +87,19 @@ class Field64(seed: Long = 7L) {
     private class Rock(val x: Float, val z: Float, val r: Float, val top: Float, val tint: Int)
     private fun rock(x: Float, z: Float, r: Float, high: Float, tint: Int) = Rock(x, z, r, terrain(x, z) + high, tint)
     private class Chest(val x: Float, val z: Float, val yaw: Float, val gift: Int, val amount: Int) { var open = false }
-    private class Pick(val kind: Int, var x: Float, var y: Float, var z: Float, val float: Boolean) { var t = 0f; var gone = false }
     private class Sign(val x: Float, val z: Float, val yaw: Float, val text: String)
     private class Bush(val x: Float, val z: Float) { var cut = 0f }
-    class Foe(val b: Body3, var hp: Int, val home: Pair<Float, Float>) {
-        var y = 0f; var cool = 0f; var kx = 0f; var kz = 0f; var think = 0f; var dirX = 0f; var dirZ = 0f; var dead = false
-    }
-    private class Orb(var x: Float, var y: Float, var z: Float, val vx: Float, val vz: Float) { var t = 0f }
-    private class Bit(var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val c: Int) { var age = 0f }
 
     private val trees = ArrayList<Tree>()
     private val rocks = ArrayList<Rock>()
     private val chests = ArrayList<Chest>()
-    private val picks = ArrayList<Pick>()
     private val signs = ArrayList<Sign>()
     private val bushes = ArrayList<Bush>()
-    val foes = ArrayList<Foe>()
-    private val orbs = ArrayList<Orb>()
-    private val bits = ArrayList<Bit>()
     private var boulder = true
     private var heartTaken = false
     private var heartY = 2.6f
     private var wispTaken = false
-    private var boom: FloatArray? = null
-    private val boomHit = HashSet<Foe>()
     private var spawnT = 2f
-    private var gooseX = 0f; private var gooseZ = 0f
 
     init {
         build()
@@ -218,7 +169,7 @@ class Field64(seed: Long = 7L) {
     private fun hash(a: Int, b: Int): Float { var x = a * 73856093 xor b * 19349663; x = x xor (x ushr 13); x *= 0x5bd1e995; x = x xor (x ushr 15); return (x and 0xFFFFFF) / 16777216f }
 
     /** The height of the ground itself at (x, z). */
-    fun terrain(x: Float, z: Float): Float {
+    override fun terrain(x: Float, z: Float): Float {
         val cx = x.coerceIn(0f, SIZE - 0.001f); val cz = z.coerceIn(0f, SIZE - 0.001f)
         val i = cx.toInt(); val j = cz.toInt(); val a = cx - i; val b = cz - j
         val h00 = hgt[j * n + i]; val h10 = hgt[j * n + i + 1]; val h01 = hgt[(j + 1) * n + i]; val h11 = hgt[(j + 1) * n + i + 1]
@@ -293,14 +244,14 @@ class Field64(seed: Long = 7L) {
     // =============================================================== the ground you stand on
 
     /** The highest thing under (x, z) you could stand on from feet height [feet]: the ground, or the top of a rock. */
-    private fun ground(x: Float, z: Float, feet: Float): Float {
+    override fun ground(x: Float, z: Float, feet: Float): Float {
         var g = terrain(x, z)
         for (rk in rocks) if (abs(rk.x - x) < rk.r + 0.3f && abs(rk.z - z) < rk.r + 0.3f && hypot(rk.x - x, rk.z - z) < rk.r * 0.85f && feet >= rk.top - 0.55f) g = max(g, rk.top)
         return g
     }
 
     /** Pushes (x, z) out of anything solid at feet height [feet]. */
-    private fun solidPush(x0: Float, z0: Float, feet: Float, rad: Float): FloatArray {
+    override fun solidPush(x0: Float, z0: Float, feet: Float, rad: Float): FloatArray {
         var x = x0; var z = z0
         fun circle(cx: Float, cz: Float, r: Float) {
             val dx = x - cx; val dz = z - cz; val d = hypot(dx, dz)
@@ -341,7 +292,7 @@ class Field64(seed: Long = 7L) {
 
     // =============================================================== a frame
 
-    fun update(dt0: Float, host: FieldHost) {
+    override fun update(dt0: Float, host: FieldHost) {
         val dt = dt0.coerceAtMost(0.05f)
         t += dt
         day = (day + dt / 480f) % 1f
@@ -359,74 +310,11 @@ class Field64(seed: Long = 7L) {
         for (b in bits) { b.age += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= 12f * dt }
         bits.removeAll { it.age > 0.8f }
         for (b in bushes) if (b.cut > 0f) { b.cut += dt; if (b.cut > 40f) b.cut = 0f }
-        // the goose trots after you, if it came
-        if (host.has("goose")) {
-            val dx = px - 1.2f * fx - gooseX; val dz = pz - 1.2f * fz - gooseZ; val d = hypot(dx, dz)
-            if (d > 8f) { gooseX = px; gooseZ = pz + 1f } else if (d > 0.6f) { gooseX += dx / d * min(d * 3f, 5f) * dt; gooseZ += dz / d * min(d * 3f, 5f) * dt }
-        }
+        follow(dt, host)
     }
 
-    private fun moveHero(dt: Float, host: FieldHost) {
-        // the stick moves you relative to where the camera looks
-        var ffx = px - camX; var ffz = pz - camZ
-        val fl = hypot(ffx, ffz).coerceAtLeast(1e-4f); ffx /= fl; ffz /= fl
-        val rgx = -ffz; val rgz = ffx
-        val mag = hypot(moveX, moveY).coerceAtMost(1f)
-        var mx = rgx * moveX - ffx * moveY; var mz = rgz * moveX - ffz * moveY
-        val ml = hypot(mx, mz); if (ml > 1e-4f) { mx /= ml; mz /= ml }
-        guarding = shieldHeld && host.has("shield") && rollT <= 0f && grounded
-        val boots = host.has("boots")
-        val speed = (if (guarding) 1.7f else if (boots) 5.6f else 4.6f) * mag
-        speedFrac = if (rollT > 0f) 1f else speed / 5.6f
-        // the jump button: talk, open, read, enter, or jump and roll
-        if (jumpPressed) {
-            jumpPressed = false
-            if (!interact(host) && grounded && rollT <= 0f) {
-                if (mag > 0.5f && !guarding) { rollT = 0.45f; inv = max(inv, 0.3f); host.sound(10, 0.4f); host.rumble(25, 0.3f) }
-                else { vy = 7.2f; grounded = false; host.sound(9, 0.4f) }
-            }
-        }
-        if (rollT > 0f) {
-            rollT -= dt
-            vx = fx * 9f; vz = fz * 9f
-        } else {
-            val acc = if (grounded) 14f else 5f
-            val k = min(1f, acc * dt)
-            vx += (mx * speed - vx) * k; vz += (mz * speed - vz) * k
-            if (mag > 0.15f && !guarding) {
-                // turn towards where you're heading, quickly but not instantly
-                val tf = min(1f, 14f * dt)
-                fx += (mx - fx) * tf; fz += (mz - fz) * tf
-                val l = hypot(fx, fz).coerceAtLeast(1e-4f); fx /= l; fz /= l
-            }
-        }
-        if (swing >= 0f || spin >= 0f) { vx *= 0.5f; vz *= 0.5f }
-        // gravity
-        vy -= 21f * dt
-        var ny = py + vy * dt
-        // move across, one way at a time so you slide along walls
-        var nx = px + vx * dt; var nz = pz + vz * dt
-        val cur = ground(px, pz, py)
-        fun blocked(x: Float, z: Float): Boolean {
-            val g = ground(x, z, py)
-            if (g > py + 0.6f && g > cur + 0.6f) return true
-            if (terrain(x, z) < -0.45f && g < -0.3f) return true
-            return false
-        }
-        if (blocked(nx, pz)) nx = px
-        if (blocked(nx, nz)) nz = pz
-        val pushed = solidPush(nx, nz, py, 0.3f)
-        nx = pushed[0]; nz = pushed[1]
-        val g = ground(nx, nz, max(py, ny))
-        if (ny <= g) {
-            if (!grounded && vy < -9f) { host.sound(10, 0.3f); host.rumble(20, 0.2f) }
-            ny = g; vy = 0f; grounded = true
-        } else if (grounded && vy <= 0f && ny - g < 0.45f) { ny = g; vy = 0f } // down a slope
-        else grounded = false
-        px = nx; pz = nz; py = ny
-    }
 
-    private fun interact(host: FieldHost): Boolean {
+    override fun interact(host: FieldHost): Boolean {
         when (val target = nearest()) {
             null -> return false
             is Chest -> {
@@ -460,8 +348,18 @@ class Field64(seed: Long = 7L) {
         }
     }
 
+    override fun camHook(dt: Float): Boolean {
+        if (!shopCam) return false
+            // in close to the cart, from the fire's side
+            val gy = terrain(45f, 48.6f)
+            val k = min(1f, 4f * dt)
+            camX += (45.2f - camX) * k; camZ += (51.9f - camZ) * k; camY += (gy + 1.75f - camY) * k
+            atX += (45f - atX) * k; atY += (gy + 1.05f - atY) * k; atZ += (48.6f - atZ) * k
+        return true
+    }
+
     /** Keeps the camera and the fire moving while the game is in a menu or a story beat. */
-    fun idle(dt0: Float) { val dt = dt0.coerceAtMost(0.05f); t += dt; camera(dt) }
+    override fun idle(dt0: Float) { val dt = dt0.coerceAtMost(0.05f); t += dt; camera(dt) }
 
     /** For the title screen: the camera drifts slowly round the valley at [time] seconds, looking in towards the Shrine. */
     fun flyover(time: Float) {
@@ -474,77 +372,11 @@ class Field64(seed: Long = 7L) {
         px = atX; pz = atZ; py = atY
     }
 
-    private fun camera(dt: Float) {
-        if (shopCam) {
-            // in close to the cart, from the fire's side
-            val gy = terrain(45f, 48.6f)
-            val k = min(1f, 4f * dt)
-            camX += (45.2f - camX) * k; camZ += (51.9f - camZ) * k; camY += (gy + 1.75f - camY) * k
-            atX += (45f - atX) * k; atY += (gy + 1.05f - atY) * k; atZ += (48.6f - atZ) * k
-            return
-        }
-        // the camera trails behind on a lead: it keeps its distance and swings round as you turn
-        var dx = camX - px; var dz = camZ - pz
-        if (hypot(dx, dz) < 0.01f) { dx = -fx; dz = -fz }
-        camYaw = atan2(dx, dz)
-        if (abs(lookX) > 1e-4f || abs(lookY) > 1e-4f) lookIdle = 0f
-        camYaw += lookX
-        camPitch = (camPitch + lookY).coerceIn(0.05f, 1.05f)
-        lookX = 0f; lookY = 0f
-        if (recenter) {
-            val want = atan2(-fx, -fz)
-            var d = want - camYaw; while (d > PI) d -= 2 * PI.toFloat(); while (d < -PI) d += 2 * PI.toFloat()
-            camYaw += d * min(1f, 10f * dt)
-            if (abs(d) < 0.02f) recenter = false
-        } else if (lookIdle > 1.2f && speedFrac > 0.2f) {
-            // and drifts round behind you as you run, the way the old games did
-            val want = atan2(-fx, -fz)
-            var d = want - camYaw; while (d > PI) d -= 2 * PI.toFloat(); while (d < -PI) d += 2 * PI.toFloat()
-            if (abs(d) < 2.4f) camYaw += d * min(1f, 0.9f * speedFrac * dt)
-        }
-        val flat = camDist * cos(camPitch)
-        camX = px + sin(camYaw) * flat; camZ = pz + cos(camYaw) * flat
-        var cy = py + 1.1f + camDist * sin(camPitch)
-        val under = terrain(camX, camZ) + 0.6f
-        if (cy < under) cy = under
-        camY += (cy - camY) * min(1f, 10f * dt).let { if (abs(cy - camY) > 3f) 1f else it }
-        atX = px; atY = py + 0.95f; atZ = pz
-    }
 
-    private fun power(host: FieldHost) = 1 + (if (host.has("whet")) 1 else 0) + (if (host.has("sword")) 1 else 0)
-    private fun reach(host: FieldHost) = 1.5f + (if (host.has("wide")) 0.4f else 0f) + (if (host.has("sword")) 0.2f else 0f)
-    fun swingTime(host: FieldHost) = if (host.has("swift")) 0.14f else 0.24f
 
-    private fun sword(dt: Float, host: FieldHost) {
-        if (swing >= 0f) { swing += dt; if (swing > swingTime(host)) swing = -1f }
-        if (spin >= 0f) { spin += dt; if (spin > 0.45f) spin = -1f }
-        val pressed = swordHeld && !lastSword; val released = !swordHeld && lastSword
-        lastSword = swordHeld
-        if (rollT > 0f) { holdT = -1f; return }
-        // tap: swing straight away; keep holding: charge a spin, let go to spin
-        if (pressed && swing < 0f && spin < 0f) {
-            swing = 0f; holdT = 0f; host.sound(0, 0.6f)
-            hit(reach(host), true, power(host), host)
-        }
-        if (swordHeld && holdT >= 0f) holdT += dt
-        if (released) {
-            if (holdT > 0.6f && spin < 0f) {
-                spin = 0f; host.sound(0, 0.8f); host.rumble(30, 0.35f)
-                hit(reach(host) + 0.5f, false, power(host), host)
-            }
-            holdT = -1f
-        }
-    }
-    val charging get() = holdT > 0.6f
 
-    private fun hit(range: Float, arc: Boolean, pw: Int, host: FieldHost) {
-        fun inArc(x: Float, z: Float, extra: Float): Boolean {
-            val dx = x - px; val dz = z - pz; val d = hypot(dx, dz)
-            if (d > range + extra) return false
-            if (!arc || d < 0.4f) return true
-            return (dx * fx + dz * fz) / d > (if (host.has("wide")) -0.2f else 0.2f)
-        }
-        for (f in foes) if (!f.dead && abs(f.y - py) < 1.6f && inArc(f.b.x, f.b.y, 0.3f)) strike(f, pw, host)
+
+    override fun hitExtra(range: Float, arc: Boolean, host: FieldHost, inArc: (Float, Float, Float) -> Boolean) {
         for (b in bushes) if (b.cut == 0f && inArc(b.x, b.z, 0f)) {
             b.cut = 0.01f; host.sound(6, 0.4f)
             val gy = terrain(b.x, b.z)
@@ -556,7 +388,6 @@ class Field64(seed: Long = 7L) {
             if (!arc) breakBoulder(host)
             else { host.sound(7, 0.5f); host.say("It's cracked right through. A spin might do it.") }
         }
-        for (o in orbs) if (inArc(o.x, o.z, 0f)) o.t = 99f
     }
 
     private fun breakBoulder(host: FieldHost) {
@@ -566,57 +397,8 @@ class Field64(seed: Long = 7L) {
         host.say("The boulder splits apart. There's a hollow behind it.")
     }
 
-    private fun strike(f: Foe, pw: Int, host: FieldHost) {
-        if (f.b.flash > 0f) return
-        f.hp -= pw; f.b.flash = 0.25f
-        val dx = f.b.x - px; val dz = f.b.y - pz; val d = hypot(dx, dz).coerceAtLeast(0.1f)
-        f.kx = dx / d * 7f; f.kz = dz / d * 7f
-        if (host.has("frost")) f.b.slow = 2f
-        host.sound(1, 0.6f); host.rumble(30, 0.35f)
-        if (f.hp <= 0) {
-            f.dead = true
-            repeat(10) { bits.add(Bit(f.b.x, f.y + 0.4f, f.b.y, (rnd.nextFloat() - 0.5f) * 5f, 2f + rnd.nextFloat() * 4f, (rnd.nextFloat() - 0.5f) * 5f, c(0xFFE8E0C8))) }
-            val q = rnd.nextFloat(); val heart = if (host.has("clover")) 0.3f else 0.15f
-            if (q < heart) picks.add(Pick(0, f.b.x, f.y + 0.3f, f.b.y, false)) else if (q < 0.7f) picks.add(Pick(1, f.b.x, f.y + 0.3f, f.b.y, false))
-        }
-    }
 
-    private fun hurt(n: Int, fromX: Float, fromZ: Float, host: FieldHost) {
-        if (inv > 0f) return
-        val dx = px - fromX; val dz = pz - fromZ; val d = hypot(dx, dz).coerceAtLeast(0.1f)
-        if (guarding && (-dx * fx - dz * fz) / d > 0.2f) {
-            // caught on the pot lid
-            blockFlash = 0.3f; inv = 0.35f; vx = dx / d * 4f; vz = dz / d * 4f
-            host.sound(7, 0.6f); host.rumble(45, 0.5f)
-            return
-        }
-        inv = 1.2f; vx = dx / d * 7f; vz = dz / d * 7f; vy = 3f; grounded = false
-        host.sound(2, 0.7f); host.rumble(140, 0.9f)
-        host.hurt(n)
-    }
 
-    private fun items(dt: Float, host: FieldHost) {
-        if (itemPressed) {
-            itemPressed = false
-            when {
-                host.has("boomerang") -> if (boom == null) { boom = floatArrayOf(px, py + 0.6f, pz, fx * 10f, fz * 10f, 0f); boomHit.clear(); host.sound(0, 0.5f) }
-                else -> host.say(if (host.has("lantern")) "Your lantern's already lit. Nothing else to use yet: Mossback's cart sells a boomerang." else "You've no item yet. Mossback's cart sells a boomerang.")
-            }
-        }
-        boom?.let { b ->
-            b[5] += dt
-            if (b[5] < 0.45f) { b[0] += b[3] * dt; b[2] += b[4] * dt }
-            else {
-                val dx = px - b[0]; val dz = pz - b[2]; val d = hypot(dx, dz)
-                if (d < 0.6f) { boom = null; return }
-                b[0] += dx / d * 12f * dt; b[2] += dz / d * 12f * dt
-            }
-            b[1] = max(b[1], terrain(b[0], b[2]) + 0.5f)
-            for (f in foes) if (!f.dead && f !in boomHit && hypot(f.b.x - b[0], f.b.y - b[2]) < 0.8f) { boomHit.add(f); strike(f, 1, host); f.b.slow = max(f.b.slow, 1.2f) }
-            for (p in picks) if (!p.gone && hypot(p.x - b[0], p.z - b[2]) < 0.8f) { p.x = px; p.z = pz }
-            if (b[5] > 3f) boom = null
-        }
-    }
 
     // =============================================================== creatures
 
@@ -646,81 +428,10 @@ class Field64(seed: Long = 7L) {
                 foes.add(Foe(b, hp, x to z).also { it.y = terrain(x, z) })
             }
         }
-        val it = foes.iterator()
-        while (it.hasNext()) {
-            val f = it.next(); val b = f.b
-            if (f.dead || hypot(b.x - px, b.y - pz) > 32f || (b.kind == 3 && !night && rnd.nextFloat() < dt * 0.5f)) { it.remove(); continue }
-            b.t += dt
-            if (b.flash > 0f) b.flash -= dt
-            if (b.slow > 0f) b.slow -= dt
-            val sp = if (b.slow > 0f) 0.45f else 1f
-            val dx = px - b.x; val dz = pz - b.y; val d = hypot(dx, dz).coerceAtLeast(0.01f)
-            val aware = d < (if (night) 10f else 7.5f)
-            var mvx = 0f; var mvz = 0f
-            f.think -= dt
-            if (f.think <= 0f) { f.think = 1.2f + rnd.nextFloat() * 1.5f; val a = rnd.nextFloat() * 2 * PI.toFloat(); f.dirX = cos(a); f.dirZ = sin(a) }
-            when (b.kind) {
-                0 -> { // hops
-                    val ph = (b.t * 1.4f) % 1f
-                    b.state = if (ph > 0.75f) 1 else 0
-                    if (ph < 0.5f) { val s = if (aware) 2.6f else 1f; mvx = (if (aware) dx / d else f.dirX) * s; mvz = (if (aware) dz / d else f.dirZ) * s }
-                }
-                5 -> { val s = if (aware) 2.4f else 0.8f; mvx = (if (aware) dx / d else f.dirX) * s; mvz = (if (aware) dz / d else f.dirZ) * s; b.state = if (aware && d < 1.6f) 1 else 0 }
-                1 -> { val a = b.t * 2f; mvx = (if (aware) dx / d * 2.8f else 0f) + cos(a) * 2f; mvz = (if (aware) dz / d * 2.8f else 0f) + sin(a * 1.3f) * 2f }
-                2 -> {
-                    if (b.state == 1) { b.st -= dt; if (b.st <= 0f) { b.state = 0; f.cool = 1.2f; if (d < 1.8f) hurt(2, b.x, b.y, host) } }
-                    else { if (aware) { mvx = dx / d * 2f; mvz = dz / d * 2f } else { mvx = f.dirX * 0.7f; mvz = f.dirZ * 0.7f }
-                        if (aware && d < 1.5f && f.cool <= 0f) { b.state = 1; b.st = 0.5f } }
-                }
-                3 -> { if (aware) { val away = host.has("lantern") && d < 3.5f; val s = if (away) -1.2f else 1.5f; mvx = dx / d * s; mvz = dz / d * s } else { mvx = f.dirX * 0.5f; mvz = f.dirZ * 0.5f } }
-                6 -> {
-                    if (b.state == 1) { b.st -= dt; if (b.st <= 0f) { b.state = 0; f.cool = 2.5f; orbs.add(Orb(b.x, f.y + 0.9f, b.y, dx / d * 5.5f, dz / d * 5.5f)) } }
-                    else if (aware) {
-                        val s = if (d < 4f) -1.8f else if (d > 6f) 1.8f else 0f
-                        mvx = dx / d * s + (-dz / d) * 1.2f; mvz = dz / d * s + (dx / d) * 1.2f
-                        if (f.cool <= 0f) { b.state = 1; b.st = 0.5f }
-                    } else { mvx = f.dirX * 0.8f; mvz = f.dirZ * 0.8f }
-                }
-                7 -> {
-                    if (b.state == 1) { b.st -= dt; if (b.st <= 0f) { b.state = 0; f.cool = 2.2f; if (d < 1.6f) hurt(2, b.x, b.y, host); repeat(8) { bits.add(Bit(b.x, f.y + 0.3f, b.y, (rnd.nextFloat() - 0.5f) * 6f, 2f, (rnd.nextFloat() - 0.5f) * 6f, c(0xFFE8E0A8))) } } }
-                    else { if (aware) { mvx = dx / d * 1.3f; mvz = dz / d * 1.3f }; if (aware && d < 1.4f && f.cool <= 0f) { b.state = 1; b.st = 0.45f } }
-                }
-            }
-            f.cool -= dt
-            val nx = b.x + (mvx * sp + f.kx) * dt; val nz = b.y + (mvz * sp + f.kz) * dt
-            f.kx *= 0.86f; f.kz *= 0.86f
-            val g = terrain(nx, nz)
-            if (b.kind == 1 || (g > -0.3f && g < f.y + 0.8f && g < 3.5f)) {
-                val pp = solidPush(nx, nz, f.y, 0.25f); b.x = pp[0]; b.y = pp[1]
-            }
-            f.y = terrain(b.x, b.y)
-            // touching you hurts
-            if (d < 0.75f && abs(py - f.y) < 1.2f && b.kind != 2 && b.kind != 7 && b.flash <= 0f) hurt(if (night) 2 else 1, b.x, b.y, host)
-        }
-        // fireballs
-        val oi = orbs.iterator()
-        while (oi.hasNext()) {
-            val o = oi.next(); o.t += dt; o.x += o.vx * dt; o.z += o.vz * dt
-            if (o.t > 3f) { oi.remove(); continue }
-            if (hypot(o.x - px, o.z - pz) < 0.55f && abs(o.y - (py + 0.6f)) < 1f) { hurt(1, o.x, o.z, host); oi.remove() }
-        }
+        runFoes(dt, host, night)
     }
 
-    private fun pickups(dt: Float, host: FieldHost) {
-        val magnet = host.has("magnet")
-        for (p in picks) {
-            if (p.gone) continue
-            p.t += dt
-            val d = hypot(p.x - px, p.z - pz)
-            if (magnet && d < 3.5f && !p.float) { p.x += (px - p.x) / d * 6f * dt; p.z += (pz - p.z) / d * 6f * dt }
-            val ay = if (p.float) p.y + terrain(p.x, p.z) else p.y
-            if (d < 0.7f && abs(ay - (py + 0.4f)) < 1.4f) {
-                p.gone = true
-                if (p.kind == 0) { host.heal(2); host.sound(4, 0.5f) } else { host.glimmers(1); host.sound(3, 0.4f) }
-            }
-            if (!p.float && p.t > 14f) p.gone = true
-        }
-        picks.removeAll { it.gone }
+    override fun pickupsExtra(host: FieldHost) {
         // the heart on the rock stack
         if (!heartTaken && hypot(px - 72.4f, pz - 19.4f) < 0.9f && py > heartY - 1.1f) { heartTaken = true; host.moreHeart(); host.sound(4, 0.9f); host.rumble(80, 0.6f); host.say("A heart container! One more heart.") }
         // the wisp by the temple, only at night
@@ -785,10 +496,9 @@ class Field64(seed: Long = 7L) {
         for (j in 0..5) sky[j + 3] = SKY_LIGHT[i][j] + (SKY_LIGHT[i + 1][j] - SKY_LIGHT[i][j]) * k
     }
 
-    private val pj = FloatArray(4)
 
     /** Draws the field into [r]. [s] carries how the wanderer looks (hat, scarf, gear); its position and pose are filled in here. */
-    fun draw(r: Raster3D, s: ShrineState, host: FieldHost, hero: Boolean = true) {
+    override fun draw(r: Raster3D, s: ShrineState, host: FieldHost, hero: Boolean) {
         skyAt(day)
         rProj = r
         val top = skyTop; val horizon = skyLow
@@ -830,38 +540,11 @@ class Field64(seed: Long = 7L) {
         props(r, s)
         landmarks(r, s)
         camp(r, s, host)
-        // creatures
-        s.hx = px; s.hy = pz; s.t = t
-        for (f in foes) {
-            if (!visible(f.b.x, f.y + 0.5f, f.b.y, 1.5f)) continue
-            r.lift = f.y + (if (f.b.kind == 1 || f.b.kind == 6 || f.b.kind == 3) 0.3f else 0f)
-            ShrineWorld.foe(r, s, f.b)
-            r.lift = 0f
-        }
-        effects(r, s)
-        if (!hero) { r.finish(); return }
-        // the wanderer
-        val g = ground(px, pz, py)
-        r.lift = g
-        s.fx = fx; s.fy = fz; s.walking = speedFrac > 0.12f && grounded; s.inv = inv; s.swing = swing; s.spin = spin
-        s.swingTime = swingTime(host); s.reach = reach(host) - 0.5f; s.charging = charging; s.kind = -1
-        s.jumpY = py - g; s.roll = if (rollT > 0f) 1f - rollT / 0.45f else 0f; s.guarding = guarding; s.shieldFlash = if (blockFlash > 0f) blockFlash else 0f
-        s.down = false
-        ShrineWorld.hero(r, s)
-        r.lift = 0f
-        if (host.has("goose")) { r.lift = terrain(gooseX, gooseZ); ShrineWorld.goose(r, gooseX, gooseZ, t, if (px > gooseX) 1f else -1f, 0f); r.lift = 0f }
+        drawActors(r, s, host, hero)
         r.finish()
     }
 
     /** Whether a point is roughly in view and near enough to bother drawing. */
-    private fun visible(x: Float, y: Float, z: Float, rad: Float, far: Float = 36f): Boolean {
-        val d = hypot(x - camX, z - camZ)
-        if (d > far + rad) return false
-        if (!rProj.project(x, y, z, pj)) return d < rad + 1f
-        val m = pj[2] * rad
-        return pj[0] > -m && pj[0] < rProj.w + m && pj[1] > -m - rProj.h * 0.3f && pj[1] < rProj.h + m
-    }
-    private var rProj = Raster3D()
 
     private fun terrainDraw(r: Raster3D) {
         rProj = r
@@ -1220,24 +903,9 @@ class Field64(seed: Long = 7L) {
         r.lift = 0f
     }
 
-    private fun effects(r: Raster3D, s: ShrineState) {
-        for (o in orbs) {
-            r.emissive = true; r.ball(o.x, o.y, o.z, 0.16f, 0.16f, 0.16f, c(0xFFFFD08A), 6, 3); r.emissive = false
-            r.glowAt(o.x, o.y, o.z, 0.6f, c(0xFF7A3A10))
-        }
-        for (b in bits) {
-            val k = (1f - b.age / 0.8f).coerceIn(0f, 1f)
-            r.emissive = true; r.push(); r.translate(b.x, b.y, b.z); r.rotY(b.age * 9f); r.rotX(b.age * 7f); r.cube(0f, 0f, 0f, 0.05f * k + 0.015f, 0.05f * k + 0.015f, 0.05f * k + 0.015f, b.c); r.pop(); r.emissive = false
-        }
-        boom?.let { b ->
-            r.push(); r.translate(b[0], b[1], b[2]); r.rotY(t * 16f); r.scale(1.4f)
-            r.box(-0.03f, -0.02f, 0f, 0.03f, 0.02f, 0.22f, c(0xFFC8945A)); r.rotY(1.7f); r.box(-0.03f, -0.02f, 0f, 0.03f, 0.02f, 0.22f, c(0xFFB8844A))
-            r.pop()
-        }
-    }
 
     /** Where the context prompt should show, for a little marker over the thing: x, y, z in the world, or null. */
-    fun promptAt(): FloatArray? = when (val n = nearest()) {
+    override fun promptAt(): FloatArray? = when (val n = nearest()) {
         null -> null
         is Chest -> floatArrayOf(n.x, terrain(n.x, n.z) + 1.2f, n.z)
         is Sign -> floatArrayOf(n.x, terrain(n.x, n.z) + 1.6f, n.z)
@@ -1274,6 +942,12 @@ object Tex64 {
         if (mortar) rgb(95f + n * 30f, 92f + n * 30f, 85f + n * 30f) else { val v = 175f + n * 60f + (if ((x + off) / 32 % 2 == 0) 10f else -6f); rgb(v, v * 0.96f, v * 0.9f) } } }
     val wood: Tex by lazy { make(64) { x, y -> val plank = y % 16 < 1; val n = noise(31, x * 1, y * 4, 8, 64); val grain = sin(x * 0.4f + n * 6f) * 0.5f + 0.5f; val v = if (plank) 90f else 170f + grain * 45f; rgb(v, v * 0.78f, v * 0.55f) } }
     val bark: Tex by lazy { make(64) { x, y -> val n = noise(41, x * 4, y * 4, 16, 256); val v = 120f + n * 70f + (if (x % 16 < 2) -40f else 0f); rgb(v, v * 0.78f, v * 0.58f) } }
+    /** Flagstones for dungeon floors: big worn slabs with dark joins. */
+    val flags: Tex by lazy { make(64) { x, y ->
+        val bx = x / 32; val by = y / 32; val jx = x % 32; val jy = y % 32
+        val join = jx < 2 || jy < 2
+        val n = fbm(81 + bx * 3 + by * 7, x, y, 64); val slab = 160f + noise(82, bx, by, 1, 2) * 40f
+        if (join) rgb(70f + n * 20f, 74f + n * 20f, 72f + n * 20f) else { val v = slab + n * 50f; rgb(v * 0.95f, v, v * 0.97f) } } }
     /** Leaves: clumps of light and dark green, for tree tops. */
     val leaves: Tex by lazy { make(64) { x, y -> val n = noise(71, x, y, 8, 64); val m2 = noise(72, x, y, 4, 64); val clump = if (m2 > 0.55f) 1f else 0.6f; val v = 0.5f + n * 0.5f
         rgb(90f * v * clump + 20f, 150f * v * clump + 30f, 70f * v * clump + 15f) } }
