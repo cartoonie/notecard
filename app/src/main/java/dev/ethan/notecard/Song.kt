@@ -1712,6 +1712,9 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     var kit: String? = null
     var musicOn = true
         set(v) { field = v; syncMusic() }
+    /** Drawn in 3D (the default), or the classic flat view from above. */
+    var view3d = true
+        set(v) { field = v; invalidate() }
 
     private class Foe(val kind: Int, var x: Float, var y: Float) {
         var hp = 1; var maxHp = 1; var t = 0f; var state = 0; var st = 0f; var vx = 0f; var vy = 0f; var flash = 0f; var big = false
@@ -1797,6 +1800,15 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     private var stall: List<String> = emptyList(); private val sold = HashSet<String>(); private var potionSold = false
     private val taps = ArrayList<Pair<RectF, () -> Unit>>()
     private val artist by lazy { Shrine(context) }
+
+    // ---- the 3D view: a small picture drawn by Raster3D from a copy of the room, stretched to fit
+    private val r3 = Raster3D()
+    private val s3 = ShrineState()
+    private var frame3: Bitmap? = null
+    private val blit = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val pj = FloatArray(4)
+    /** How many screen pixels one pixel of the 3D picture covers. */
+    private var k3 = 1f
 
     // ---- input
     private var stickId = -1; private var stickX = 0f; private var stickY = 0f
@@ -2160,7 +2172,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                     5, 6 -> { if (phaseT > 0.35f) taps.firstOrNull { it.first.contains(x, y) }?.second?.invoke(); return true }
                 }
                 val id = e.getPointerId(i)
-                if (kind == 9 && y < oy + ROWS * ts && hypot(x - (ox + 3.5f * ts), y - (oy + 3.4f * ts)) < ts * 1.4f) { openStall(); return true }
+                if (kind == 9 && y < oy + ROWS * ts && stallHit(x, y)) { openStall(); return true }
                 if (y > oy + ROWS * ts) {
                     if (x < width / 2f) { stickId = id; aim(x, y) } else { swordId = id; swordDown = phaseT }
                 }
@@ -2828,6 +2840,30 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         taps.clear()
         p.color = argb(0xFF070B0A); canvas.drawRect(0f, 0f, w, h, p)
         if (phase == 0) { drawTitle(canvas, w, h); return }
+        if (view3d) draw3d(canvas, w) else draw2d(canvas)
+        drawBossBar(canvas, w)
+        if (roomT < 2.4f && phase == 1) {
+            val a = minOf(1f, (2.4f - roomT) * 2f)
+            tp.typeface = Rune.title; tp.textSize = 18 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(TEXT, a)
+            canvas.drawText(roomName, w / 2, oy + ts * 1.9f, tp)
+            tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(GOLD, a)
+            canvas.drawText(place(), w / 2, oy + ts * 1.9f + 16 * d, tp); tp.textAlign = Paint.Align.LEFT
+        }
+        if (phase == 1 && msg.isNotEmpty() && phaseT - msgT < msg.length / 40f + 2.6f && roomT > 0.6f) textBox(canvas, p, tp, msg, ((phaseT - msgT) * 50f).toInt(), ox + 8 * d, oy + ROWS * ts - 58 * d, ox + COLS * ts - 8 * d, oy + ROWS * ts - 8 * d, d, phaseT)
+        if (fade > 0f) { p.color = al(0xFF000000, fade / 0.35f); canvas.drawRect(0f, 0f, w, h, p) }
+        hud(canvas, w)
+        controls(canvas, w, h)
+        when (phase) {
+            3 -> drawOver(canvas, w, h)
+            4 -> drawStory(canvas, w, h)
+            5 -> drawPick(canvas, w, h)
+            6 -> drawStall(canvas, w, h)
+            7 -> drawWon(canvas, w, h)
+        }
+    }
+
+    /** The classic view: the room flat from above, as it was first drawn. */
+    private fun draw2d(canvas: Canvas) {
         val b = bg ?: roomBitmap().also { bg = it }
         canvas.drawBitmap(b, 0f, 0f, null)
         // water ripples and lava bubbles, moving
@@ -2919,24 +2955,106 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             for (k in 0..2) { val sp = phaseT * 4f + k * 2.1f; sparkle(canvas, p, path, wx + cos(sp) * ts * 0.5f, wy - ts + sin(sp) * ts * 0.15f, 3.5f * d, YELLOW_STAR) }
         }
         if (flash > 0f) { p.color = al(argb(0xFFFFF2C0), flash * 0.25f); canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p) }
-        drawBossBar(canvas, w)
-        if (roomT < 2.4f && phase == 1) {
-            val a = minOf(1f, (2.4f - roomT) * 2f)
-            tp.typeface = Rune.title; tp.textSize = 18 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(TEXT, a)
-            canvas.drawText(roomName, w / 2, oy + ts * 1.9f, tp)
-            tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(GOLD, a)
-            canvas.drawText(place(), w / 2, oy + ts * 1.9f + 16 * d, tp); tp.textAlign = Paint.Align.LEFT
+    }
+
+    /** Whether a tap at (x, y) lands on Mossback's stall, in whichever view is showing. */
+    private fun stallHit(x: Float, y: Float): Boolean {
+        if (!view3d) return hypot(x - (ox + 3.5f * ts), y - (oy + 3.4f * ts)) < ts * 1.4f
+        val a = ShrineWorld.stallAt
+        return a[2] > 0f && hypot(x - a[0] * k3, y - a[1] * k3) < a[2] * k3 * 1.4f
+    }
+
+    /** Copies everything the 3D view needs out of the game, for this frame. */
+    private fun fill3d() {
+        val s = s3
+        System.arraycopy(solid, 0, s.solid, 0, solid.size); System.arraycopy(tile, 0, s.tile, 0, tile.size)
+        s.kind = kind; s.chapter = chapter; s.entry = entry; s.exit = exit; s.exitState = exitState; s.seed = seed
+        s.t = phaseT; s.roomT = roomT; s.phase = phase; s.stone = Story.STONE[chapter.coerceIn(0, 3)]
+        s.hx = hx; s.hy = hy; s.fx = fx; s.fy = fy; s.inv = inv
+        s.walking = phase == 1 && abs(stickX) + abs(stickY) > 0.2f
+        s.swing = swing; s.swingTime = swingTime(); s.spin = spin
+        s.reach = 0.8f + (if (has("wide")) 0.2f else 0f) + (if (has("sword")) 0.15f else 0f)
+        s.charging = swordDown >= 0f && phaseT - swordDown > 0.6f
+        s.hat = Gear.hat; s.scarf = scarfColor(); s.shield = has("shield"); s.shieldUp = shieldUp; s.shieldFlash = shieldFlash
+        s.lantern = has("lantern"); s.keen = has("sword"); s.wide = has("wide"); s.ember = has("ember"); s.bombs = has("bombs")
+        s.down = phase == 3
+        s.pots = pots; s.bushes = bushes; s.vents = vents; s.crystals = crystals; s.flames = flames
+        s.marks.clear(); for (m in marks) s.marks.add(floatArrayOf(m.x, m.y, m.r, m.delay, m.t, m.col.toFloat()))
+        s.plateX = plateX; s.plateY = plateY; s.bTx = bTx; s.bx = bx; s.by = by
+        s.chestX = chestX; s.chestY = chestY; s.chestState = chestState; s.chestKind = chestKind
+        s.altarSong = altarSong; System.arraycopy(altarLit, 0, s.altarLit, 0, 6); s.altarSolved = altarSolved; s.tabletRow = tabletRow
+        s.drops.clear(); for (dr in drops) s.drops.add(floatArrayOf(dr.kind.toFloat(), dr.x, dr.y, dr.t))
+        s.orbs.clear(); for (o in orbs) s.orbs.add(floatArrayOf(o.x, o.y, o.col.toFloat()))
+        s.bits.clear(); for (bt in bits) s.bits.add(floatArrayOf(bt.x, bt.y, bt.vy, bt.age, bt.c.toFloat()))
+        s.boom = boom
+        s.goose = gooseOn; s.gx = gx; s.gy = gy; s.gFlip = gFlip; s.gPeck = gPeck
+        s.foes.clear()
+        for (f in foes) s.foe().apply {
+            kind = f.kind; x = f.x; y = f.y; t = f.t; state = f.state; st = f.st; vx = f.vx; vy = f.vy
+            flash = f.flash; big = f.big; slow = f.slow; hp = f.hp; maxHp = f.maxHp; n = f.n; tx = f.tx; ty = f.ty
         }
-        if (phase == 1 && msg.isNotEmpty() && phaseT - msgT < msg.length / 40f + 2.6f && roomT > 0.6f) textBox(canvas, p, tp, msg, ((phaseT - msgT) * 50f).toInt(), ox + 8 * d, oy + ROWS * ts - 58 * d, ox + COLS * ts - 8 * d, oy + ROWS * ts - 8 * d, d, phaseT)
-        if (fade > 0f) { p.color = al(0xFF000000, fade / 0.35f); canvas.drawRect(0f, 0f, w, h, p) }
-        hud(canvas, w)
-        controls(canvas, w, h)
-        when (phase) {
-            3 -> drawOver(canvas, w, h)
-            4 -> drawStory(canvas, w, h)
-            5 -> drawPick(canvas, w, h)
-            6 -> drawStall(canvas, w, h)
-            7 -> drawWon(canvas, w, h)
+        s.wolfPhase = wolfPhase; s.flash = flash; s.talking = phase == 6
+    }
+
+    /** The 3D view: draws the room into a small picture, stretches it over the top of the view, then adds the words and marks that sit on it. */
+    private fun draw3d(canvas: Canvas, w: Float) {
+        val top = oy + ROWS * ts
+        val fw = (w / d * 0.86f).toInt().coerceIn(260, 400)
+        val fh = (fw * top / w).toInt().coerceAtLeast(60)
+        r3.size(fw, fh)
+        k3 = w / fw
+        fill3d()
+        ShrineWorld.draw(r3, s3, 52 * d / k3)
+        val bm = frame3?.takeIf { it.width == fw && it.height == fh } ?: Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888).also { frame3 = it }
+        bm.setPixels(r3.px, 0, fw, 0, 0, fw, fh)
+        canvas.drawBitmap(bm, null, RectF(0f, 0f, w, fh * k3), blit)
+        // a little shade behind the HUD so it reads against the back wall
+        p.color = WHITE; p.shader = LinearGradient(0f, 0f, 0f, 70 * d, al(0xFF000000, 0.55f), al(0xFF000000, 0f), Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, w, 70 * d, p); p.shader = null
+        // the altar's runes and the tablet's words, set on the stones
+        if (kind == 6 && altarSong >= 0) {
+            for ((k, a) in ALTAR.withIndex()) {
+                if (!r3.project(a[0] + 0.5f, 0.13f, a[1] + 0.5f, pj)) continue
+                val lit = altarLit[k] + (if (altarSolved) 0.6f + 0.3f * sin(phaseT * 3f + k) else 0f)
+                val near = hypot(hx - (a[0] + 0.5f), hy - (a[1] + 0.5f)) < 0.75f
+                val col = if (lit > 0.05f) mixc(argb(0xFFB8B8CC), RUNE_COL[k], lit.coerceAtMost(1f)) else argb(0xFF9A9AB0)
+                canvas.save(); canvas.translate(pj[0] * k3, pj[1] * k3); canvas.scale(1f, 0.62f)
+                rune(canvas, p, path, k, 0f, 0f, pj[2] * k3 * 0.22f, if (near) al(col, 0.35f) else col, maxOf(1.4f, pj[2] * k3 * 0.05f))
+                canvas.restore()
+            }
+            if (r3.project(5.5f, 0.98f, tabletRow + 0.62f, pj)) {
+                val u = pj[2] * k3
+                val inFront = hy > tabletRow + 0.6f && hy < tabletRow + 2.2f && abs(hx - 5.5f) < 1.8f
+                val song = Songs.ALL[altarSong]
+                tp.typeface = Rune.title; tp.textSize = u * 0.3f; tp.textAlign = Paint.Align.CENTER
+                tp.color = al(if (altarSolved) argb(0xFF7A5A10) else argb(0xFF231F18), if (inFront) 0.45f else 1f)
+                if (tp.measureText(song.name.uppercase()) > u * 2.4f) tp.textSize *= u * 2.4f / tp.measureText(song.name.uppercase())
+                val cx = pj[0] * k3; val cy = pj[1] * k3
+                canvas.drawText(song.name.uppercase(), cx, cy, tp)
+                val gap = u * 2.3f / 6
+                for (i in 0 until 6) {
+                    val rx = cx - u * 1.15f + gap * (i + 0.5f); val ry = cy + u * 0.42f
+                    if (altarKnown || altarSolved) rune(canvas, p, path, song.notes[i], rx, ry, u * 0.13f, al(if (altarSolved) mixc(RUNE_COL[song.notes[i]], INK, 0.35f) else argb(0xFF231F18), if (inFront) 0.45f else 1f), maxOf(1.2f, u * 0.05f))
+                    else { tp.textSize = u * 0.28f; canvas.drawText("?", rx, ry + u * 0.1f, tp) }
+                }
+                tp.textAlign = Paint.Align.LEFT
+            }
+        }
+        // health over the small guardians and the Thornmother's buds
+        for (f in foes) {
+            val bud = f.kind == 25
+            if (!(bud || (f.big && f.kind in 10..12))) continue
+            if (bud && f.hp >= f.maxHp) continue
+            if (!r3.project(f.x, if (bud) 1.05f else 2.1f, f.y, pj)) continue
+            val bw = if (bud) pj[2] * k3 * 0.6f else pj[2] * k3 * 2.2f
+            val bx0 = pj[0] * k3 - bw / 2; val by0 = pj[1] * k3
+            p.color = argb(0xFF1A1010); canvas.drawRect(bx0, by0, bx0 + bw, by0 + 5 * d, p)
+            p.color = if (bud) argb(0xFF7FD65A) else HEART; canvas.drawRect(bx0 + 1 * d, by0 + 1 * d, bx0 + 1 * d + (bw - 2 * d) * (f.hp / f.maxHp.toFloat()).coerceIn(0f, 1f), by0 + 4 * d, p)
+        }
+        // the word over Mossback's stall
+        if (kind == 9 && !nearMoss && phase == 1) {
+            val a = ShrineWorld.stallAt
+            tp.typeface = Rune.mid; tp.textSize = 10 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(GOLD_LT, 0.7f + 0.3f * sin(phaseT * 3f))
+            canvas.drawText("stall", a[0] * k3, a[1] * k3 - a[2] * k3 * 0.9f, tp); tp.textAlign = Paint.Align.LEFT
         }
     }
 
@@ -3753,6 +3871,7 @@ internal fun MainActivity.shrineScreen() {
     val game = Shrine(this)
     game.best = lp.getInt("shrine_best", 0)
     game.musicOn = lp.getBoolean("shrine_music", true)
+    game.view3d = lp.getBoolean("shrine_3d", true)
     game.kit = lp.getString("song_kit", null)?.takeIf { it in Relics.KIT && Gear.has(it) }
     game.onKey = { achieve("shrine_key") }
     game.onPuzzle = { achieve("shrine_puzzle") }
@@ -3779,6 +3898,13 @@ internal fun MainActivity.shrineScreen() {
         music.setLabel(if (game.musicOn) "Music: on" else "Music: off")
     }
     r.addView(music, lin(0, -2, 1f).apply { setMargins(0, 0, dp(6), 0) })
+    val view = Btn(this, if (game.view3d) "View: 3D" else "View: flat", Btn.QUIET)
+    view.tap {
+        game.view3d = !game.view3d
+        lp.edit().putBoolean("shrine_3d", game.view3d).apply()
+        view.setLabel(if (game.view3d) "View: 3D" else "View: flat")
+    }
+    r.addView(view, lin(0, -2, 1f).apply { setMargins(0, 0, dp(6), 0) })
     val go = Btn(this, "New run", Btn.PRIMARY).tap { game.start(false) }
     game.onStart = { achieve("shrine_first") }
     r.addView(go, lin(0, -2, 1f))
