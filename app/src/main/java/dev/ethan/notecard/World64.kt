@@ -122,6 +122,9 @@ abstract class World64(seed: Long) {
 
     protected var rProj = Raster3D()
 
+    /** Whether running into a low ledge climbs it and running off over water jumps (the dungeons). */
+    protected open val autoJump = false
+
     protected fun moveHero(dt: Float, host: FieldHost) {
         // the stick moves you relative to where the camera looks
         var ffx = px - camX; var ffz = pz - camZ
@@ -163,14 +166,18 @@ abstract class World64(seed: Long) {
         // move across, one way at a time so you slide along walls
         var nx = px + vx * dt; var nz = pz + vz * dt
         val cur = ground(px, pz, py)
+        // in the dungeons, running at a low ledge pulls you up onto it, and running off an edge over water jumps
+        val running = autoJump && grounded && rollT <= 0f && mag > 0.5f && !guarding && swing < 0f && spin < 0f
+        var hop = false
         fun blocked(x: Float, z: Float): Boolean {
             val g = ground(x, z, py)
-            if (g > py + 0.6f && g > cur + 0.6f) return true
-            if (terrain(x, z) < -0.45f && g < -0.3f) return true
+            if (g > py + 0.6f && g > cur + 0.6f) { if (running && g - py < 1.25f) hop = true; return true }
+            if (terrain(x, z) < -0.45f && g < -0.3f && (grounded || !autoJump)) { if (running) { hop = true; return false }; return true }
             return false
         }
         if (blocked(nx, pz)) nx = px
         if (blocked(nx, nz)) nz = pz
+        if (hop) { vy = 7.2f; ny = py + vy * dt; grounded = false; host.sound(9, 0.4f) }
         val pushed = solidPush(nx, nz, py, 0.3f)
         nx = pushed[0]; nz = pushed[1]
         val g = ground(nx, nz, max(py, ny))
