@@ -21,6 +21,8 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -1715,6 +1717,31 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     /** Drawn in 3D (the default), or the classic flat view from above. */
     var view3d = true
         set(v) { field = v; invalidate() }
+    /** Whether hits and big moments buzz the phone (or a controller that can). */
+    var rumbleOn = true
+    /** Asked to go fullscreen (true) or back into the page (false). The page sets this. */
+    var onFullscreen: ((Boolean) -> Unit)? = null
+    /** Whether the game is fullscreen right now. Set by the page. */
+    var full = false
+        set(v) { field = v; paused = false; invalidate() }
+    /** The music, rumble and view switches changed in the pause menu, to be remembered. */
+    var onSettings: (() -> Unit)? = null
+
+    // ---- the valley above the shrine, the four buttons, a controller
+    private var fieldMap: Field64? = null
+    private var inField = false
+    private var paused = false
+    /** Buttons: 0 sword, 1 jump / roll, 2 item, 3 shield. Each x, y, radius. */
+    private val btnC = Array(4) { FloatArray(3) }
+    private val btnId = IntArray(4) { -1 }
+    private val btnHeld = BooleanArray(4)
+    private val stickHome = FloatArray(2)
+    private var lookId = -1; private var lookX = 0f; private var lookY = 0f; private var lookTap = -9f
+    private var padX = 0f; private var padY = 0f; private var padRX = 0f; private var padRY = 0f; private var hatX = 0f; private var hatY = 0f
+    private val padHeld = BooleanArray(4)
+    private var rollT = 0f
+    private var guard = false
+    private val wide get() = width > height
 
     private class Foe(val kind: Int, var x: Float, var y: Float) {
         var hp = 1; var maxHp = 1; var t = 0f; var state = 0; var st = 0f; var vx = 0f; var vy = 0f; var flash = 0f; var big = false
@@ -1894,12 +1921,15 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         }
         keys = 0; guardians = 0
         gooseOn = has("goose")
-        phase = 1; phaseT = 0f
+        phase = 1; phaseT = 0f; paused = false
         plan()
         resuming = save != null
-        makeRoom()
+        fieldMap = Field64(rnd.nextLong())
+        // a new run (or one saved out in the valley) starts at Mossback's camp
+        if (save == null || save.step == 6) toField(-1) else { inField = false; makeRoom() }
         resuming = false
         onStart?.invoke(); syncMusic()
+        onFullscreen?.invoke(true)
         if (save == null) {
             val first = !Story.seenPrologue(context)
             tell(Story.prologue(first) + Story.chapterIntro(0)) { Story.markPrologue(context) }
@@ -2156,45 +2186,195 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val x = e.getX(i); val y = e.getY(i)
-                // hold on to the touch only for the stick and sword; anywhere else, the page can still scroll
-                if (phase == 1 && y > oy + ROWS * ts) parent?.requestDisallowInterceptTouchEvent(true)
+                // hold on to the touch while playing; anywhere else, the page can still scroll
+                if (phase == 1 && (full || y > oy + ROWS * ts)) parent?.requestDisallowInterceptTouchEvent(true)
+                if (paused) { taps.firstOrNull { it.first.contains(x, y) }?.second?.invoke(); return true }
                 when (phase) {
                     0 -> { val hit = taps.firstOrNull { it.first.contains(x, y) }; if (hit != null) hit.second() else start(true); return true }
                     3 -> { if (phaseT > 0.8f) start(false); return true }
-                    7 -> { if (phaseT > 0.8f) { phase = 0; phaseT = 0f; syncMusic() }; return true }
+                    7 -> { if (phaseT > 0.8f) { phase = 0; phaseT = 0f; syncMusic(); onFullscreen?.invoke(false) }; return true }
                     4 -> {
                         if (taps.firstOrNull { it.first.contains(x, y) }?.second?.invoke() != null) return true
-                        val b = beats.getOrNull(beatI) ?: return true
-                        if (beatT * 55f < b.text.length) beatT = b.text.length / 55f + 0.01f
-                        else { beatI++; beatT = 0f; if (beatI >= beats.size) endBeats() }
+                        advanceStory()
                         return true
                     }
                     5, 6 -> { if (phaseT > 0.35f) taps.firstOrNull { it.first.contains(x, y) }?.second?.invoke(); return true }
                 }
                 val id = e.getPointerId(i)
-                if (kind == 9 && y < oy + ROWS * ts && stallHit(x, y)) { openStall(); return true }
-                if (y > oy + ROWS * ts) {
-                    if (x < width / 2f) { stickId = id; aim(x, y) } else { swordId = id; swordDown = phaseT }
+                if (full && hypot(x - pauseC[0], y - pauseC[1]) < 24 * d) { paused = true; release(); return true }
+                for (b in 0..3) if (hypot(x - btnC[b][0], y - btnC[b][1]) < btnC[b][2] * 1.2f) { btnId[b] = id; press(b, true); return true }
+                if (!inField && kind == 9 && y < oy + ROWS * ts && stallHit(x, y)) { openStall(); return true }
+                val stickZone = x < width * 0.45f && (if (wide) y > height * 0.3f else y > oy + ROWS * ts)
+                if (stickZone && stickId < 0) {
+                    // the stick comes to your thumb
+                    stickId = id
+                    val loY = if (wide) height * 0.3f else oy + ROWS * ts + stickR * 0.6f
+                    stickC[0] = maxOf(stickR + 8 * d, minOf(width * 0.45f - stickR * 0.3f, x))
+                    stickC[1] = maxOf(loY, minOf(height - stickR - 6 * d, y))
+                    aim(x, y)
+                } else if (inField && lookId < 0) {
+                    lookId = id; lookX = x; lookY = y
+                    // a quick double tap puts the camera back behind you
+                    if (phaseT - lookTap < 0.3f) fieldMap?.recenter = true
+                    lookTap = phaseT
                 }
             }
-            MotionEvent.ACTION_MOVE -> { if (stickId >= 0) { val k = e.findPointerIndex(stickId); if (k >= 0) aim(e.getX(k), e.getY(k)) } }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
-                val id = e.getPointerId(i)
-                if (e.actionMasked == MotionEvent.ACTION_CANCEL || id == stickId) { stickId = -1; stickX = 0f; stickY = 0f }
-                if (e.actionMasked == MotionEvent.ACTION_CANCEL || id == swordId) {
-                    if (swordId >= 0 && phase == 1 && e.actionMasked != MotionEvent.ACTION_CANCEL) { if (phaseT - swordDown > 0.6f) spinAttack() else attack() }
-                    swordId = -1; swordDown = -1f
+            MotionEvent.ACTION_MOVE -> {
+                if (stickId >= 0) { val k = e.findPointerIndex(stickId); if (k >= 0) aim(e.getX(k), e.getY(k)) }
+                if (lookId >= 0) {
+                    val k = e.findPointerIndex(lookId)
+                    if (k >= 0) {
+                        val x = e.getX(k); val y = e.getY(k)
+                        fieldMap?.let { it.lookX -= (x - lookX) / d * 0.011f; it.lookY += (y - lookY) / d * 0.006f }
+                        lookX = x; lookY = y
+                    }
                 }
-                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+                val cancel = e.actionMasked == MotionEvent.ACTION_CANCEL
+                val id = e.getPointerId(i)
+                if (cancel || id == stickId) { stickId = -1; stickX = 0f; stickY = 0f; stickC[0] = stickHome[0]; stickC[1] = stickHome[1] }
+                if (cancel || id == lookId) lookId = -1
+                for (b in 0..3) if (cancel || id == btnId[b]) { if (btnId[b] >= 0) press(b, false, cancel); btnId[b] = -1 }
+                if (e.actionMasked == MotionEvent.ACTION_UP || cancel) parent?.requestDisallowInterceptTouchEvent(false)
             }
         }
         return true
+    }
+
+    private fun advanceStory() {
+        val b = beats.getOrNull(beatI) ?: return
+        if (beatT * 55f < b.text.length) beatT = b.text.length / 55f + 0.01f
+        else { beatI++; beatT = 0f; if (beatI >= beats.size) endBeats() }
     }
 
     private fun aim(x: Float, y: Float) {
         var dx = (x - stickC[0]) / stickR; var dy = (y - stickC[1]) / stickR
         val m = hypot(dx, dy); if (m > 1f) { dx /= m; dy /= m }
         stickX = dx; stickY = dy
+    }
+
+    /** A button goes down or comes up (from a thumb or a controller): 0 sword, 1 jump / roll, 2 item, 3 shield. */
+    private fun press(b: Int, down: Boolean, cancel: Boolean = false) {
+        btnHeld[b] = down
+        if (phase != 1 || paused) { if (!down) { swordDown = -1f; guard = false; fieldMap?.let { it.swordHeld = false; it.shieldHeld = false } }; return }
+        val f = if (inField) fieldMap else null
+        when (b) {
+            0 -> if (down) { swordDown = phaseT; if (f != null) f.swordHeld = true else attack() }
+                 else { if (f != null) f.swordHeld = false else if (!cancel && swordDown >= 0f && phaseT - swordDown > 0.6f) spinAttack(); swordDown = -1f }
+            1 -> if (down) { if (f != null) f.jumpPressed = true else roll() }
+            2 -> if (down) { if (f != null) f.itemPressed = true else useItem() }
+            3 -> { guard = down; f?.shieldHeld = down }
+        }
+    }
+
+    /** Lets go of everything (pausing, or the game losing focus). */
+    private fun release() {
+        for (b in 0..3) { if (btnHeld[b]) press(b, false, true); btnId[b] = -1; padHeld[b] = false }
+        stickId = -1; stickX = 0f; stickY = 0f; lookId = -1; stickC[0] = stickHome[0]; stickC[1] = stickHome[1]
+    }
+
+    /** A quick roll the way you're facing: nothing can touch you while you're tumbling. */
+    private fun roll() {
+        if (rollT > 0f || swing >= 0f || spin >= 0f) return
+        rollT = 0.32f; synth.play(Wind.swish, 0.3f); rumble(25, 0.3f)
+    }
+
+    /** The item button in a room: throws the boomerang, if you have it. */
+    private fun useItem() {
+        if (has("boomerang")) { if (boom == null) { boom = floatArrayOf(hx, hy, fx * 9f, fy * 9f, 0f, 0f); boomHit.clear(); synth.play(Wind.swish, 0.4f) } }
+        else say("Nothing to use yet. Mossback's cart sells a boomerang.")
+    }
+
+    // ---- a controller: A jumps and rolls, B and X swing, Y uses your item, the shoulders and triggers guard, Start pauses
+    private fun padButton(code: Int): Int = when (code) {
+        KeyEvent.KEYCODE_BUTTON_A -> 1
+        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X -> 0
+        KeyEvent.KEYCODE_BUTTON_Y -> 2
+        KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2 -> 3
+        else -> -1
+    }
+
+    private fun isDpad(code: Int) = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val pad = event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_JOYSTICK) || KeyEvent.isGamepadButton(keyCode)
+        if (!pad && !isDpad(keyCode)) return super.onKeyDown(keyCode, event)
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> { hatX = -1f; return true }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { hatX = 1f; return true }
+            KeyEvent.KEYCODE_DPAD_UP -> { hatY = -1f; return true }
+            KeyEvent.KEYCODE_DPAD_DOWN -> { hatY = 1f; return true }
+            KeyEvent.KEYCODE_BUTTON_START -> {
+                if (event.repeatCount == 0) { if (phase == 1 && full) { paused = !paused; release() } else if (phase == 0) start(true) }
+                return true
+            }
+        }
+        val b = padButton(keyCode)
+        if (event.repeatCount > 0) return b >= 0
+        // outside play, A or B moves the story along and starts things
+        if (b == 1 || b == 0) when (phase) {
+            0 -> { start(true); return true }
+            3 -> { if (phaseT > 0.8f) start(false); return true }
+            4 -> { advanceStory(); return true }
+            7 -> { if (phaseT > 0.8f) { phase = 0; phaseT = 0f; syncMusic(); onFullscreen?.invoke(false) }; return true }
+        }
+        if (b >= 0 && !paused) { if (!padHeld[b]) { padHeld[b] = true; press(b, true) }; return true }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> { hatX = 0f; return true }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> { hatY = 0f; return true }
+        }
+        val b = padButton(keyCode)
+        if (b >= 0) { if (padHeld[b]) { padHeld[b] = false; press(b, false) }; return true }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    override fun onGenericMotionEvent(e: MotionEvent): Boolean {
+        if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.actionMasked != MotionEvent.ACTION_MOVE) return super.onGenericMotionEvent(e)
+        fun ax(a: Int): Float { val v = e.getAxisValue(a); return if (abs(v) < 0.18f) 0f else v }
+        padX = ax(MotionEvent.AXIS_X); padY = ax(MotionEvent.AXIS_Y)
+        padRX = ax(MotionEvent.AXIS_Z); padRY = ax(MotionEvent.AXIS_RZ)
+        val hx2 = e.getAxisValue(MotionEvent.AXIS_HAT_X); val hy2 = e.getAxisValue(MotionEvent.AXIS_HAT_Y)
+        hatX = if (abs(hx2) > 0.5f) hx2 else 0f; hatY = if (abs(hy2) > 0.5f) hy2 else 0f
+        val trig = maxOf(maxOf(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_RTRIGGER)), maxOf(e.getAxisValue(MotionEvent.AXIS_BRAKE), e.getAxisValue(MotionEvent.AXIS_GAS))) > 0.5f
+        if (trig != padHeld[3] && !paused) { padHeld[3] = trig; press(3, trig) }
+        return true
+    }
+
+    /** A buzz: on a controller that can, otherwise the phone. [amp] is 0..1. */
+    private fun rumble(ms: Int, amp: Float) {
+        if (!rumbleOn) return
+        val a = (amp * 255).toInt().coerceIn(1, 255)
+        try {
+            val effect = android.os.VibrationEffect.createOneShot(ms.toLong(), a)
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                for (id in InputDevice.getDeviceIds()) {
+                    val dev = InputDevice.getDevice(id) ?: continue
+                    if (!dev.supportsSource(InputDevice.SOURCE_GAMEPAD)) continue
+                    val vm = dev.vibratorManager
+                    if (vm.vibratorIds.isNotEmpty()) { vm.defaultVibrator.vibrate(effect); return }
+                }
+                context.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator?.vibrate(effect)
+            } else {
+                @Suppress("DEPRECATION")
+                (context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.vibrate(effect)
+            }
+        } catch (_: Exception) {}
+    }
+
+    /** The back button while playing: pause first, leave from the pause menu. */
+    fun back() { if (paused || phase != 1) leave() else { paused = true; release() } }
+
+    /** Back out of fullscreen to the page. The run is saved at the last door (or out in the valley). */
+    fun leave() {
+        release(); paused = false
+        if (phase == 1 && inField) RunSave.save(context, RunSave.Run(chapter, 6, hp, maxHp, relics.toList(), jarUsed, glim, kills, entry, altarUsed))
+        phase = 0; phaseT = 0f; syncMusic()
+        onFullscreen?.invoke(false)
     }
 
     private fun power() = 1 + (if (has("whet")) 1 else 0) + (if (has("sword")) 1 else 0)
@@ -2213,7 +2393,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         spin = 0f; synth.play(Wind.swish, 0.8f); synth.play(Wind.swish, 0.5f); hitAround(reach() + 0.3f, false)
         if (has("ember")) for (k in 0 until 8) { val a = k * PI.toFloat() / 4; flames.add(floatArrayOf(hx + cos(a) * 1.25f, hy + sin(a) * 1.25f, 0f, 0f)) }
         if (has("boomerang") && boom == null) { boom = floatArrayOf(hx, hy, fx * 9f, fy * 9f, 0f, 0f); boomHit.clear() }
-        onSpin?.invoke(); performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        onSpin?.invoke(); rumble(40, 0.45f)
     }
 
     private fun inArc(x: Float, y: Float, range: Float, arc: Boolean): Boolean {
@@ -2273,7 +2453,9 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     private fun hitAround(range: Float, arc: Boolean) {
-        for (f in foes) if (inArc(f.x, f.y, range + (if (f.big) 0.8f else 0f), arc)) strike(f, power(), hx, hy)
+        var landed = false
+        for (f in foes) if (inArc(f.x, f.y, range + (if (f.big) 0.8f else 0f), arc)) if (strike(f, power(), hx, hy)) landed = true
+        if (landed) rumble(30, 0.35f)
         for (pt in pots) if (pt[2] == 0 && inArc(pt[0] + 0.5f, pt[1] + 0.5f, range, arc)) breakPot(pt)
         for (b in bushes) if (b[2] == 0 && inArc(b[0] + 0.5f, b[1] + 0.5f, range, arc)) {
             b[2] = 1; synth.play(Wind.crunch, 0.4f)
@@ -2285,8 +2467,14 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     private fun hurt(n: Int, fromX: Float, fromY: Float) {
-        if (inv > 0f || phase != 1) return
+        if (inv > 0f || rollT > 0f || phase != 1) return
         val dx = hx - fromX; val dy = hy - fromY; val m = maxOf(0.1f, hypot(dx, dy)); kx = dx / m * 7f; ky = dy / m * 7f
+        if (guard && has("shield") && (-dx * fx - dy * fy) / m > 0.2f) {
+            // held up in time: the pot lid takes it
+            shieldFlash = 0.3f; inv = 0.35f; kx *= 0.5f; ky *= 0.5f
+            synth.play(Sounds.pop, 0.6f); rumble(45, 0.5f)
+            return
+        }
         if (shieldUp) {
             // the pot lid takes the first hit in a room
             shieldUp = false; shieldFlash = 0.5f; inv = 0.8f
@@ -2294,9 +2482,15 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             repeat(6) { bits.add(Bit(hx - dx / m * 0.3f, hy - dy / m * 0.3f, (rnd.nextFloat() - 0.5f) * 5f, -rnd.nextFloat() * 4f, argb(0xFFC9D2DA))) }
             return
         }
-        hp -= n; inv = 1.3f; hitInRoom = true
-        synth.play(Wind.ouch, 0.7f); performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        inv = 1.3f; hitInRoom = true
+        synth.play(Wind.ouch, 0.7f); rumble(140, 0.9f)
         if (has("thorns")) for (f in foes) if (hypot(f.x - hx, f.y - hy) < 1.6f) strike(f, 1, hx, hy, push = false, quiet = true)
+        damage(n)
+    }
+
+    /** Takes [n] half-hearts off, and sees whether that's the end (fireflies first, if you have them). */
+    private fun damage(n: Int) {
+        hp -= n
         if (hp <= 0 && has("jar") && !jarUsed) {
             jarUsed = true; hp = 4; inv = 2.2f; flash = 1f
             say("The fireflies lift you back up."); synth.play(Wind.solved, 0.7f)
@@ -2325,7 +2519,12 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         if (fade > 0f) fade -= s
         if (flash > 0f) flash = maxOf(0f, flash - s * 0.8f)
         if (phase == 4) beatT += s
-        if (phase == 1) play(s)
+        // a controller's stick stands in for the touch one
+        if (stickId < 0) {
+            val gx2 = if (abs(padX) > abs(hatX)) padX else hatX; val gy2 = if (abs(padY) > abs(hatY)) padY else hatY
+            val m = hypot(gx2, gy2); stickX = if (m > 1f) gx2 / m else gx2; stickY = if (m > 1f) gy2 / m else gy2
+        }
+        if (phase == 1 && !paused) { if (inField) playField(s) else play(s) }
         invalidate()
     }
 
@@ -2337,7 +2536,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         // move
         var mx = stickX; var my = stickY
         if (abs(mx) > 0.15f || abs(my) > 0.15f) { val m = hypot(mx, my); fx = mx / m; fy = my / m } else { mx = 0f; my = 0f }
-        val speed = 4.2f * (if (spin >= 0f) 0.3f else 1f) * (if (has("boots")) 1.2f else 1f)
+        if (rollT > 0f) { rollT -= s; mx = fx; my = fy }
+        val speed = 4.2f * (if (spin >= 0f) 0.3f else 1f) * (if (has("boots")) 1.2f else 1f) * (if (rollT > 0f) 2.3f else if (guard && has("shield")) 0.45f else 1f)
         var vx = mx * speed + kx; var vy = my * speed + ky
         if (kind == 5) {
             // slick floor: you keep sliding, and it takes a moment to turn
@@ -2495,8 +2695,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         // through the exit
         if (exitState == 2 && hypot(hx - (dc + 0.5f), hy - (dr2 + 0.5f)) < 0.55f) {
             when (kind) {
-                3 -> step = 5
-                9 -> { chapter++; step = 0; plan() }
+                3, 9 -> { val done = chapter; chapter++; plan(); toField(done); return }
                 else -> step++
             }
             entry = (exit + 2) % 4; fade = 0.35f
@@ -2745,15 +2944,35 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
         val dd = resources.displayMetrics.density
-        val hud = 52 * dd; val ctrl = 150 * dd
-        ts = minOf(w / COLS.toFloat(), (h - hud - ctrl) / ROWS.toFloat())
-        ox = (w - ts * COLS) / 2; oy = hud
-        val cy = oy + ROWS * ts + (h - oy - ROWS * ts) / 2
-        stickR = minOf(56 * dd, (h - oy - ROWS * ts) * 0.38f); swordR = stickR * 0.78f
-        stickC[0] = 20 * dd + stickR; stickC[1] = cy
-        swordC[0] = w - 24 * dd - swordR; swordC[1] = cy
+        if (w > h) {
+            // sideways: the room fills the height, with the stick and the buttons either side of it
+            val hud = 46 * dd
+            ts = minOf((h - hud - 6 * dd) / ROWS.toFloat(), w * 0.6f / COLS)
+            ox = (w - ts * COLS) / 2; oy = hud
+            stickR = minOf(60 * dd, h * 0.19f)
+            stickC[0] = 30 * dd + stickR; stickC[1] = h - 26 * dd - stickR
+        } else {
+            val hud = 52 * dd; val ctrl = 178 * dd
+            ts = minOf(w / COLS.toFloat(), (h - hud - ctrl) / ROWS.toFloat())
+            ox = (w - ts * COLS) / 2; oy = hud
+            val band = h - oy - ROWS * ts
+            stickR = minOf(56 * dd, band * 0.34f)
+            stickC[0] = 24 * dd + stickR; stickC[1] = oy + ROWS * ts + band / 2
+        }
+        stickHome[0] = stickC[0]; stickHome[1] = stickC[1]
+        // four buttons in a diamond, bottom right: the sword is the big one
+        val br = stickR * 0.6f
+        val cx = w - 26 * dd - br * 2.7f; val cy = stickC[1]
+        fun put(b: Int, x: Float, y: Float, r: Float) { btnC[b][0] = x; btnC[b][1] = y; btnC[b][2] = r }
+        put(0, cx + br * 1.55f, cy + br * 0.1f, br * 1.15f)
+        put(1, cx - br * 0.05f, cy + br * 1.4f, br * 0.88f)
+        put(2, cx + br * 0.05f, cy - br * 1.4f, br * 0.8f)
+        put(3, cx - br * 1.5f, cy - br * 0.05f, br * 0.88f)
+        swordC[0] = btnC[0][0]; swordC[1] = btnC[0][1]; swordR = btnC[0][2]
+        pauseC[0] = w - 26 * dd; pauseC[1] = 24 * dd
         bg = null
     }
+    private val pauseC = FloatArray(2)
 
     /** The room's stone, in the chapter's colours: floor tiles, walls with brick courses, water, lava, thorns, a plate. Drawn once per room. */
     private fun roomBitmap(): Bitmap {
@@ -2840,16 +3059,19 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         taps.clear()
         p.color = argb(0xFF070B0A); canvas.drawRect(0f, 0f, w, h, p)
         if (phase == 0) { drawTitle(canvas, w, h); return }
-        if (view3d) draw3d(canvas, w) else draw2d(canvas)
-        drawBossBar(canvas, w)
-        if (roomT < 2.4f && phase == 1) {
+        if (inField) drawField(canvas, w, h) else if (view3d) draw3d(canvas, w) else draw2d(canvas)
+        if (!inField) drawBossBar(canvas, w)
+        if (!inField && roomT < 2.4f && phase == 1) {
             val a = minOf(1f, (2.4f - roomT) * 2f)
             tp.typeface = Rune.title; tp.textSize = 18 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(TEXT, a)
             canvas.drawText(roomName, w / 2, oy + ts * 1.9f, tp)
             tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(GOLD, a)
             canvas.drawText(place(), w / 2, oy + ts * 1.9f + 16 * d, tp); tp.textAlign = Paint.Align.LEFT
         }
-        if (phase == 1 && msg.isNotEmpty() && phaseT - msgT < msg.length / 40f + 2.6f && roomT > 0.6f) textBox(canvas, p, tp, msg, ((phaseT - msgT) * 50f).toInt(), ox + 8 * d, oy + ROWS * ts - 58 * d, ox + COLS * ts - 8 * d, oy + ROWS * ts - 8 * d, d, phaseT)
+        if (phase == 1 && msg.isNotEmpty() && phaseT - msgT < msg.length / 40f + 2.6f && roomT > 0.6f) {
+            if (inField) { val l = if (wide) w * 0.24f else 10 * d; val t0 = if (wide) 50 * d else h * 0.52f; textBox(canvas, p, tp, msg, ((phaseT - msgT) * 50f).toInt(), l, t0, w - l, t0 + 50 * d, d, phaseT) }
+            else textBox(canvas, p, tp, msg, ((phaseT - msgT) * 50f).toInt(), ox + 8 * d, oy + ROWS * ts - 58 * d, ox + COLS * ts - 8 * d, oy + ROWS * ts - 8 * d, d, phaseT)
+        }
         if (fade > 0f) { p.color = al(0xFF000000, fade / 0.35f); canvas.drawRect(0f, 0f, w, h, p) }
         hud(canvas, w)
         controls(canvas, w, h)
@@ -2860,6 +3082,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             6 -> drawStall(canvas, w, h)
             7 -> drawWon(canvas, w, h)
         }
+        if (paused && phase == 1) drawPause(canvas, w, h)
     }
 
     /** The classic view: the room flat from above, as it was first drawn. */
@@ -2957,6 +3180,132 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         if (flash > 0f) { p.color = al(argb(0xFFFFF2C0), flash * 0.25f); canvas.drawRect(ox, oy, ox + COLS * ts, oy + ROWS * ts, p) }
     }
 
+
+    // =============================================================== the valley above the shrine
+
+    private val fieldHost = object : FieldHost {
+        override fun has(relic: String) = this@Shrine.has(relic)
+        override fun hurt(n: Int) { hitInRoom = true; damage(hurtBy(n)) }
+        override fun heal(n: Int) { hp = minOf(maxHp, hp + n) }
+        override fun glimmers(n: Int) { glim += n; Purse.add(context, n) }
+        override fun moreHeart() { maxHp = minOf(20, maxHp + 2); hp = minOf(maxHp, hp + 2); onHeart?.invoke() }
+        override fun say(text: String) { this@Shrine.say(text) }
+        override fun talk() { openStall() }
+        override fun enter(k: Int) { enterDungeon(k) }
+        override fun sound(id: Int, vol: Float) {
+            when (id) {
+                0 -> synth.play(Wind.swish, vol)
+                1 -> synth.play(Sounds.kick, vol)
+                2 -> synth.play(Wind.ouch, vol)
+                3 -> synth.play(Sounds.bell(Sounds.midi(96), 0.25f), vol)
+                4 -> synth.play(Sounds.bell(Sounds.midi(88), 0.4f), vol)
+                5 -> synth.play(Wind.solved, vol)
+                6 -> synth.play(Wind.crunch, vol)
+                7 -> synth.play(Sounds.pop, vol)
+                8 -> synth.play(Sounds.crash, vol)
+                9 -> synth.play(Sounds.bell(Sounds.midi(76), 0.12f), vol * 0.5f)
+                else -> synth.play(low(40), vol)
+            }
+        }
+        override fun rumble(ms: Int, amp: Float) { this@Shrine.rumble(ms, amp) }
+    }
+
+    /** Up into the valley: at the camp for a new run, or outside the door of dungeon [from] after its guardian. */
+    private fun toField(from: Int) {
+        inField = true; step = 6
+        foes.clear(); spawn.clear(); orbs.clear(); marks.clear(); flames.clear(); drops.clear(); boom = null
+        val f = fieldMap ?: Field64(rnd.nextLong()).also { fieldMap = it }
+        f.chapter = chapter
+        if (from in 0..2) f.atDoor(from) else f.atCamp()
+        roomT = 0f; fade = 0.5f; inv = 0f; rollT = 0f; guard = false
+        if (phase == 1) RunSave.save(context, RunSave.Run(chapter, 6, hp, maxHp, relics.toList(), jarUsed, glim, kills, entry, altarUsed))
+        if (from in 0..2) {
+            hp = minOf(maxHp, hp + 4)
+            tell(Story.rest(from)) { say("Back up in the valley. ${Field64.SITE_NAMES[chapter.coerceAtMost(3)]} is next. Mossback's camp is in the middle.") }
+        }
+        syncMusic()
+    }
+
+    /** Down into dungeon [k] from its door in the valley. */
+    private fun enterDungeon(k: Int) {
+        if (!inField || k != chapter || phase != 1) return
+        inField = false; step = 0; entry = 2; fade = 0.45f; rollT = 0f
+        release()
+        synth.play(low(36), 0.4f); rumble(60, 0.4f)
+        makeRoom()
+        syncMusic()
+    }
+
+    private fun playField(s: Float) {
+        val f = fieldMap ?: return
+        roomT += s
+        f.moveX = stickX; f.moveY = stickY
+        if (padRX != 0f || padRY != 0f) { f.lookX -= padRX * 2.6f * s; f.lookY += padRY * 1.4f * s }
+        f.chapter = chapter
+        f.update(s, fieldHost)
+    }
+
+    /** How the wanderer looks, for the 3D views. */
+    private fun look3() {
+        val s = s3
+        s.hat = Gear.hat; s.scarf = scarfColor(); s.shield = has("shield"); s.lantern = has("lantern"); s.keen = has("sword")
+        s.wide = has("wide"); s.ember = has("ember"); s.bombs = has("bombs")
+    }
+
+    private fun drawField(canvas: Canvas, w: Float, h: Float) {
+        val f = fieldMap ?: return
+        val fw = (w / d * (if (wide) 0.46f else 0.6f)).toInt().coerceIn(200, 420)
+        val fh = (fw * h / w).toInt().coerceAtLeast(60)
+        r3.size(fw, fh)
+        k3 = w / fw
+        look3()
+        f.draw(r3, s3, fieldHost)
+        val bm = frame3?.takeIf { it.width == fw && it.height == fh } ?: Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888).also { frame3 = it }
+        bm.setPixels(r3.px, 0, fw, 0, 0, fw, fh)
+        canvas.drawBitmap(bm, null, RectF(0f, 0f, w, h), blit)
+        p.color = WHITE; p.shader = LinearGradient(0f, 0f, 0f, 64 * d, al(0xFF000000, 0.5f), al(0xFF000000, 0f), Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, w, 64 * d, p); p.shader = null
+        // the name of a place as you come into it
+        if (f.areaT < 3f && phase == 1) {
+            val a = minOf(1f, minOf(f.areaT * 3f, (3f - f.areaT) * 2f))
+            tp.typeface = Rune.title; tp.textSize = 20 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(TEXT, a)
+            val y = if (wide) 76 * d else h * 0.18f
+            canvas.drawText(f.area, w / 2, y, tp)
+            p.color = al(GOLD, a * 0.8f); canvas.drawRect(w / 2 - 40 * d, y + 8 * d, w / 2 + 40 * d, y + 9.2f * d, p)
+            tp.textAlign = Paint.Align.LEFT
+        }
+        // a little marker over whatever the jump button would act on
+        val at = f.promptAt()
+        if (at != null && phase == 1 && r3.project(at[0], at[1], at[2], pj)) {
+            val x = pj[0] * k3; val y = pj[1] * k3 + sin(phaseT * 4f) * 3 * d
+            path.reset(); path.moveTo(x - 7 * d, y - 10 * d); path.lineTo(x + 7 * d, y - 10 * d); path.lineTo(x, y); path.close()
+            p.color = GOLD; canvas.drawPath(path, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = argb(0xFF3A2A08); canvas.drawPath(path, p); p.style = Paint.Style.FILL
+        }
+    }
+
+    /** The pause menu: carry on, the switches, or leave (the run keeps). */
+    private fun drawPause(canvas: Canvas, w: Float, h: Float) {
+        p.color = al(0xFF000000, 0.62f); canvas.drawRect(0f, 0f, w, h, p)
+        val bw = minOf(w * 0.7f, 280 * d); val l = (w - bw) / 2
+        val bh = 40 * d; val gap = 8 * d
+        val total = 30 * d + 5 * (bh + gap)
+        var y = maxOf(16 * d, (h - total) / 2)
+        tp.typeface = Rune.title; tp.textSize = 22 * d; tp.textAlign = Paint.Align.CENTER; tp.color = TEXT
+        canvas.drawText("Paused", w / 2, y + 20 * d, tp); tp.textAlign = Paint.Align.LEFT
+        y += 34 * d
+        button(canvas, l, y, l + bw, y + bh, "Carry on", true) { paused = false }; y += bh + gap
+        button(canvas, l, y, l + bw, y + bh, if (musicOn) "Music: on" else "Music: off", false) { musicOn = !musicOn; onSettings?.invoke() }; y += bh + gap
+        button(canvas, l, y, l + bw, y + bh, if (rumbleOn) "Rumble: on" else "Rumble: off", false) { rumbleOn = !rumbleOn; onSettings?.invoke(); if (rumbleOn) rumble(60, 0.6f) }; y += bh + gap
+        button(canvas, l, y, l + bw, y + bh, if (view3d) "Rooms: 3D" else "Rooms: flat", false) { view3d = !view3d; onSettings?.invoke() }; y += bh + gap
+        button(canvas, l, y, l + bw, y + bh, "Leave (your run is kept)", false) { leave() }
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        // a call or the notification shade: stop, don't keep running
+        if (!hasWindowFocus && full && phase == 1) { paused = true; release() }
+    }
+
     /** Whether a tap at (x, y) lands on Mossback's stall, in whichever view is showing. */
     private fun stallHit(x: Float, y: Float): Boolean {
         if (!view3d) return hypot(x - (ox + 3.5f * ts), y - (oy + 3.4f * ts)) < ts * 1.4f
@@ -2978,6 +3327,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         s.hat = Gear.hat; s.scarf = scarfColor(); s.shield = has("shield"); s.shieldUp = shieldUp; s.shieldFlash = shieldFlash
         s.lantern = has("lantern"); s.keen = has("sword"); s.wide = has("wide"); s.ember = has("ember"); s.bombs = has("bombs")
         s.down = phase == 3
+        s.jumpY = 0f; s.roll = if (rollT > 0f) 1f - rollT / 0.32f else 0f; s.guarding = guard && has("shield")
         s.pots = pots; s.bushes = bushes; s.vents = vents; s.crystals = crystals; s.flames = flames
         s.marks.clear(); for (m in marks) s.marks.add(floatArrayOf(m.x, m.y, m.r, m.delay, m.t, m.col.toFloat()))
         s.plateX = plateX; s.plateY = plateY; s.bTx = bTx; s.bx = bx; s.by = by
@@ -3540,12 +3890,13 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         for (k in relics) { drawRelic(canvas, p, path, k, gx2, 40 * d, 6.5f * d, phaseT); gx2 += 16 * d; if (gx2 > w - 70 * d) break }
         if (has("jar") && jarUsed) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = al(HEART, 0.9f); val jx = 18 * d + relics.indexOf("jar") * 16 * d; canvas.drawLine(jx - 6 * d, 46 * d, jx + 6 * d, 34 * d, p); p.style = Paint.Style.FILL }
         tp.typeface = Rune.title; tp.textSize = 12.5f * d; tp.color = TEXT; tp.textAlign = Paint.Align.RIGHT
-        val where = when { chapter >= 3 -> "the lair"; kind == 9 -> "${Story.NUMERALS[chapter]} · rest"; step == 4 -> "${Story.NUMERALS[chapter]} · guardian"; else -> "${Story.NUMERALS[chapter]} · ${step + 1}/4" }
-        canvas.drawText(where, w - 12 * d, 24 * d, tp)
-        tp.textSize = 12 * d; canvas.drawText("$glim", w - 12 * d, 44 * d, tp)
-        gem(canvas, p, path, w - 22 * d - tp.measureText("$glim"), 39.5f * d, 6 * d, argb(0xFF5FD38A))
+        val right = if (full) w - 54 * d else w - 12 * d
+        val where = when { inField -> "the valley"; chapter >= 3 -> "the lair"; kind == 9 -> "${Story.NUMERALS[chapter]} · rest"; step == 4 -> "${Story.NUMERALS[chapter]} · guardian"; else -> "${Story.NUMERALS[chapter]} · ${step + 1}/4" }
+        canvas.drawText(where, right, 24 * d, tp)
+        tp.textSize = 12 * d; canvas.drawText("$glim", right, 44 * d, tp)
+        gem(canvas, p, path, right - 10 * d - tp.measureText("$glim"), 39.5f * d, 6 * d, argb(0xFF5FD38A))
         tp.textAlign = Paint.Align.LEFT
-        if (keys > 0) { val kx2 = w - 60 * d - tp.measureText("$glim"); drawKey(canvas, kx2, 39.5f * d); canvas.drawText("×$keys", kx2 + 9 * d, 44 * d, tp) }
+        if (keys > 0 && !inField) { val kx2 = right - 48 * d - tp.measureText("$glim"); drawKey(canvas, kx2, 39.5f * d); canvas.drawText("×$keys", kx2 + 9 * d, 44 * d, tp) }
     }
 
     private fun drawKey(canvas: Canvas, x: Float, y: Float) {
@@ -3554,27 +3905,61 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     private fun controls(canvas: Canvas, w: Float, h: Float) {
-        val top = oy + ROWS * ts
-        p.color = WHITE; p.shader = LinearGradient(0f, top, 0f, h, argb(0xFF0E1A16), argb(0xFF070B0A), Shader.TileMode.CLAMP); canvas.drawRect(0f, top, w, h, p); p.shader = null
-        p.color = al(GOLD, 0.5f); canvas.drawRect(0f, top, w, top + 1.2f * d, p)
-        p.color = al(0xFF20372D, 0.9f); canvas.drawCircle(stickC[0], stickC[1], stickR, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = al(GOLD, 0.7f); canvas.drawCircle(stickC[0], stickC[1], stickR, p); p.style = Paint.Style.FILL
+        // sideways, or out in the valley, the controls sit over the picture; otherwise in a band of their own
+        val over = wide || inField
+        if (!over) {
+            val top = oy + ROWS * ts
+            p.color = WHITE; p.shader = LinearGradient(0f, top, 0f, h, argb(0xFF0E1A16), argb(0xFF070B0A), Shader.TileMode.CLAMP); canvas.drawRect(0f, top, w, h, p); p.shader = null
+            p.color = al(GOLD, 0.5f); canvas.drawRect(0f, top, w, top + 1.2f * d, p)
+        }
+        val base = if (over) 0.45f else 0.9f
+        p.color = al(0xFF20372D, base); canvas.drawCircle(stickC[0], stickC[1], stickR, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = al(GOLD, if (over) 0.55f else 0.7f); canvas.drawCircle(stickC[0], stickC[1], stickR, p); p.style = Paint.Style.FILL
         val kxp = stickC[0] + stickX * stickR * 0.6f; val kyp = stickC[1] + stickY * stickR * 0.6f
         p.color = WHITE; p.shader = RadialGradient(kxp - stickR * 0.1f, kyp - stickR * 0.12f, stickR * 0.5f, intArrayOf(argb(0xFF4E6A5C), argb(0xFF1A2C24)), null, Shader.TileMode.CLAMP)
         canvas.drawCircle(kxp, kyp, stickR * 0.42f, p); p.shader = null
         p.style = Paint.Style.STROKE; p.color = GOLD; canvas.drawCircle(kxp, kyp, stickR * 0.42f, p); p.style = Paint.Style.FILL
-        val held = swordDown >= 0f
-        p.color = WHITE; p.shader = RadialGradient(swordC[0] - swordR * 0.3f, swordC[1] - swordR * 0.3f, swordR * 1.4f, if (held) intArrayOf(GOLD_LT, GOLD, GOLD_DK) else intArrayOf(argb(0xFFE6C870), argb(0xFFB08A2A), argb(0xFF6A4A10)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawCircle(swordC[0], swordC[1], swordR, p); p.shader = null
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = argb(0xFF3A2A08); canvas.drawCircle(swordC[0], swordC[1], swordR, p)
-        if (held) { val k = ((phaseT - swordDown) / 0.6f).coerceIn(0f, 1f); p.strokeWidth = 3 * d; p.color = if (k >= 1f) WHITE else al(WHITE, 0.6f); canvas.drawArc(swordC[0] - swordR - 5 * d, swordC[1] - swordR - 5 * d, swordC[0] + swordR + 5 * d, swordC[1] + swordR + 5 * d, -90f, 360f * k, false, p) }
-        p.strokeWidth = 3.5f * d; p.strokeCap = Paint.Cap.ROUND; p.color = argb(0xFF2A1A08)
-        canvas.drawLine(swordC[0] - swordR * 0.35f, swordC[1] + swordR * 0.35f, swordC[0] + swordR * 0.4f, swordC[1] - swordR * 0.4f, p)
-        canvas.drawLine(swordC[0] - swordR * 0.38f, swordC[1] + swordR * 0.05f, swordC[0] - swordR * 0.05f, swordC[1] + swordR * 0.38f, p)
-        p.style = Paint.Style.FILL
-        tp.typeface = Rune.mid; tp.textSize = 10 * d; tp.color = SUBT; tp.textAlign = Paint.Align.CENTER
-        canvas.drawText("move", stickC[0], stickC[1] + stickR + 14 * d, tp); canvas.drawText("tap: swing · hold: spin", swordC[0], swordC[1] + swordR + 14 * d, tp)
-        tp.textAlign = Paint.Align.LEFT
+        // the four buttons
+        val moving = hypot(stickX, stickY) > 0.5f
+        val jumpLabel = if (inField) (fieldMap?.prompt ?: if (moving) "Roll" else "Jump") else "Roll"
+        val hasItem = has("boomerang"); val hasShield = has("shield")
+        val cols = arrayOf(intArrayOf(argb(0xFFE6C870), argb(0xFFB08A2A), argb(0xFF6A4A10)), intArrayOf(argb(0xFF9FE07A), argb(0xFF4E9A3E), argb(0xFF1E4A1A)),
+            intArrayOf(argb(0xFF9FD0FF), argb(0xFF4A7AC8), argb(0xFF1A2E5A)), intArrayOf(argb(0xFFE0E6EC), argb(0xFF8A949E), argb(0xFF3A424A)))
+        for (b in 0..3) {
+            val x = btnC[b][0]; val y = btnC[b][1]; val r = btnC[b][2]
+            val held = btnHeld[b] || padHeld[b]
+            val off = (b == 2 && !hasItem) || (b == 3 && !hasShield)
+            val a = if (off) 0.35f else if (over) 0.85f else 1f
+            val c = cols[b]
+            p.color = WHITE
+            p.shader = RadialGradient(x - r * 0.3f, y - r * 0.3f, r * 1.4f, if (held) intArrayOf(al(WHITE, a), al(c[0], a), al(c[1], a)) else intArrayOf(al(c[0], a), al(c[1], a), al(c[2], a)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(x, y, r * (if (held) 0.94f else 1f), p); p.shader = null
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = al(0xFF1A1208, a); canvas.drawCircle(x, y, r, p); p.style = Paint.Style.FILL
+            if (b == 0) {
+                p.style = Paint.Style.STROKE; p.strokeWidth = 3.5f * d; p.strokeCap = Paint.Cap.ROUND; p.color = argb(0xFF2A1A08)
+                canvas.drawLine(x - r * 0.35f, y + r * 0.35f, x + r * 0.4f, y - r * 0.4f, p)
+                canvas.drawLine(x - r * 0.38f, y + r * 0.05f, x - r * 0.05f, y + r * 0.38f, p)
+                p.style = Paint.Style.FILL
+                if (swordDown >= 0f && phase == 1) { val k = ((phaseT - swordDown) / 0.6f).coerceIn(0f, 1f); p.style = Paint.Style.STROKE; p.strokeWidth = 3 * d; p.color = if (k >= 1f) WHITE else al(WHITE, 0.6f); canvas.drawArc(x - r - 5 * d, y - r - 5 * d, x + r + 5 * d, y + r + 5 * d, -90f, 360f * k, false, p); p.style = Paint.Style.FILL }
+            } else {
+                val label = when (b) { 1 -> jumpLabel; 2 -> "Item"; else -> "Shield" }
+                tp.typeface = Rune.mid; tp.textSize = minOf(12 * d, r * 0.42f); tp.textAlign = Paint.Align.CENTER; tp.color = al(argb(0xFF10140E), if (off) 0.6f else 1f)
+                if (tp.measureText(label) > r * 1.7f) tp.textSize *= r * 1.7f / tp.measureText(label)
+                canvas.drawText(label, x, y + tp.textSize * 0.35f, tp)
+                tp.textAlign = Paint.Align.LEFT
+            }
+        }
+        if (!over) {
+            tp.typeface = Rune.mid; tp.textSize = 10 * d; tp.color = SUBT; tp.textAlign = Paint.Align.CENTER
+            canvas.drawText("move", stickHome[0], stickHome[1] + stickR + 14 * d, tp)
+            tp.textAlign = Paint.Align.LEFT
+        }
+        // pause, when the game has the whole screen
+        if (full && phase == 1 && !paused) {
+            p.color = al(0xFF000000, 0.4f); canvas.drawCircle(pauseC[0], pauseC[1], 16 * d, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = al(GOLD, 0.7f); canvas.drawCircle(pauseC[0], pauseC[1], 16 * d, p); p.style = Paint.Style.FILL
+            p.color = TEXT; canvas.drawRect(pauseC[0] - 5 * d, pauseC[1] - 6 * d, pauseC[0] - 2 * d, pauseC[1] + 6 * d, p); canvas.drawRect(pauseC[0] + 2 * d, pauseC[1] - 6 * d, pauseC[0] + 5 * d, pauseC[1] + 6 * d, p)
+        }
     }
 
     private fun panelText(canvas: Canvas, w: Float, h: Float, lines: List<Triple<String, Float, Int>>, dim: Boolean = true): Float {
@@ -3866,12 +4251,54 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 }
 
+/** The Shrine while it has the whole screen: there's only ever one. */
+internal object ShrineHost {
+    var game: Shrine? = null
+    var cutout = 0
+}
+
+/** Lifts the game out of the page to fill the screen (free to turn sideways, the bars hidden), or puts it back. */
+internal fun MainActivity.shrineFull(game: Shrine, on: Boolean) {
+    val decor = window.decorView as android.view.ViewGroup
+    if (on) {
+        if (ShrineHost.game === game) return
+        (game.parent as? android.view.ViewGroup)?.removeView(game)
+        decor.addView(game, FrameLayout.LayoutParams(-1, -1))
+        ShrineHost.game = game
+        game.full = true
+        val attrs = window.attributes
+        ShrineHost.cutout = attrs.layoutInDisplayCutoutMode
+        attrs.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        window.attributes = attrs
+        window.insetsController?.let { it.hide(android.view.WindowInsets.Type.systemBars()); it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        game.keepScreenOn = true
+        game.isFocusable = true; game.isFocusableInTouchMode = true; game.requestFocus()
+    } else {
+        if (ShrineHost.game !== game) return
+        decor.removeView(game)
+        ShrineHost.game = null
+        game.full = false; game.keepScreenOn = false
+        val attrs = window.attributes
+        attrs.layoutInDisplayCutoutMode = ShrineHost.cutout
+        window.attributes = attrs
+        window.insetsController?.show(android.view.WindowInsets.Type.systemBars())
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        render()
+    }
+}
+
 internal fun MainActivity.shrineScreen() {
     val lp = getSharedPreferences("looks", Context.MODE_PRIVATE)
+    // the game is fullscreen (the page is only being redrawn behind it, after a turn of the phone)
+    if (ShrineHost.game != null) { content.addView(caption("The Shrine is open."), lpm(0, 24)); return }
     val game = Shrine(this)
     game.best = lp.getInt("shrine_best", 0)
     game.musicOn = lp.getBoolean("shrine_music", true)
     game.view3d = lp.getBoolean("shrine_3d", true)
+    game.rumbleOn = lp.getBoolean("shrine_rumble", true)
+    game.onFullscreen = { on -> game.post { shrineFull(game, on) } }
+    game.onSettings = { lp.edit().putBoolean("shrine_music", game.musicOn).putBoolean("shrine_3d", game.view3d).putBoolean("shrine_rumble", game.rumbleOn).apply() }
     game.kit = lp.getString("song_kit", null)?.takeIf { it in Relics.KIT && Gear.has(it) }
     game.onKey = { achieve("shrine_key") }
     game.onPuzzle = { achieve("shrine_puzzle") }
@@ -3937,7 +4364,7 @@ internal fun MainActivity.shrineScreen() {
         content.addView(box, lpm(0, 8))
         content.addView(caption("It comes with you on a new run. Everything else you find on the way down."), lpm(4, 16))
     }
-    content.addView(caption("Two thumbs work best: one on the stick, one on the sword. Your run is saved at every door, so you can leave and pick it up again. Glimmers you find are banked straight away, even if you fall."), lpm(0, 24))
+    content.addView(caption("A run fills the screen: turn your phone sideways for the best view. Stick on the left; on the right, sword (tap to swing, hold for a spin), jump or roll, your item, and shield. Out in the valley, drag the right side to look around, and double-tap it to put the camera behind you. A controller works too: A jumps, B swings, Y uses your item, the shoulders guard, Start pauses. Your run is saved at every door and in the valley, so you can leave and pick it up again. Glimmers are banked straight away, even if you fall."), lpm(0, 24))
 }
 
 // =================================================================== the road: one page, three places

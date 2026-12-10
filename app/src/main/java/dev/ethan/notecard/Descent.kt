@@ -237,7 +237,7 @@ object RunSave {
         if (a.size < 10) return null
         val n = a.map { it.toIntOrNull() }
         val ch = n[0] ?: return null; val st = n[1] ?: return null; val hp = n[2] ?: return null; val mx = n[3] ?: return null
-        if (ch !in 0..3 || st !in 0..5 || hp <= 0 || mx < 2) return null
+        if (ch !in 0..3 || st !in 0..6 || hp <= 0 || mx < 2) return null
         return Run(ch, st, hp, mx, a[4].split(',').filter { Relics.get(it) != null }, n[5] == 1, n[6] ?: 0, n[7] ?: 0, (n[8] ?: 2).coerceIn(0, 3), n[9] == 1)
     }
 
@@ -245,7 +245,7 @@ object RunSave {
 
     /** A short line about a saved run, for the title screen. */
     fun describe(r: Run): String {
-        val place = if (r.chapter >= 3) "the wolf's lair" else "chapter ${Story.NUMERALS[r.chapter]}, " + (if (r.step >= 5) "Mossback's fire" else if (r.step == 4) "the guardian" else "room ${r.step + 1}")
+        val place = if (r.step == 6) "the valley" else if (r.chapter >= 3) "the wolf's lair" else "chapter ${Story.NUMERALS[r.chapter]}, " + (if (r.step >= 5) "Mossback's fire" else if (r.step == 4) "the guardian" else "room ${r.step + 1}")
         val hearts = "${r.hp / 2}" + (if (r.hp % 2 == 1) "½" else "")
         return "$place · $hearts hearts · ${r.relics.size} gear"
     }
