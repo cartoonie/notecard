@@ -8,9 +8,9 @@ import org.junit.Test
 /** The Flooded Caverns in 3D can be played through: bars lift, blocks push, keys open doors, and the Warden can be beaten. */
 class Dungeon64Test {
     private class Host : FieldHost {
-        var down = false; var started = false; var said = ""
+        var down = false; var started = false; var said = ""; var hurts = 0
         override fun has(relic: String) = relic == "sword"
-        override fun hurt(n: Int) {}
+        override fun hurt(n: Int) { hurts++ }
         override fun heal(n: Int) {}
         override fun glimmers(n: Int) {}
         override fun moreHeart() {}
@@ -46,6 +46,29 @@ class Dungeon64Test {
         d.stand(c * Dungeon64.T - 0.4f, r * Dungeon64.T + 1f, 1f, 0f, h)
         repeat(90) { d.moveY = -1f; d.update(1f / 60f, h) }
         assertEquals(r to c + 1, d.blockAt())
+    }
+
+    @Test fun youCanJumpOutToTheIslandAndClimbItsLedge() {
+        val h = Host(); val d = Dungeon64(0, 5L)
+        // south of the pool, facing the stepping stone across one tile of water
+        d.stand(14 * Dungeon64.T + 1f, 18 * Dungeon64.T + 1f, 0f, -1f, h)
+        var maxY = 0f; var hurt = 0
+        repeat(80) { d.moveY = -1f; d.update(1f / 60f, h); maxY = maxOf(maxY, d.py) }
+        // over the water onto the stone (row 16) or already up on the ledge (row 15)
+        assertTrue("got to z=${d.pz}", d.pz < 17 * Dungeon64.T)
+        repeat(60) { d.moveY = -1f; d.update(1f / 60f, h); if (d.pz < 16 * Dungeon64.T && d.py >= Dungeon64.LEDGE - 0.01f) hurt = 1 }
+        assertEquals("climbed onto the ledge", 1, hurt)
+    }
+
+    @Test fun fallingInTheWaterPutsYouBack() {
+        val h = Host(); val d = Dungeon64(0, 6L)
+        // the wide part of the pool: run off the edge into it
+        d.stand(11 * Dungeon64.T + 1f, 14 * Dungeon64.T + 1f, 1f, 0f, h)
+        val sx = d.px
+        repeat(120) { d.moveX = 1f; d.moveY = 0f; d.update(1f / 60f, h) }
+        assertTrue(h.hurts > 0)
+        assertTrue(d.terrain(d.px, d.pz) > -0.1f)
+        assertTrue(kotlin.math.abs(d.px - sx) < 4f)
     }
 
     @Test fun theKeyOpensTheLockedDoor() {

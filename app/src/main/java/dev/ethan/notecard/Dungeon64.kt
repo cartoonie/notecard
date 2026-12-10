@@ -189,9 +189,14 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
     /** Where the first block is, as (row, column). */
     fun blockAt(): Pair<Int, Int>? = blocks.firstOrNull { !it.gone }?.let { it.r to it.c }
 
+    override val autoJump = true
+    private var safeX = 0f
+    private var safeZ = 0f
+
     fun placeAtStart() {
         px = startC * T + 1f; pz = startR * T + 1f; py = 0f; fx = 0f; fz = -1f
         camX = px; camZ = pz + 4.5f; camY = 3f
+        safeX = px; safeZ = pz
     }
 
     // =============================================================== the ground
@@ -267,6 +272,13 @@ class Dungeon64(val chapter: Int, seed: Long) : World64(seed) {
         if (blockFlash > 0f) blockFlash -= dt
         lookIdle += dt
         moveHero(dt, host)
+        // fell in the water: out you come, back where you last stood, a little worse for it
+        if (grounded && terrain(px, pz) < -0.45f) {
+            host.sound(1, 0.5f); host.rumble(60, 0.4f); host.hurt(1)
+            repeat(10) { bits.add(Bit(px, -0.2f, pz, (rnd.nextFloat() - 0.5f) * 4f, 3f + rnd.nextFloat() * 2f, (rnd.nextFloat() - 0.5f) * 4f, c(0xFF9FD8FF))) }
+            px = safeX; pz = safeZ; py = terrain(px, pz); vx = 0f; vz = 0f; vy = 0f
+            inv = max(inv, 1f)
+        } else if (grounded && terrain(px, pz) > -0.1f) { safeX = px; safeZ = pz }
         pushBlocks(dt, host)
         camera(dt)
         sword(dt, host)

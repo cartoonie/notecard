@@ -4,6 +4,12 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 
 ## [Unreleased]
 
+### Fixed
+- **The Flooded Caverns: you can reach the platforms now.** Jumping only worked standing still and couldn't carry you over water, so the island chest and the ledge in the west wing were out of reach. Now it works the way the old adventures did:
+  - **Running at a low ledge** pulls you up onto it.
+  - **Running off an edge over water** jumps you across.
+  - If you miss and land in the water, you're put back where you last stood, for half a heart.
+
 ### Added
 - **Shrine 64, stage 2: the Flooded Caverns in 3D.** The first dungeon is now one real 3D place you walk through, not a set of rooms. It's built from stone halls with flagstone floors, brick walls and blue braziers, plus flooded pits you can't swim in.
   - **Bars and doors**: barred doors lift when you clear the room. A locked door needs the small key from a chest. The guardian's great door needs the big key.
