@@ -671,8 +671,10 @@ object ShrineWorld {
             r.push(); r.translate(sd * 0.1f, 0.09f, -0.01f); r.rotZ(-sd * 0.3f)
             r.cone(4, 0.065f, 0f, 0.15f, FUR); r.translate(0f, 0.01f, 0.02f); r.cone(3, 0.035f, 0f, 0.1f, PINK)
             r.pop()
-            r.cube(sd * 0.065f, 0.01f, 0.145f, 0.026f, 0.036f, 0.012f, INK)
-            r.emissive = true; r.cube(sd * 0.058f, 0.025f, 0.158f, 0.008f, 0.01f, 0.003f, WHITE); r.emissive = false
+            // big round eyes: white, a dark pupil, a glint
+            r.ball(sd * 0.066f, 0.012f, 0.128f, 0.036f, 0.044f, 0.024f, c(0xFFF8F4EC), 6, 3)
+            r.ball(sd * 0.064f, 0.008f, 0.146f, 0.022f, 0.032f, 0.012f, c(0xFF2A3A1A), 6, 3)
+            r.emissive = true; r.cube(sd * 0.058f, 0.024f, 0.158f, 0.007f, 0.009f, 0.003f, WHITE); r.emissive = false
             // whiskers
             r.cube(sd * 0.13f, -0.04f, 0.13f, 0.05f, 0.003f, 0.003f, c(0xFFF8EEDC))
         }
