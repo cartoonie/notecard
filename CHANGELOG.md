@@ -5,6 +5,13 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 ## [Unreleased]
 
 ### Added
+- **Shrine 64: the old-adventure look.**
+  - **Menus and messages** are dark see-through boxes with white words: things you can get show in red, places in blue, and a bouncing arrow means there's more. Choices show a cursor you can move with a controller (up and down to move, A to pick, B to back out).
+  - **Mossback's cart**: he holds up one ware at a time while the camera moves in to his cart. Flick left and right (or tap the arrows) to see the next, then Buy or Leave. The "choose one" gift after a guardian works the same way. This also fixes the stall running off the bottom of the screen sideways, where you couldn't reach Leave.
+  - **New HUD**: hearts top left (ten to a row), your glimmer wallet underneath them, and what B, A and the yellow C buttons do right now at the top right. A red START at the top pauses. The wallet now matches what Mossback's stall shows.
+  - **The touch buttons** use the old controller's colours: the sword is green, jump and roll blue, your item yellow, and the shield grey.
+  - **Warmer, hazier skies** in the valley, a bigger sun, leafy textured treetops, grass and flowers swaying around you, and smooth-shaded characters (the wanderer has proper eyes now).
+  - **A 3D title screen**: the valley at dusk with the camera drifting round it, the Shrine on its hill, and PRESS START.
 - **Shrine 64, stage 1: the valley.** The Shrine is turning into a full N64-style adventure. Between the dungeons there's now an open 3D valley you run around in, with the camera following behind you. Mossback's camp sits in the middle with his cart, the fire and a tent; talk to him to shop. Dirt paths lead to the four ways down (the Flooded Caverns behind a waterfall in the west cliffs, the Burning Forge in the east, the Overgrown Temple to the south, and the Shrine of Seals on its hill), and each opens once the one before is mended. There are secrets to find, bushes to cut, signposts to read, and creatures by region. Days turn to nights, with stars, and worse things are out after dark.
   - **Textured, N64-style graphics**: soft filtered textures on grass, rock, brick and wood, smooth hills, and fog that melts into the sky.
   - **Fullscreen, either way round**: a run fills the screen; turn sideways for landscape, and portrait still works. Back pauses (music, rumble, rooms in 3D or flat, and Leave, which keeps your run).

@@ -93,6 +93,10 @@ class Field64(seed: Long = 7L) {
     var camX = 0f; private set
     var camY = 0f; private set
     var camZ = 0f; private set
+    /** Where the camera looks: you, normally; Mossback's cart while you're shopping. */
+    private var atX = 0f; private var atY = 0f; private var atZ = 0f
+    /** While on, the camera moves in to Mossback's cart. */
+    var shopCam = false
 
     // =============================================================== the world
     /** How far through the day: 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight. */
@@ -456,7 +460,29 @@ class Field64(seed: Long = 7L) {
         }
     }
 
+    /** Keeps the camera and the fire moving while the game is in a menu or a story beat. */
+    fun idle(dt0: Float) { val dt = dt0.coerceAtMost(0.05f); t += dt; camera(dt) }
+
+    /** For the title screen: the camera drifts slowly round the valley at [time] seconds, looking in towards the Shrine. */
+    fun flyover(time: Float) {
+        t = time
+        val a = time * 0.05f + 1.2f
+        camX = 48f + cos(a) * 22f; camZ = 50f + sin(a) * 20f
+        camY = max(terrain(camX, camZ), 0f) + 4.2f
+        // look across the valley towards the Shrine's hill, nearly level, so the sky shows
+        atX = 48f + cos(a + 0.5f) * 4f; atZ = 16f + sin(a + 0.5f) * 3f; atY = terrain(atX, atZ) + 3.5f
+        px = atX; pz = atZ; py = atY
+    }
+
     private fun camera(dt: Float) {
+        if (shopCam) {
+            // in close to the cart, from the fire's side
+            val gy = terrain(45f, 48.6f)
+            val k = min(1f, 4f * dt)
+            camX += (45.2f - camX) * k; camZ += (51.9f - camZ) * k; camY += (gy + 1.75f - camY) * k
+            atX += (45f - atX) * k; atY += (gy + 1.05f - atY) * k; atZ += (48.6f - atZ) * k
+            return
+        }
         // the camera trails behind on a lead: it keeps its distance and swings round as you turn
         var dx = camX - px; var dz = camZ - pz
         if (hypot(dx, dz) < 0.01f) { dx = -fx; dz = -fz }
@@ -482,6 +508,7 @@ class Field64(seed: Long = 7L) {
         val under = terrain(camX, camZ) + 0.6f
         if (cy < under) cy = under
         camY += (cy - camY) * min(1f, 10f * dt).let { if (abs(cy - camY) > 3f) 1f else it }
+        atX = px; atY = py + 0.95f; atZ = pz
     }
 
     private fun power(host: FieldHost) = 1 + (if (host.has("whet")) 1 else 0) + (if (host.has("sword")) 1 else 0)
@@ -741,13 +768,14 @@ class Field64(seed: Long = 7L) {
 
     // the day's colours: when, sky top, horizon; then ambient r g b and sun r g b
     private val SKY_T = floatArrayOf(0.00f, 0.10f, 0.30f, 0.46f, 0.54f, 0.62f, 0.90f, 1.00f)
-    private val SKY_TOP = intArrayOf(c(0xFF3A4A7A), c(0xFF4A8AD8), c(0xFF3A7AD8), c(0xFF4A6AB8), c(0xFF3A2A5A), c(0xFF0A0E22), c(0xFF0A0E22), c(0xFF3A4A7A))
-    private val SKY_LOW = intArrayOf(c(0xFFF0A070), c(0xFFC8E0F0), c(0xFFB8D8F0), c(0xFFE8C8A0), c(0xFFE07A5A), c(0xFF24305A), c(0xFF22305A), c(0xFFF0A070))
+    // warm and hazy, the way the old adventure games painted their fields
+    private val SKY_TOP = intArrayOf(c(0xFF4A5A8A), c(0xFF5A9AE0), c(0xFF4A8AE8), c(0xFF5A80C8), c(0xFF4A3A78), c(0xFF0A1030), c(0xFF0A1030), c(0xFF4A5A8A))
+    private val SKY_LOW = intArrayOf(c(0xFFF8B880), c(0xFFF0E8C8), c(0xFFE8ECD8), c(0xFFF0D8A0), c(0xFFF09060), c(0xFF283868), c(0xFF283868), c(0xFFF8B880))
     private val SKY_LIGHT = arrayOf(
-        floatArrayOf(0.42f, 0.36f, 0.38f, 0.7f, 0.45f, 0.3f), floatArrayOf(0.5f, 0.52f, 0.56f, 0.85f, 0.8f, 0.7f),
-        floatArrayOf(0.55f, 0.57f, 0.6f, 0.95f, 0.92f, 0.85f), floatArrayOf(0.5f, 0.46f, 0.46f, 0.9f, 0.7f, 0.5f),
-        floatArrayOf(0.38f, 0.3f, 0.36f, 0.7f, 0.35f, 0.25f), floatArrayOf(0.16f, 0.18f, 0.28f, 0.18f, 0.22f, 0.36f),
-        floatArrayOf(0.16f, 0.18f, 0.28f, 0.18f, 0.22f, 0.36f), floatArrayOf(0.42f, 0.36f, 0.38f, 0.7f, 0.45f, 0.3f))
+        floatArrayOf(0.46f, 0.38f, 0.38f, 0.8f, 0.5f, 0.32f), floatArrayOf(0.55f, 0.55f, 0.52f, 0.95f, 0.88f, 0.72f),
+        floatArrayOf(0.6f, 0.6f, 0.56f, 1.0f, 0.95f, 0.82f), floatArrayOf(0.56f, 0.5f, 0.44f, 1.0f, 0.8f, 0.55f),
+        floatArrayOf(0.42f, 0.32f, 0.36f, 0.85f, 0.42f, 0.28f), floatArrayOf(0.18f, 0.2f, 0.32f, 0.2f, 0.25f, 0.42f),
+        floatArrayOf(0.18f, 0.2f, 0.32f, 0.2f, 0.25f, 0.42f), floatArrayOf(0.46f, 0.38f, 0.38f, 0.8f, 0.5f, 0.32f))
     private val sky = FloatArray(9)
     private var skyTop = 0; private var skyLow = 0
     private fun skyAt(tt: Float) {
@@ -760,18 +788,19 @@ class Field64(seed: Long = 7L) {
     private val pj = FloatArray(4)
 
     /** Draws the field into [r]. [s] carries how the wanderer looks (hat, scarf, gear); its position and pose are filled in here. */
-    fun draw(r: Raster3D, s: ShrineState, host: FieldHost) {
+    fun draw(r: Raster3D, s: ShrineState, host: FieldHost, hero: Boolean = true) {
         skyAt(day)
         rProj = r
         val top = skyTop; val horizon = skyLow
         val fov = if (r.w > r.h) 0.95f else 1.15f
         r.begin(top, horizon)
-        r.look(camX, camY, camZ, px, py + 0.95f, pz, fov)
+        if (atX == 0f && atZ == 0f) { atX = px; atY = py + 0.95f; atZ = pz }
+        r.look(camX, camY, camZ, atX, atY, atZ, fov)
         // where the horizon is on the picture, so the sky turns to the fog's colour there and far hills melt into it
-        val hx = camX + (px - camX) * 40f; val hz = camZ + (pz - camZ) * 40f
+        val hx = camX + (atX - camX) * 40f; val hz = camZ + (atZ - camZ) * 40f
         val hrow = if (r.project(hx, camY, hz, pj)) pj[1] else r.h * 0.4f
         r.beginSky(top, horizon, hrow - r.h * 0.12f)
-        r.fog(horizon, 14f, 34f, 1f)
+        r.fog(horizon, 16f, 37f, 1f)
         r.ambient(sky[3], sky[4], sky[5])
         // the sun by day, the moon by night
         val sunA = (day - 0.02f) / 0.56f * PI.toFloat()
@@ -779,7 +808,7 @@ class Field64(seed: Long = 7L) {
         val sx = cos(sunA); val sy = sin(sunA)
         if (!night && sy > -0.1f) r.key(sx, max(0.15f, sy), 0.35f, sky[6], sky[7], sky[8]) else r.key(-0.4f, 1f, 0.3f, sky[6], sky[7], sky[8])
         r.noFog = true
-        if (sy > -0.05f) r.glowAt(camX + sx * 60f, camY + sy * 45f + 4f, camZ - 40f, 9f, c(0xFFFFE8A0))
+        if (sy > -0.05f) { r.glowAt(camX + sx * 60f, camY + sy * 45f + 4f, camZ - 40f, 8f, c(0xFFFFF0C0)); r.glowAt(camX + sx * 60f, camY + sy * 45f + 4f, camZ - 40f, 24f, c(0xFF403418)) }
         else { val ma = ((day - 0.56f) / 0.42f) * PI.toFloat(); r.glowAt(camX - cos(ma) * 60f, camY + sin(ma) * 40f + 6f, camZ - 40f, 5f, c(0xFF9AA8C8))
             for (k in 0 until 40) { val a = hash(k, 3) * 2 * PI.toFloat(); val e = 0.25f + hash(k, 7) * 0.9f; val tw = 0.6f + 0.4f * sin(t * 2f + k)
                 r.sparkAt(camX + cos(a) * cos(e) * 70f, camY + sin(e) * 70f, camZ + sin(a) * cos(e) * 70f, 0.35f + hash(k, 9) * 0.4f, dimc(c(0xFFE8F0FF), tw)) } }
@@ -796,6 +825,7 @@ class Field64(seed: Long = 7L) {
         for (f in foes) if (f.b.kind == 6 && hypot(f.b.x - px, f.b.y - pz) < 20f) r.light(f.b.x, f.y + 0.8f, f.b.y, 2.4f, 0.9f, 0.45f, 0.15f)
 
         terrainDraw(r)
+        tufts(r)
         water(r)
         props(r, s)
         landmarks(r, s)
@@ -809,6 +839,7 @@ class Field64(seed: Long = 7L) {
             r.lift = 0f
         }
         effects(r, s)
+        if (!hero) { r.finish(); return }
         // the wanderer
         val g = ground(px, pz, py)
         r.lift = g
@@ -861,6 +892,36 @@ class Field64(seed: Long = 7L) {
         r.tex = null
     }
 
+    /** Tufts of grass and the odd flower, near you only (they'd be lost in the fog further out). */
+    private fun tufts(r: Raster3D) {
+        val step = 1.3f
+        val ci = (atX / step).toInt(); val cj = (atZ / step).toInt()
+        val reach = 10
+        val sway = t * 2.2f
+        for (j in cj - reach..cj + reach) for (i in ci - reach..ci + reach) {
+            val hsh = hash(i * 3 + 7, j * 5 + 11)
+            if (hsh > 0.62f) continue
+            val x = (i + hash(i, j + 99)) * step; val z = (j + hash(i + 77, j)) * step
+            if (x < 6f || z < 6f || x > 90f || z > 90f) continue
+            val gi = x.toInt(); val gj = z.toInt()
+            if (pathW[gj * n + gi] > 0.25f || hgt[gj * n + gi] < -0.2f || hgt[gj * n + gi] > 3f) continue
+            if (hypot(x - CAMP_X, z - CAMP_Z) < 4f) continue
+            if (hypot(x - camX, z - camZ) > 15f) continue
+            val gy = terrain(x, z)
+            if (!rProj.project(x, gy + 0.2f, z, pj) || pj[0] < -20f || pj[0] > rProj.w + 20f) continue
+            val base = tintG[gj * n + gi]
+            val dark = dimc(base, 0.75f); val light = dimc(base, 1.25f)
+            val hh = 0.36f + hsh * 0.7f
+            val wv = sin(sway + x * 0.7f + z * 0.5f) * 0.08f
+            for (k in 0..2) {
+                val a = k * 2.1f + hsh * 6f
+                val dx = cos(a) * 0.12f; val dz = sin(a) * 0.12f
+                r.tri3(x - dx, gy, z - dz, x + dx, gy, z + dz, x + cos(a + 1.57f) * 0.07f + wv, gy + hh * (0.8f + k * 0.12f), z + sin(a + 1.57f) * 0.07f, dark, dark, light)
+            }
+            if (hsh < 0.05f) { r.emissive = false; r.cube(x + wv, gy + hh + 0.03f, z, 0.045f, 0.03f, 0.045f, if (hsh < 0.017f) c(0xFFF8F0E0) else if (hsh < 0.034f) c(0xFFF8D860) else c(0xFFF0A0C8)) }
+        }
+    }
+
     private fun water(r: Raster3D) {
         if (!visible(19f, -0.4f, 57f, 7f)) { waterfall(r); return }
         r.tex = Tex64.water
@@ -904,9 +965,9 @@ class Field64(seed: Long = 7L) {
             r.pop()
             r.tex = null
             when (tr.kind) {
-                0 -> { r.ball(0f, 2.1f, 0f, 1.05f, 0.9f, 1.05f, c(0xFF4E9A3E), 7, 4, under = c(0xFF2E6A2A)); r.ball(0.3f, 2.8f, 0.2f, 0.7f, 0.6f, 0.7f, c(0xFF5AAA4A), 6, 3) }
+                0 -> { r.tex = Tex64.leaves; r.texBall(0f, 2.15f, 0f, 1.15f, 0.95f, 1.15f, c(0xFF9AD88A), 8, 5); r.texBall(0.35f, 2.85f, 0.2f, 0.75f, 0.62f, 0.75f, c(0xFFB0E8A0), 7, 4); r.tex = null }
                 1 -> { r.translate(0f, 0.9f, 0f); r.cone(7, 1.0f, 0f, 1.6f, c(0xFF2E6A3A)); r.translate(0f, 0.9f, 0f); r.cone(7, 0.78f, 0f, 1.4f, c(0xFF3A7A42)); r.translate(0f, 0.8f, 0f); r.cone(6, 0.5f, 0f, 1.0f, c(0xFF4A8A4A)) }
-                else -> { r.ball(0f, 2.0f, 0f, 0.85f, 0.6f, 0.85f, c(0xFF8A9A4A), 6, 3, under = c(0xFF5A6A2A)); r.ball(-0.4f, 1.7f, 0.3f, 0.5f, 0.4f, 0.5f, c(0xFF9AA85A), 5, 3) }
+                else -> { r.tex = Tex64.leaves; r.texBall(0f, 2.0f, 0f, 0.9f, 0.62f, 0.9f, c(0xFFE0E090), 7, 4); r.texBall(-0.4f, 1.7f, 0.3f, 0.52f, 0.42f, 0.52f, c(0xFFE8E8A0), 6, 3); r.tex = null }
             }
             r.pop()
             r.lift = 0f
@@ -1213,6 +1274,9 @@ object Tex64 {
         if (mortar) rgb(95f + n * 30f, 92f + n * 30f, 85f + n * 30f) else { val v = 175f + n * 60f + (if ((x + off) / 32 % 2 == 0) 10f else -6f); rgb(v, v * 0.96f, v * 0.9f) } } }
     val wood: Tex by lazy { make(64) { x, y -> val plank = y % 16 < 1; val n = noise(31, x * 1, y * 4, 8, 64); val grain = sin(x * 0.4f + n * 6f) * 0.5f + 0.5f; val v = if (plank) 90f else 170f + grain * 45f; rgb(v, v * 0.78f, v * 0.55f) } }
     val bark: Tex by lazy { make(64) { x, y -> val n = noise(41, x * 4, y * 4, 16, 256); val v = 120f + n * 70f + (if (x % 16 < 2) -40f else 0f); rgb(v, v * 0.78f, v * 0.58f) } }
+    /** Leaves: clumps of light and dark green, for tree tops. */
+    val leaves: Tex by lazy { make(64) { x, y -> val n = noise(71, x, y, 8, 64); val m2 = noise(72, x, y, 4, 64); val clump = if (m2 > 0.55f) 1f else 0.6f; val v = 0.5f + n * 0.5f
+        rgb(90f * v * clump + 20f, 150f * v * clump + 30f, 70f * v * clump + 15f) } }
     val falls: Tex by lazy { make(64) { x, y -> val n = noise(61, x * 4, y, 8, 256); val streak = noise(62, x * 4, y / 4, 8, 256); val v = 0.35f + n * 0.4f + streak * 0.4f; rgb(150f + v * 100f, 190f + v * 60f, 220f + v * 35f) } }
     val water: Tex by lazy { make(64) { x, y -> val n = fbm(51, x, y, 64); val w = sin((x + n * 24f) * 0.2f) * sin((y + n * 18f) * 0.25f); val v = 0.5f + 0.5f * w; rgb(60f + v * 80f, 120f + v * 80f, 170f + v * 70f) } }
 }

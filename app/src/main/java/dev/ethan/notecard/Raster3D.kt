@@ -223,6 +223,28 @@ class Raster3D {
         emit(wv, col, mode)
     }
 
+    /** A smooth triangle: lit with a normal at each corner (in the shape's own space), so rounded things look rounded. */
+    fun triN(x0: Float, y0: Float, z0: Float, a0: Float, b0: Float, c0: Float,
+             x1: Float, y1: Float, z1: Float, a1: Float, b1: Float, c1: Float,
+             x2: Float, y2: Float, z2: Float, a2: Float, b2: Float, c2: Float, col: Int) {
+        if (!smoothShapes || mode != 0 || emissive || flashWhite) { tri(x0, y0, z0, x1, y1, z1, x2, y2, z2, col); return }
+        xf(x0, y0, z0, 0); xf(x1, y1, z1, 3); xf(x2, y2, z2, 6)
+        for (k in 0..2) {
+            val nx0 = if (k == 0) a0 else if (k == 1) a1 else a2
+            val ny0 = if (k == 0) b0 else if (k == 1) b1 else b2
+            val nz0 = if (k == 0) c0 else if (k == 1) c1 else c2
+            // turn the normal with the shape (good enough for gentle squashing)
+            var nx = m[0] * nx0 + m[1] * ny0 + m[2] * nz0; var ny = m[4] * nx0 + m[5] * ny0 + m[6] * nz0; var nz = m[8] * nx0 + m[9] * ny0 + m[10] * nz0
+            val l = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(1e-6f); nx /= l; ny /= l; nz /= l
+            shadeVertex(wv[k * 3], wv[k * 3 + 1], wv[k * 3 + 2], nx, ny, nz, col)
+            this.col[k * 3] = lit[0]; this.col[k * 3 + 1] = lit[1]; this.col[k * 3 + 2] = lit[2]
+        }
+        emit(wv, this.col, mode)
+    }
+
+    /** Whether balls and columns are smooth-shaded (the default) or faceted. */
+    var smoothShapes = true
+
     fun quad(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, x2: Float, y2: Float, z2: Float, x3: Float, y3: Float, z3: Float, c: Int) {
         tri(x0, y0, z0, x1, y1, z1, x2, y2, z2, c); tri(x0, y0, z0, x2, y2, z2, x3, y3, z3, c)
     }
@@ -609,7 +631,9 @@ class Raster3D {
         for (i in 0 until n) {
             val a0 = i * step; val a1 = (i + 1) * step
             val c0 = cos(a0); val s0 = sin(a0); val c1 = cos(a1); val s1 = sin(a1)
-            quad(c0 * r0, y0, s0 * r0, c1 * r0, y0, s1 * r0, c1 * r1, y1, s1 * r1, c0 * r1, y1, s0 * r1, c)
+            val ny = if (y1 != y0) (r0 - r1) / (y1 - y0) else 0f
+            triN(c0 * r0, y0, s0 * r0, c0, ny, s0, c1 * r0, y0, s1 * r0, c1, ny, s1, c1 * r1, y1, s1 * r1, c1, ny, s1, c)
+            triN(c0 * r0, y0, s0 * r0, c0, ny, s0, c1 * r1, y1, s1 * r1, c1, ny, s1, c0 * r1, y1, s0 * r1, c0, ny, s0, c)
             if (caps && r1 > 0.001f) tri(0f, y1, 0f, c0 * r1, y1, s0 * r1, c1 * r1, y1, s1 * r1, top)
         }
     }
@@ -637,9 +661,16 @@ class Raster3D {
                 val ca0 = cos(a0); val sa0 = sin(a0); val ca1 = cos(a1); val sa1 = sin(a1)
                 val ax0 = x + ca0 * q0 * a; val az0 = z + sa0 * q0 * c; val ax1 = x + ca1 * q0 * a; val az1 = z + sa1 * q0 * c
                 val bx0 = x + ca0 * q1 * a; val bz0 = z + sa0 * q1 * c; val bx1 = x + ca1 * q1 * a; val bz1 = z + sa1 * q1 * c
-                if (q0 < 0.001f) tri(ax0, y + y0 * b, az0, bx1, y + y1 * b, bz1, bx0, y + y1 * b, bz0, cc)
-                else if (q1 < 0.001f) tri(ax0, y + y0 * b, az0, ax1, y + y0 * b, az1, bx0, y + y1 * b, bz0, cc)
-                else quad(ax0, y + y0 * b, az0, ax1, y + y0 * b, az1, bx1, y + y1 * b, bz1, bx0, y + y1 * b, bz0, cc)
+                // normals of the squashed ball at each corner
+                val ia = 1f / a; val ib = 1f / b; val ic = 1f / c
+                val nax0 = ca0 * q0 * ia; val naz0 = sa0 * q0 * ic; val nax1 = ca1 * q0 * ia; val naz1 = sa1 * q0 * ic; val nay = y0 * ib
+                val nbx0 = ca0 * q1 * ia; val nbz0 = sa0 * q1 * ic; val nbx1 = ca1 * q1 * ia; val nbz1 = sa1 * q1 * ic; val nby = y1 * ib
+                if (q0 < 0.001f) triN(ax0, y + y0 * b, az0, nax0, nay, naz0, bx1, y + y1 * b, bz1, nbx1, nby, nbz1, bx0, y + y1 * b, bz0, nbx0, nby, nbz0, cc)
+                else if (q1 < 0.001f) triN(ax0, y + y0 * b, az0, nax0, nay, naz0, ax1, y + y0 * b, az1, nax1, nay, naz1, bx0, y + y1 * b, bz0, nbx0, nby, nbz0, cc)
+                else {
+                    triN(ax0, y + y0 * b, az0, nax0, nay, naz0, ax1, y + y0 * b, az1, nax1, nay, naz1, bx1, y + y1 * b, bz1, nbx1, nby, nbz1, cc)
+                    triN(ax0, y + y0 * b, az0, nax0, nay, naz0, bx1, y + y1 * b, bz1, nbx1, nby, nbz1, bx0, y + y1 * b, bz0, nbx0, nby, nbz0, cc)
+                }
             }
             if (hi < 0.999f && j == rings - 1) {
                 // close the cut with a flat lid
@@ -649,6 +680,31 @@ class Raster3D {
                 }
             }
         }
+    }
+
+    /** A smooth ball painted with [tex]: [k] is how many times the texture wraps round it. */
+    fun texBall(x: Float, y: Float, z: Float, a: Float, b: Float, c: Float, col: Int, seg: Int = 8, rings: Int = 5, k: Float = 2f) {
+        val pi = Math.PI.toFloat()
+        val wasSmooth = smooth; smooth = true
+        for (j in 0 until rings) {
+            val p0 = j * pi / rings; val p1 = (j + 1) * pi / rings
+            val y0 = cos(p0); val y1 = cos(p1); val q0 = sin(p0); val q1 = sin(p1)
+            for (i in 0 until seg) {
+                val a0 = i * 2 * pi / seg; val a1 = (i + 1) * 2 * pi / seg
+                val ca0 = cos(a0); val sa0 = sin(a0); val ca1 = cos(a1); val sa1 = sin(a1)
+                fun n(o: Int, ca: Float, sa: Float, q: Float, yy: Float) {
+                    var nx = m[0] * ca * q / a + m[1] * yy / b + m[2] * sa * q / c
+                    var ny = m[4] * ca * q / a + m[5] * yy / b + m[6] * sa * q / c
+                    var nz = m[8] * ca * q / a + m[9] * yy / b + m[10] * sa * q / c
+                    val l = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(1e-6f); qn[o] = nx / l; qn[o + 1] = ny / l; qn[o + 2] = nz / l
+                }
+                n(0, ca0, sa0, q0, y0); n(3, ca1, sa1, q0, y0); n(6, ca1, sa1, q1, y1); n(9, ca0, sa0, q1, y1)
+                val u0 = i * k / seg; val u1 = (i + 1) * k / seg; val v0 = j * k * 0.5f / rings; val v1 = (j + 1) * k * 0.5f / rings
+                texQuad4(x + ca0 * q0 * a, y + y0 * b, z + sa0 * q0 * c, u0, v0, x + ca1 * q0 * a, y + y0 * b, z + sa1 * q0 * c, u1, v0,
+                    x + ca1 * q1 * a, y + y1 * b, z + sa1 * q1 * c, u1, v1, x + ca0 * q1 * a, y + y1 * b, z + sa0 * q1 * c, u0, v1, col, col, col, col)
+            }
+        }
+        smooth = wasSmooth
     }
 
     /** A flat [n]-sided disc lying on the floor at height [y]. Good for shadows (with [mode] 1) and rugs. */

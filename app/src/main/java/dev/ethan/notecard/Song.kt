@@ -167,20 +167,27 @@ private fun textLayout(text: CharSequence, tp: TextPaint, width: Float, center: 
         .setLineSpacing(0f, 1.1f).build()
 
 /** A dialogue box: dark glass, a double gold border, text that types itself out, and a blinking ▼. */
+/** Words worth noticing in a message: things you can get (red) and places (blue). */
+private val KEY_THING = Regex("\\b(\\d+ glimmers?|glimmers?|[Hh]eart [Cc]ontainer|hearts?|boomerang|lantern|key|chest|stall)\\b")
+private val KEY_PLACE = Regex("(Flooded Caverns|Burning Forge|Overgrown Temple|Shrine of Seals|Wolf's Lair|Mossback's camp|Mossback|the valley|valley)")
+
+/** A message as the old adventure games showed them: a dark see-through box, white words with the important ones coloured, and an arrow when it's all out. */
 private fun textBox(canvas: Canvas, p: Paint, tp: TextPaint, text: String, shown: Int, l: Float, t: Float, r: Float, b: Float, d: Float, clock: Float) {
-    val rad = 10 * d
-    p.shader = null; p.style = Paint.Style.FILL; p.color = al(0xFF070B0A, 0.88f); canvas.drawRoundRect(l, t, r, b, rad, rad, p)
-    p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = GOLD; canvas.drawRoundRect(l, t, r, b, rad, rad, p)
-    p.strokeWidth = 0.8f * d; p.color = al(GOLD, 0.35f); canvas.drawRoundRect(l + 3.5f * d, t + 3.5f * d, r - 3.5f * d, b - 3.5f * d, rad * 0.7f, rad * 0.7f, p)
+    val rad = 14 * d
+    p.shader = null; p.style = Paint.Style.FILL; p.color = al(0xFF000000, 0.66f); canvas.drawRoundRect(l, t, r, b, rad, rad, p)
+    p.style = Paint.Style.STROKE; p.strokeWidth = 1f * d; p.color = al(0xFFFFFFFF, 0.1f); canvas.drawRoundRect(l + 2 * d, t + 2 * d, r - 2 * d, b - 2 * d, rad * 0.85f, rad * 0.85f, p)
     p.style = Paint.Style.FILL
-    tp.typeface = Typeface.DEFAULT; tp.textSize = 13 * d; tp.color = TEXT; tp.style = Paint.Style.FILL; tp.textAlign = Paint.Align.LEFT
-    val s = text.substring(0, shown.coerceIn(0, text.length))
-    val sl = textLayout(s, tp, r - l - 26 * d, false)
-    canvas.save(); canvas.clipRect(l, t, r, b); canvas.translate(l + 13 * d, t + 10 * d); sl.draw(canvas); canvas.restore()
-    if (shown >= text.length && ((clock * 2.5f).toInt() % 2 == 0)) {
-        val ax = r - 16 * d; val ay = b - 12 * d
-        val path = Path().apply { moveTo(ax - 5 * d, ay - 4 * d); lineTo(ax + 5 * d, ay - 4 * d); lineTo(ax, ay + 3 * d); close() }
-        p.color = GOLD; canvas.drawPath(path, p)
+    tp.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); tp.textSize = 13.5f * d; tp.color = argb(0xFFF4F2EC); tp.style = Paint.Style.FILL; tp.textAlign = Paint.Align.LEFT
+    val sp = android.text.SpannableString(text.substring(0, shown.coerceIn(0, text.length)))
+    for (m in KEY_THING.findAll(sp)) sp.setSpan(android.text.style.ForegroundColorSpan(argb(0xFFFF7A6A)), m.range.first, m.range.last + 1, 0)
+    for (m in KEY_PLACE.findAll(sp)) sp.setSpan(android.text.style.ForegroundColorSpan(argb(0xFF8FC8FF)), m.range.first, m.range.last + 1, 0)
+    val sl = textLayout(sp, tp, r - l - 30 * d, false)
+    canvas.save(); canvas.clipRect(l, t, r, b); canvas.translate(l + 15 * d, t + 11 * d); sl.draw(canvas); canvas.restore()
+    tp.typeface = Typeface.DEFAULT
+    if (text.isNotEmpty() && shown >= text.length) {
+        val ax = (l + r) / 2; val ay = b - 9 * d + kotlin.math.abs(sin(clock * 6f)) * 3 * d
+        val path = Path().apply { moveTo(ax - 6 * d, ay - 5 * d); lineTo(ax + 6 * d, ay - 5 * d); lineTo(ax, ay + 2 * d); close() }
+        p.color = argb(0xFF7FE07A); canvas.drawPath(path, p)
     }
 }
 
@@ -2186,6 +2193,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val x = e.getX(i); val y = e.getY(i)
+                menuSel = -1
                 // hold on to the touch while playing; anywhere else, the page can still scroll
                 if (phase == 1 && (full || y > oy + ROWS * ts)) parent?.requestDisallowInterceptTouchEvent(true)
                 if (paused) { taps.firstOrNull { it.first.contains(x, y) }?.second?.invoke(); return true }
@@ -2312,6 +2320,16 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         }
         val b = padButton(keyCode)
         if (event.repeatCount > 0) return b >= 0
+        // in a menu: A picks what the cursor's on (or the first choice), B backs out
+        if (b >= 0 && (paused || phase == 0 || phase == 5 || phase == 6)) {
+            val browsing = (phase == 5 || phase == 6) && !paused
+            if (b == 1) {
+                val i = if (menuSel in taps.indices) menuSel else if (browsing && choiceFrom in taps.indices) choiceFrom else -1
+                if (i >= 0) taps[i].second() else if (phase == 0) start(true)
+            } else if (b == 0 && paused) paused = false
+            else if (b == 0 && phase == 6 && !paused) { phase = 1; phaseT = 0f; browseI = 0; menuSel = -1; syncMusic() }
+            return true
+        }
         // outside play, A or B moves the story along and starts things
         if (b == 1 || b == 0) when (phase) {
             0 -> { start(true); return true }
@@ -2525,6 +2543,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             val m = hypot(gx2, gy2); stickX = if (m > 1f) gx2 / m else gx2; stickY = if (m > 1f) gy2 / m else gy2
         }
         if (phase == 1 && !paused) { if (inField) playField(s) else play(s) }
+        if (inField) { fieldMap?.shopCam = phase == 6; if (phase != 1 || paused) fieldMap?.idle(s) }
+        menuNav(s)
         invalidate()
     }
 
@@ -2969,7 +2989,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         put(2, cx + br * 0.05f, cy - br * 1.4f, br * 0.8f)
         put(3, cx - br * 1.5f, cy - br * 0.05f, br * 0.88f)
         swordC[0] = btnC[0][0]; swordC[1] = btnC[0][1]; swordR = btnC[0][2]
-        pauseC[0] = w - 26 * dd; pauseC[1] = 24 * dd
+        pauseC[0] = w / 2f; pauseC[1] = 20 * dd
         bg = null
     }
     private val pauseC = FloatArray(2)
@@ -3881,22 +3901,76 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
 
     /** Hearts and gear along the top; where you are, glimmers and keys on the right. */
     private fun hud(canvas: Canvas, w: Float) {
-        val hr = 7 * d
-        for (k in 0 until maxHp / 2) {
+        // hearts, top left, ten to a row
+        val hr = 8 * d
+        val n = maxHp / 2
+        for (k in 0 until n) {
             val f = ((hp - k * 2) / 2f).coerceIn(0f, 1f)
-            heart(canvas, p, path, 12 * d + hr + k * hr * 2.3f, 13 * d + hr, hr, f, d)
+            heart(canvas, p, path, 14 * d + hr + (k % 10) * hr * 2.3f, 14 * d + hr + (k / 10) * hr * 2.25f, hr, f, d)
         }
-        var gx2 = 12 * d + 6 * d
-        for (k in relics) { drawRelic(canvas, p, path, k, gx2, 40 * d, 6.5f * d, phaseT); gx2 += 16 * d; if (gx2 > w - 70 * d) break }
-        if (has("jar") && jarUsed) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = al(HEART, 0.9f); val jx = 18 * d + relics.indexOf("jar") * 16 * d; canvas.drawLine(jx - 6 * d, 46 * d, jx + 6 * d, 34 * d, p); p.style = Paint.Style.FILL }
-        tp.typeface = Rune.title; tp.textSize = 12.5f * d; tp.color = TEXT; tp.textAlign = Paint.Align.RIGHT
-        val right = if (full) w - 54 * d else w - 12 * d
-        val where = when { inField -> "the valley"; chapter >= 3 -> "the lair"; kind == 9 -> "${Story.NUMERALS[chapter]} · rest"; step == 4 -> "${Story.NUMERALS[chapter]} · guardian"; else -> "${Story.NUMERALS[chapter]} · ${step + 1}/4" }
-        canvas.drawText(where, right, 24 * d, tp)
-        tp.textSize = 12 * d; canvas.drawText("$glim", right, 44 * d, tp)
-        gem(canvas, p, path, right - 10 * d - tp.measureText("$glim"), 39.5f * d, 6 * d, argb(0xFF5FD38A))
-        tp.textAlign = Paint.Align.LEFT
-        if (keys > 0 && !inField) { val kx2 = right - 48 * d - tp.measureText("$glim"); drawKey(canvas, kx2, 39.5f * d); canvas.drawText("×$keys", kx2 + 9 * d, 44 * d, tp) }
+        val heartsH = ((n - 1) / 10 + 1) * hr * 2.25f
+        // the wallet: a green glimmer and what you have to spend
+        val wy = 14 * d + heartsH + 14 * d
+        gem(canvas, p, path, 21 * d, wy - 5 * d, 7.5f * d, argb(0xFF5FD38A))
+        val wallet = Purse.get(context)
+        tp.typeface = Rune.title; tp.textSize = 15 * d; tp.textAlign = Paint.Align.LEFT
+        val ws = if (wallet < 1000) "%03d".format(wallet) else "$wallet"
+        tp.color = al(0xFF000000, 0.7f); canvas.drawText(ws, 34.5f * d, wy + 1.5f * d, tp)
+        tp.color = argb(0xFFF4F2EC); canvas.drawText(ws, 33 * d, wy, tp)
+        var after = 33 * d + tp.measureText(ws) + 14 * d
+        if (keys > 0 && !inField) { drawKey(canvas, after + 4 * d, wy - 5 * d); tp.color = argb(0xFFF4F2EC); canvas.drawText("×$keys", after + 13 * d, wy, tp); after += 46 * d }
+        // gear, small, under that
+        var gx2 = 20 * d; val gy = wy + 18 * d
+        for (k in relics) { drawRelic(canvas, p, path, k, gx2, gy, 6.5f * d, phaseT); gx2 += 16 * d; if (gx2 > w * 0.4f) break }
+        if (has("jar") && jarUsed) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = al(HEART, 0.9f); val jx = 20 * d + relics.indexOf("jar") * 16 * d; canvas.drawLine(jx - 6 * d, gy + 6 * d, jx + 6 * d, gy - 6 * d, p); p.style = Paint.Style.FILL }
+        // where you are, small, in the rooms
+        if (!inField && phase != 0) {
+            val where = when { chapter >= 3 -> "the lair"; kind == 9 -> "${Story.NUMERALS[chapter]} · rest"; step == 4 -> "${Story.NUMERALS[chapter]} · guardian"; else -> "${Story.NUMERALS[chapter]} · ${step + 1}/4" }
+            tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(argb(0xFFF4F2EC), 0.75f); canvas.drawText(where, 14 * d, gy + 20 * d, tp)
+        }
+        if (phase == 1) actionIcons(canvas, w)
+        if (full && phase == 1 && !paused) {
+            // START, top middle: pauses
+            val sx = pauseC[0]; val sy = pauseC[1]
+            p.color = argb(0xFFC8302A); canvas.drawRoundRect(sx - 26 * d, sy - 10 * d, sx + 26 * d, sy + 10 * d, 10 * d, 10 * d, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = argb(0xFF5A1010); canvas.drawRoundRect(sx - 26 * d, sy - 10 * d, sx + 26 * d, sy + 10 * d, 10 * d, 10 * d, p); p.style = Paint.Style.FILL
+            tp.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); tp.textSize = 9.5f * d; tp.color = WHITE; tp.textAlign = Paint.Align.CENTER
+            canvas.drawText("START", sx, sy + 3.4f * d, tp); tp.textAlign = Paint.Align.LEFT; tp.typeface = Typeface.DEFAULT
+        }
+    }
+
+    /** What the jump button does right now. */
+    private fun jumpWord(): String = if (inField) (fieldMap?.prompt ?: if (hypot(stickX, stickY) > 0.5f) "Roll" else "Jump") else "Roll"
+
+    /** Top right, the way the old games showed it: what B, A and the yellow C buttons do right now. */
+    private fun actionIcons(canvas: Canvas, w: Float) {
+        val top = 30 * d
+        // B: the sword
+        val bx = w - 132 * d; val by = top - 6 * d; val br2 = 14 * d
+        p.color = argb(0xFF3E9A3E); canvas.drawCircle(bx, by, br2, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = argb(0xFF143A14); canvas.drawCircle(bx, by, br2, p)
+        p.strokeWidth = 2.6f * d; p.strokeCap = Paint.Cap.ROUND; p.color = argb(0xFFE8F0F4)
+        canvas.drawLine(bx - br2 * 0.4f, by + br2 * 0.4f, bx + br2 * 0.45f, by - br2 * 0.45f, p); canvas.drawLine(bx - br2 * 0.45f, by + br2 * 0.05f, bx - br2 * 0.05f, by + br2 * 0.45f, p)
+        p.style = Paint.Style.FILL
+        // A: the action word
+        val ax = w - 98 * d; val ay = top + 4 * d; val ar = 17 * d
+        p.color = argb(0xFF3A6AD8); canvas.drawCircle(ax, ay, ar, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = argb(0xFF16285A); canvas.drawCircle(ax, ay, ar, p); p.style = Paint.Style.FILL
+        val word = jumpWord()
+        tp.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); tp.textSize = 9 * d; tp.textAlign = Paint.Align.CENTER; tp.color = WHITE
+        if (tp.measureText(word) > ar * 1.8f) tp.textSize *= ar * 1.8f / tp.measureText(word)
+        canvas.drawText(word, ax, ay + 3.2f * d, tp); tp.textAlign = Paint.Align.LEFT; tp.typeface = Typeface.DEFAULT
+        // the yellow C buttons: the left one holds your item
+        val cx = w - 46 * d; val cy = top
+        for ((i, o) in listOf(-1f to 0f, 0f to 1f, 1f to 0f).withIndex()) {
+            val x = cx + o.first * 17 * d; val y = cy + o.second * 15 * d - 4 * d
+            p.color = al(0xFFE0B820, if (i == 0 && has("boomerang")) 1f else 0.55f); canvas.drawCircle(x, y, 10 * d, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1f * d; p.color = argb(0xFF6A5208); canvas.drawCircle(x, y, 10 * d, p); p.style = Paint.Style.FILL
+            if (i == 0 && has("boomerang")) drawRelic(canvas, p, path, "boomerang", x, y, 7 * d, phaseT)
+            else { path.reset(); val dx = o.first; val dy = o.second; val tx = x + dx * 3 * d; val ty = y + dy * 3 * d
+                if (dy == 0f) { path.moveTo(tx + dx * 3 * d, ty); path.lineTo(tx - dx * 3 * d, ty - 3.5f * d); path.lineTo(tx - dx * 3 * d, ty + 3.5f * d) } else { path.moveTo(tx, ty + 3 * d); path.lineTo(tx - 3.5f * d, ty - 3 * d); path.lineTo(tx + 3.5f * d, ty - 3 * d) }
+                path.close(); p.color = argb(0xFF6A5208); canvas.drawPath(path, p) }
+        }
     }
 
     private fun drawKey(canvas: Canvas, x: Float, y: Float) {
@@ -3920,11 +3994,10 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         canvas.drawCircle(kxp, kyp, stickR * 0.42f, p); p.shader = null
         p.style = Paint.Style.STROKE; p.color = GOLD; canvas.drawCircle(kxp, kyp, stickR * 0.42f, p); p.style = Paint.Style.FILL
         // the four buttons
-        val moving = hypot(stickX, stickY) > 0.5f
-        val jumpLabel = if (inField) (fieldMap?.prompt ?: if (moving) "Roll" else "Jump") else "Roll"
+        val jumpLabel = jumpWord()
         val hasItem = has("boomerang"); val hasShield = has("shield")
-        val cols = arrayOf(intArrayOf(argb(0xFFE6C870), argb(0xFFB08A2A), argb(0xFF6A4A10)), intArrayOf(argb(0xFF9FE07A), argb(0xFF4E9A3E), argb(0xFF1E4A1A)),
-            intArrayOf(argb(0xFF9FD0FF), argb(0xFF4A7AC8), argb(0xFF1A2E5A)), intArrayOf(argb(0xFFE0E6EC), argb(0xFF8A949E), argb(0xFF3A424A)))
+        val cols = arrayOf(intArrayOf(argb(0xFF9FE07A), argb(0xFF3E9A3E), argb(0xFF1A4A1A)), intArrayOf(argb(0xFF9FC4FF), argb(0xFF3A6AD8), argb(0xFF16285A)),
+            intArrayOf(argb(0xFFFFF08A), argb(0xFFE0B820), argb(0xFF6A5208)), intArrayOf(argb(0xFFE0E6EC), argb(0xFF8A949E), argb(0xFF3A424A)))
         for (b in 0..3) {
             val x = btnC[b][0]; val y = btnC[b][1]; val r = btnC[b][2]
             val held = btnHeld[b] || padHeld[b]
@@ -3936,14 +4009,14 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             canvas.drawCircle(x, y, r * (if (held) 0.94f else 1f), p); p.shader = null
             p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = al(0xFF1A1208, a); canvas.drawCircle(x, y, r, p); p.style = Paint.Style.FILL
             if (b == 0) {
-                p.style = Paint.Style.STROKE; p.strokeWidth = 3.5f * d; p.strokeCap = Paint.Cap.ROUND; p.color = argb(0xFF2A1A08)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 3.5f * d; p.strokeCap = Paint.Cap.ROUND; p.color = argb(0xFFF0F4F0)
                 canvas.drawLine(x - r * 0.35f, y + r * 0.35f, x + r * 0.4f, y - r * 0.4f, p)
                 canvas.drawLine(x - r * 0.38f, y + r * 0.05f, x - r * 0.05f, y + r * 0.38f, p)
                 p.style = Paint.Style.FILL
                 if (swordDown >= 0f && phase == 1) { val k = ((phaseT - swordDown) / 0.6f).coerceIn(0f, 1f); p.style = Paint.Style.STROKE; p.strokeWidth = 3 * d; p.color = if (k >= 1f) WHITE else al(WHITE, 0.6f); canvas.drawArc(x - r - 5 * d, y - r - 5 * d, x + r + 5 * d, y + r + 5 * d, -90f, 360f * k, false, p); p.style = Paint.Style.FILL }
             } else {
                 val label = when (b) { 1 -> jumpLabel; 2 -> "Item"; else -> "Shield" }
-                tp.typeface = Rune.mid; tp.textSize = minOf(12 * d, r * 0.42f); tp.textAlign = Paint.Align.CENTER; tp.color = al(argb(0xFF10140E), if (off) 0.6f else 1f)
+                tp.typeface = Rune.mid; tp.textSize = minOf(12 * d, r * 0.42f); tp.textAlign = Paint.Align.CENTER; tp.color = al(if (b == 1) WHITE else argb(0xFF10140E), if (off) 0.6f else 1f)
                 if (tp.measureText(label) > r * 1.7f) tp.textSize *= r * 1.7f / tp.measureText(label)
                 canvas.drawText(label, x, y + tp.textSize * 0.35f, tp)
                 tp.textAlign = Paint.Align.LEFT
@@ -3954,23 +4027,18 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             canvas.drawText("move", stickHome[0], stickHome[1] + stickR + 14 * d, tp)
             tp.textAlign = Paint.Align.LEFT
         }
-        // pause, when the game has the whole screen
-        if (full && phase == 1 && !paused) {
-            p.color = al(0xFF000000, 0.4f); canvas.drawCircle(pauseC[0], pauseC[1], 16 * d, p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = al(GOLD, 0.7f); canvas.drawCircle(pauseC[0], pauseC[1], 16 * d, p); p.style = Paint.Style.FILL
-            p.color = TEXT; canvas.drawRect(pauseC[0] - 5 * d, pauseC[1] - 6 * d, pauseC[0] - 2 * d, pauseC[1] + 6 * d, p); canvas.drawRect(pauseC[0] + 2 * d, pauseC[1] - 6 * d, pauseC[0] + 5 * d, pauseC[1] + 6 * d, p)
-        }
     }
 
     private fun panelText(canvas: Canvas, w: Float, h: Float, lines: List<Triple<String, Float, Int>>, dim: Boolean = true): Float {
         if (dim) { p.color = al(0xFF000000, 0.55f); canvas.drawRect(0f, 0f, w, h, p) }
-        val cw = w * 0.86f
+        val cw = minOf(w * 0.86f, 540 * d)
         val lays = lines.map { (s, size, c) -> tp.textSize = size * d; tp.typeface = if (size >= 16f) Rune.title else Typeface.DEFAULT; tp.color = c; tp.style = Paint.Style.FILL; textLayout(s, TextPaint(tp), cw - 36 * d, true) }
         val total = lays.sumOf { it.height.toDouble() }.toFloat() + lays.size * 8 * d
-        val top = (h - total) / 2 - 40 * d
-        val panel = SongPanel(d, argb(0xFF162720), 6f)
-        panel.setBounds(((w - cw) / 2).toInt(), top.toInt(), ((w + cw) / 2).toInt(), (top + total + 40 * d).toInt())
-        panel.draw(canvas)
+        val top = maxOf(8 * d, (h - total) / 2 - (if (h > w) 40 * d else 24 * d))
+        p.shader = null; p.style = Paint.Style.FILL; p.color = al(0xFF000000, 0.66f)
+        canvas.drawRoundRect((w - cw) / 2, top, (w + cw) / 2, top + total + 40 * d, 16 * d, 16 * d, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1f * d; p.color = al(WHITE, 0.1f)
+        canvas.drawRoundRect((w - cw) / 2 + 2 * d, top + 2 * d, (w + cw) / 2 - 2 * d, top + total + 38 * d, 14 * d, 14 * d, p); p.style = Paint.Style.FILL
         var y = top + 20 * d
         for (l in lays) { canvas.save(); canvas.translate((w - cw) / 2 + 18 * d, y); l.draw(canvas); canvas.restore(); y += l.height + 8 * d }
         return top + total + 40 * d
@@ -3979,38 +4047,70 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     /** A gold button drawn on the canvas, which [taps] picks up. */
     private fun button(canvas: Canvas, l: Float, t: Float, r: Float, b: Float, label: String, primary: Boolean, go: () -> Unit) {
         val rc = RectF(l, t, r, b)
-        p.color = WHITE
-        if (primary) { p.color = WHITE; p.shader = LinearGradient(0f, t, 0f, b, argb(0xFFF0C860), argb(0xFFB08A2A), Shader.TileMode.CLAMP); canvas.drawRoundRect(rc, 10 * d, 10 * d, p); p.shader = null }
-        else { p.color = argb(0xFF20372D); canvas.drawRoundRect(rc, 10 * d, 10 * d, p) }
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * d; p.color = if (primary) argb(0xFF3A2A08) else al(GOLD, 0.7f); canvas.drawRoundRect(rc, 10 * d, 10 * d, p); p.style = Paint.Style.FILL
-        tp.typeface = Rune.title; tp.textSize = 14 * d; tp.color = if (primary) argb(0xFF2A1A08) else GOLD_LT; tp.textAlign = Paint.Align.CENTER
-        canvas.drawText(label, (l + r) / 2, (t + b) / 2 + 5 * d, tp); tp.textAlign = Paint.Align.LEFT
+        val sel = taps.size == menuSel
+        p.shader = null; p.style = Paint.Style.FILL; p.color = al(0xFF000000, if (primary) 0.72f else 0.58f); canvas.drawRoundRect(rc, 12 * d, 12 * d, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = (if (sel) 2.2f else 1.2f) * d
+        p.color = if (sel) GOLD_LT else if (primary) al(GOLD, 0.85f) else al(WHITE, 0.2f); canvas.drawRoundRect(rc, 12 * d, 12 * d, p); p.style = Paint.Style.FILL
+        tp.typeface = Rune.title; tp.textSize = 14 * d; tp.color = if (primary || sel) GOLD_LT else argb(0xFFF4F2EC); tp.textAlign = Paint.Align.CENTER
+        if (tp.measureText(label) > (r - l) - 20 * d) tp.textSize *= ((r - l) - 20 * d) / tp.measureText(label)
+        canvas.drawText(label, (l + r) / 2, (t + b) / 2 + tp.textSize * 0.36f, tp); tp.textAlign = Paint.Align.LEFT
+        if (sel) {
+            // the cursor, bobbing beside the choice
+            val cx = l - 10 * d + sin(phaseT * 8f) * 2 * d; val cy = (t + b) / 2
+            path.reset(); path.moveTo(cx - 6 * d, cy - 6 * d); path.lineTo(cx + 4 * d, cy); path.lineTo(cx - 6 * d, cy + 6 * d); path.close()
+            p.color = argb(0xFF7FE07A); canvas.drawPath(path, p)
+        }
         tapAt(rc, go)
     }
 
     private fun tapAt(rc: RectF, go: () -> Unit) { taps.add(rc to go) }
 
+    private var titleField: Field64? = null
+
     private fun drawTitle(canvas: Canvas, w: Float, h: Float) {
-        p.color = WHITE; p.shader = RadialGradient(w / 2, h * 0.4f, maxOf(w, h) * 0.7f, intArrayOf(argb(0xFF241C34), argb(0xFF070B0A)), null, Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, w, h, p); p.shader = null
-        // two eyes in the dark, far below
-        val blink = (phaseT % 4.3f) < 0.14f
-        if (!blink) { for (sx in floatArrayOf(-1f, 1f)) { val ex = w / 2 + sx * 16 * d; val ey = h * 0.12f; p.color = WHITE; p.shader = RadialGradient(ex, ey, 18 * d, intArrayOf(al(0xFFFF8A3A, 0.5f), al(0xFFFF8A3A, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(ex, ey, 18 * d, p); p.shader = null; p.color = argb(0xFFFFB04A); canvas.drawCircle(ex, ey, 4 * d, p) } }
+        // the valley at dusk, the camera drifting slowly round it
+        val tf = titleField ?: Field64(11L).also { titleField = it }
+        tf.day = 0.505f
+        tf.flyover(phaseT)
+        val fw = (w / d * 0.5f).toInt().coerceIn(180, 380); val fh = (fw * h / w).toInt().coerceAtLeast(60)
+        r3.size(fw, fh); k3 = w / fw
+        look3()
+        tf.draw(r3, s3, fieldHost, hero = false)
+        val bm = frame3?.takeIf { it.width == fw && it.height == fh } ?: Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888).also { frame3 = it }
+        bm.setPixels(r3.px, 0, fw, 0, 0, fw, fh)
+        canvas.drawBitmap(bm, null, RectF(0f, 0f, w, h), blit)
+        p.color = WHITE; p.shader = LinearGradient(0f, h * 0.45f, 0f, h, al(0xFF000000, 0f), al(0xFF000000, 0.75f), Shader.TileMode.CLAMP); canvas.drawRect(0f, h * 0.45f, w, h, p); p.shader = null
+        // the title
+        val sideways = w > h
+        val ty = h * (if (sideways) 0.3f else 0.26f)
+        tp.typeface = Rune.title; tp.textSize = (if (sideways) 36 else 30) * d; tp.textAlign = Paint.Align.CENTER
+        if (tp.measureText("THE WOLF BENEATH") > w * 0.9f) tp.textSize *= w * 0.9f / tp.measureText("THE WOLF BENEATH")
+        tp.color = al(0xFF000000, 0.7f); canvas.drawText("THE WOLF BENEATH", w / 2 + 2.5f * d, ty + 2.5f * d, tp)
+        tp.color = GOLD; canvas.drawText("THE WOLF BENEATH", w / 2, ty, tp)
+        tp.typeface = Rune.mid; tp.textSize = 12.5f * d
+        tp.color = al(0xFF000000, 0.6f); canvas.drawText("three seals, and a wolf beneath them", w / 2 + 1.2f * d, ty + 23.2f * d, tp)
+        tp.color = argb(0xFFF4F2EC); canvas.drawText("three seals, and a wolf beneath them", w / 2, ty + 22 * d, tp)
+        // PRESS START, breathing
+        val blink = 0.45f + 0.55f * kotlin.math.abs(sin(phaseT * 2.2f))
+        tp.typeface = Rune.title; tp.textSize = 15 * d; tp.color = al(GOLD_LT, blink)
+        canvas.drawText("PRESS START", w / 2, h * (if (sideways) 0.56f else 0.52f), tp)
+        // what's saved, and the way in
         val save = RunSave.load(context)
         val wins = Story.wins(context)
-        val lines = mutableListOf(
-            Triple("THE WOLF BENEATH", 26f, GOLD),
-            Triple("Three seals hold a wolf of night under the shrine, and they're failing. Go down, break through the flooded caverns, the burning forge and the overgrown temple, and chain it again.", 13.5f, TEXT),
-            Triple("Every run starts from the top. The rooms change, and so does the gear you find: pick one of three after every guardian.", 13f, SUBT))
-        kit?.takeIf { Gear.has(it) }?.let { k -> lines.add(Triple("you bring: ${Relics.get(k)?.name ?: k}", 12.5f, GOLD)) }
-        if (wins > 0) lines.add(Triple("the wolf chained: $wins×" + (if (best > 1) " · deepest: room $best" else ""), 12.5f, GOLD_LT))
-        else if (best > 1) lines.add(Triple("deepest: room $best of 16", 12.5f, GOLD_LT))
-        if (save != null) lines.add(Triple("saved: " + RunSave.describe(save), 12.5f, GOLD_LT))
-        val bottom = panelText(canvas, w, h, lines, dim = false)
-        val bw = minOf(w * 0.38f, 160 * d); val by = bottom + 14 * d
+        val info = mutableListOf<String>()
+        kit?.takeIf { Gear.has(it) }?.let { k -> info.add("you bring: ${Relics.get(k)?.name ?: k}") }
+        if (wins > 0) info.add("the wolf chained: $wins×" + (if (best > 1) " · deepest: room $best" else "")) else if (best > 1) info.add("deepest: room $best of 16")
+        if (save != null) info.add("saved: " + RunSave.describe(save))
+        val bh = 42 * d; val by = h - bh - 18 * d
+        tp.typeface = Rune.mid; tp.textSize = 11.5f * d; tp.color = al(argb(0xFFF4F2EC), 0.85f)
+        var iy = by - 10 * d - (info.size - 1) * 16 * d
+        for (line in info) { canvas.drawText(line, w / 2, iy, tp); iy += 16 * d }
+        tp.textAlign = Paint.Align.LEFT
+        val bw = minOf(w * 0.38f, 170 * d)
         if (save != null) {
-            button(canvas, w / 2 - bw - 6 * d, by, w / 2 - 6 * d, by + 44 * d, "Continue", true) { start(true) }
-            button(canvas, w / 2 + 6 * d, by, w / 2 + bw + 6 * d, by + 44 * d, "New run", false) { start(false) }
-        } else button(canvas, w / 2 - bw / 2, by, w / 2 + bw / 2, by + 44 * d, "Begin", true) { start(false) }
+            button(canvas, w / 2 - bw - 6 * d, by, w / 2 - 6 * d, by + bh, "Continue", true) { start(true) }
+            button(canvas, w / 2 + 6 * d, by, w / 2 + bw + 6 * d, by + bh, "New run", false) { start(false) }
+        } else button(canvas, w / 2 - bw / 2, by, w / 2 + bw / 2, by + bh, "Begin", true) { start(false) }
     }
 
     private fun drawOver(canvas: Canvas, w: Float, h: Float) {
@@ -4038,7 +4138,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     private fun drawStory(canvas: Canvas, w: Float, h: Float) {
         val b = beats.getOrNull(beatI) ?: return
         p.color = al(0xFF000000, 0.82f); canvas.drawRect(0f, 0f, w, h, p)
-        val l = 16 * d; val r = w - 16 * d; val t = 56 * d; val bot = t + minOf((r - l) * 0.72f, h * 0.5f)
+        val cw = minOf(w - 32 * d, if (w > h) h * 1.25f else w); val l = (w - cw) / 2; val r = l + cw
+        val t = if (w > h) 14 * d else 56 * d; val bot = t + minOf((r - l) * 0.62f, h * (if (w > h) 0.52f else 0.5f))
         canvas.save(); canvas.clipRect(l, t, r, bot)
         drawArt(canvas, b.art, l, t, r, bot)
         canvas.restore()
@@ -4050,9 +4151,10 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             tp.color = GOLD_LT; canvas.drawText(tt, w / 2, bot - 20 * d, tp); tp.textAlign = Paint.Align.LEFT
         }
         val shown = (beatT * 55f).toInt()
-        textBox(canvas, p, tp, b.text, shown, l, bot + 14 * d, r, bot + 14 * d + 96 * d, d, phaseT)
+        val boxH = minOf(96 * d, h - bot - 34 * d)
+        textBox(canvas, p, tp, b.text, shown, l, bot + 10 * d, r, bot + 10 * d + boxH, d, phaseT)
         tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(SUBT, 0.8f); tp.textAlign = Paint.Align.CENTER
-        canvas.drawText("${beatI + 1} / ${beats.size} · tap to go on", w / 2, bot + 132 * d, tp); tp.textAlign = Paint.Align.LEFT
+        canvas.drawText("${beatI + 1} / ${beats.size} · tap to go on", w / 2, minOf(h - 6 * d, bot + boxH + 26 * d), tp); tp.textAlign = Paint.Align.LEFT
         if (beats.size > 1 || shown < b.text.length) button(canvas, w - 92 * d, 10 * d, w - 14 * d, 42 * d, "Skip", false) { endBeats() }
     }
 
@@ -4152,21 +4254,95 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
 
     /** Choose one of three pieces of gear: a card for each. */
     private fun drawPick(canvas: Canvas, w: Float, h: Float) {
-        p.color = al(0xFF000000, 0.78f); canvas.drawRect(0f, 0f, w, h, p)
-        tp.typeface = Rune.title; tp.textSize = 22 * d; tp.color = GOLD; tp.textAlign = Paint.Align.CENTER
-        canvas.drawText("CHOOSE ONE", w / 2, 92 * d, tp)
-        tp.typeface = Rune.mid; tp.textSize = 12 * d; tp.color = SUBT; canvas.drawText("It's yours until the run ends.", w / 2, 112 * d, tp); tp.textAlign = Paint.Align.LEFT
-        var y = 132 * d
-        for (k in offers) {
-            val rel = Relics.get(k) ?: continue
-            val top = y
-            card(canvas, 18 * d, y, w - 18 * d, y + 96 * d, k, rel.name, rel.text, null)
-            tapAt(RectF(18 * d, top, w - 18 * d, top + 96 * d)) {
-                val then = afterPick; afterPick = null; offers = emptyList(); phase = 1; phaseT = 0f
+        val keys = offers.filter { Relics.get(it) != null }
+        browse(canvas, w, h, keys, "Choose one", "It's yours until the run ends.") { k, l, t, r, b ->
+            button(canvas, l, t, r, b, "Take it", true) {
+                val then = afterPick; afterPick = null; offers = emptyList(); phase = 1; phaseT = 0f; browseI = 0
                 give(k); then?.invoke()
             }
-            y += 108 * d
         }
+    }
+
+    /** Where the first choice button is in [taps], in [browse]; and how many things it's showing. */
+    private var choiceFrom = 0
+    private var browseN = 1
+
+    private fun menuNav(s: Float) {
+        val menu = paused || phase == 0 || phase == 5 || phase == 6
+        if (!menu) { navCool = 0f; return }
+        val vy = if (abs(padY) > 0.5f) padY else hatY; val vx = if (abs(padX) > 0.5f) padX else hatX
+        if (abs(vx) < 0.4f && abs(vy) < 0.4f) { navCool = 0f; return }
+        if (navCool > 0f) { navCool -= s; return }
+        navCool = 0.24f
+        val browsing = (phase == 5 || phase == 6) && !paused
+        if (browsing && abs(vx) > abs(vy)) { browseI = (browseI + (if (vx > 0f) 1 else -1) + browseN) % browseN; synth.play(Sounds.bell(Sounds.midi(84), 0.08f), 0.3f); return }
+        val from = if (browsing) choiceFrom else 0
+        val count = taps.size - from
+        if (count <= 0) return
+        val cur = if (menuSel < from) -1 else menuSel - from
+        val step = if (vy > 0f || vx > 0f) 1 else -1
+        menuSel = from + ((cur + step + count) % count).let { if (cur < 0 && step < 0) count - 1 else it }
+    }
+
+    /** Which ware or gift is showing, in [browse]. */
+    private var browseI = 0
+    private var menuSel = -1
+    private var navCool = 0f
+
+    /** Shows [keys] one at a time, like a shopkeeper holding each up: a big picture of it, arrows either side,
+     *  and a box underneath with its name and what it does. [choices] draws the buttons into the space it's given. */
+    private fun browse(canvas: Canvas, w: Float, h: Float, keys: List<String>, title: String, sub: String, choices: (String, Float, Float, Float, Float) -> Unit) {
+        p.color = al(0xFF000000, 0.35f); canvas.drawRect(0f, 0f, w, h, p)
+        if (keys.isEmpty()) return
+        browseI = browseI.coerceIn(0, keys.size - 1)
+        val k = keys[browseI]
+        val sideways = w > h
+        tp.typeface = Rune.title; tp.textSize = 20 * d; tp.textAlign = Paint.Align.CENTER
+        tp.color = al(0xFF000000, 0.6f); canvas.drawText(title, w / 2 + 1.5f * d, 34.5f * d, tp)
+        tp.color = GOLD; canvas.drawText(title, w / 2, 33 * d, tp)
+        tp.typeface = Rune.mid; tp.textSize = 12 * d; tp.color = argb(0xFFF4F2EC); canvas.drawText(sub, w / 2, 51 * d, tp); tp.textAlign = Paint.Align.LEFT
+        // the thing itself, turning slowly on a glow
+        val boxH = 128 * d
+        val bw = minOf(w - 24 * d, 520 * d); val bl = (w - bw) / 2; val bt = h - boxH - (if (sideways) 10 * d else 20 * d)
+        val cx = w / 2; val cy = (58 * d + bt) / 2
+        val ir = minOf((bt - 70 * d) * 0.36f, 64 * d)
+        p.color = WHITE; p.shader = RadialGradient(cx, cy, ir * 2f, intArrayOf(al(Relics.get(k)?.color ?: HEART, 0.45f), al(0xFF000000, 0f)), null, Shader.TileMode.CLAMP); canvas.drawCircle(cx, cy, ir * 2f, p); p.shader = null
+        for (i in 0..3) { val a = phaseT * 1.2f + i * 1.57f; sparkle(canvas, p, path, cx + cos(a) * ir * 1.35f, cy + sin(a) * ir * 0.5f, 5 * d, al(GOLD_LT, 0.8f)) }
+        canvas.save(); canvas.translate(cx, cy + sin(phaseT * 2f) * 4 * d); val turn = cos(phaseT * 0.9f); canvas.scale(if (kotlin.math.abs(turn) < 0.25f) (if (turn < 0f) -0.25f else 0.25f) else turn, 1f)
+        wareIcon(canvas, k, 0f, 0f, ir)
+        canvas.restore()
+        // arrows, and dots for how many there are
+        if (keys.size > 1) {
+            for (dir in intArrayOf(-1, 1)) {
+                val ax = cx + dir * (ir * 2.2f + 26 * d); val ay = cy
+                path.reset(); path.moveTo(ax + dir * 10 * d, ay); path.lineTo(ax - dir * 6 * d, ay - 12 * d); path.lineTo(ax - dir * 6 * d, ay + 12 * d); path.close()
+                p.color = al(GOLD_LT, 0.9f); canvas.drawPath(path, p)
+                tapAt(RectF(ax - 28 * d, ay - 34 * d, ax + 28 * d, ay + 34 * d)) { browseI = (browseI + dir + keys.size) % keys.size; synth.play(Sounds.bell(Sounds.midi(84), 0.08f), 0.3f) }
+            }
+            for (i in keys.indices) { p.color = if (i == browseI) GOLD_LT else al(WHITE, 0.3f); canvas.drawCircle(cx + (i - (keys.size - 1) / 2f) * 12 * d, bt - 12 * d, 3.2f * d, p) }
+        }
+        // the box: name, what it does, and the choices
+        textBox(canvas, p, tp, "", 0, bl, bt, bl + bw, bt + boxH, d, -1f)
+        val name = if (k == "potion") "Red Potion" else Relics.get(k)?.name ?: k
+        val text = if (k == "potion") "Heals you all the way." else Relics.get(k)?.text ?: ""
+        tp.typeface = Rune.title; tp.textSize = 16 * d; tp.color = argb(0xFFFF7A6A); canvas.drawText(name, bl + 16 * d, bt + 26 * d, tp)
+        tp.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); tp.textSize = 13 * d; tp.color = argb(0xFFF4F2EC)
+        val lay = textLayout(text, TextPaint(tp), bw - 32 * d, false)
+        canvas.save(); canvas.translate(bl + 16 * d, bt + 36 * d); lay.draw(canvas); canvas.restore()
+        tp.typeface = Typeface.DEFAULT
+        browseN = keys.size
+        choiceFrom = taps.size
+        choices(k, bl + 16 * d, bt + boxH - 46 * d, bl + bw - 16 * d, bt + boxH - 12 * d)
+    }
+
+    /** The picture of a ware: gear from its relic drawing, the potion as a little red bottle. */
+    private fun wareIcon(canvas: Canvas, key: String, x: Float, y: Float, r: Float) {
+        if (key == "potion") {
+            val u = r / 20f
+            path.reset(); path.addOval(x - 14 * u, y - 8 * u, x + 14 * u, y + 18 * u, Path.Direction.CW); inked(canvas, p, path, HEART, 1.4f * d)
+            p.color = argb(0xFF8A5A2E); canvas.drawRect(x - 5 * u, y - 18 * u, x + 5 * u, y - 7 * u, p)
+            p.color = al(WHITE, 0.5f); canvas.drawOval(x - 9 * u, y - 3 * u, x - 3 * u, y + 6 * u, p)
+        } else drawRelic(canvas, p, path, key, x, y, r, phaseT)
     }
 
     private fun card(canvas: Canvas, l: Float, t: Float, r: Float, b: Float, key: String, name: String, text: String, price: String?, dim: Boolean = false) {
@@ -4187,34 +4363,24 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         canvas.save(); canvas.translate(l + 84 * d, t + 40 * d); lay.draw(canvas); canvas.restore()
     }
 
-    /** Mossback's stall at the fire: three pieces of gear, a potion, and the way out. */
+    /** Mossback's cart: he holds each ware up in turn. Buy it, or look at the next, or leave. */
     private fun drawStall(canvas: Canvas, w: Float, h: Float) {
-        p.color = al(0xFF000000, 0.78f); canvas.drawRect(0f, 0f, w, h, p)
-        tp.typeface = Rune.title; tp.textSize = 20 * d; tp.color = GOLD; tp.textAlign = Paint.Align.CENTER
-        canvas.drawText("MOSSBACK'S STALL", w / 2, 82 * d, tp)
-        tp.typeface = Rune.mid; tp.textSize = 12 * d; tp.color = SUBT
-        canvas.drawText("you have ${Purse.get(context)} glimmers", w / 2, 102 * d, tp); tp.textAlign = Paint.Align.LEFT
-        var y = 116 * d
-        val ch = 80 * d
-        for (k in stall) {
-            val rel = Relics.get(k) ?: continue
-            val gone = k in sold
-            val top = y
-            card(canvas, 18 * d, y, w - 18 * d, y + ch, k, rel.name, rel.text, if (gone) "sold" else "${price(k)} ◆", gone)
-            if (!gone) tapAt(RectF(18 * d, top, w - 18 * d, top + ch)) { buy(k) }
-            y += ch + 6 * d
-        }
-        val top = y
-        card(canvas, 18 * d, y, w - 18 * d, y + ch, "potion", "Red Potion", "Heals you all the way.", if (potionSold) "sold" else "30 ◆", potionSold || hp >= maxHp)
-        if (!potionSold && hp < maxHp) tapAt(RectF(18 * d, top, w - 18 * d, top + ch)) {
-            if (Purse.spend(context, 30)) { potionSold = true; hp = maxHp; synth.play(Sounds.bell(Sounds.midi(88), 0.5f), 0.5f); say("Mossback: Drink up.") }
-            else broke()
-        }
-        y += ch + 14 * d
-        button(canvas, w / 2 - 80 * d, y, w / 2 + 80 * d, y + 44 * d, "Leave", true) { phase = 1; phaseT = 0f; syncMusic() }
-        if (msg.startsWith("Mossback") && phaseT - msgT < 3f) {
-            tp.typeface = Rune.mid; tp.textSize = 12.5f * d; tp.color = GOLD_LT; tp.textAlign = Paint.Align.CENTER
-            canvas.drawText(msg, w / 2, y + 66 * d, tp); tp.textAlign = Paint.Align.LEFT
+        val keys = stall.filter { Relics.get(it) != null } + "potion"
+        val wallet = Purse.get(context)
+        val mossSays = msg.startsWith("Mossback") && phaseT - msgT < 3f
+        browse(canvas, w, h, keys, "Mossback's Cart", if (mossSays) msg else "You have $wallet glimmers") { k, l, t, r, b ->
+            val mid = (l + r) / 2
+            val gone = if (k == "potion") potionSold else k in sold
+            val cost = if (k == "potion") 30 else price(k)
+            when {
+                gone -> button(canvas, l, t, mid - 5 * d, b, "Sold", false) {}
+                k == "potion" && hp >= maxHp -> button(canvas, l, t, mid - 5 * d, b, "You're well", false) {}
+                else -> button(canvas, l, t, mid - 5 * d, b, "Buy · $cost ◆", true) {
+                    if (k == "potion") { if (Purse.spend(context, 30)) { potionSold = true; hp = maxHp; synth.play(Sounds.bell(Sounds.midi(88), 0.5f), 0.5f); msg = "Mossback: Drink up."; msgT = phaseT } else broke() }
+                    else buy(k)
+                }
+            }
+            button(canvas, mid + 5 * d, t, r, b, "Leave", false) { phase = 1; phaseT = 0f; browseI = 0; menuSel = -1; syncMusic() }
         }
     }
 
