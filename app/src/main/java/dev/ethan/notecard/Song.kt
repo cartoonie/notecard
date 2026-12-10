@@ -1736,7 +1736,12 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
 
     // ---- the valley above the shrine, the four buttons, a controller
     private var fieldMap: Field64? = null
+    /** The Flooded Caverns, walked in 3D (the later dungeons are still rooms). */
+    private var dungeon: Dungeon64? = null
+    /** True while a 3D world is showing: the valley, or a 3D dungeon. */
     private var inField = false
+    private val world: World64? get() = if (!inField) null else dungeon ?: fieldMap
+    private val inDungeon get() = inField && dungeon != null
     private var paused = false
     /** Buttons: 0 sword, 1 jump / roll, 2 item, 3 shield. Each x, y, radius. */
     private val btnC = Array(4) { FloatArray(3) }
@@ -1931,9 +1936,11 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         phase = 1; phaseT = 0f; paused = false
         plan()
         resuming = save != null
-        fieldMap = Field64(rnd.nextLong())
-        // a new run (or one saved out in the valley) starts at Mossback's camp
-        if (save == null || save.step == 6) toField(-1) else { inField = false; makeRoom() }
+        fieldMap = Field64(rnd.nextLong()); dungeon = null
+        // a new run (or one saved out in the valley) starts at Mossback's camp; the caverns start again at their door
+        if (save == null || save.step == 6) toField(-1)
+        else if (chapter == 0) { inField = true; enterDungeon(0) }
+        else { inField = false; makeRoom() }
         resuming = false
         onStart?.invoke(); syncMusic()
         onFullscreen?.invoke(true)
@@ -2223,7 +2230,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                 } else if (inField && lookId < 0) {
                     lookId = id; lookX = x; lookY = y
                     // a quick double tap puts the camera back behind you
-                    if (phaseT - lookTap < 0.3f) fieldMap?.recenter = true
+                    if (phaseT - lookTap < 0.3f) world?.recenter = true
                     lookTap = phaseT
                 }
             }
@@ -2233,7 +2240,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
                     val k = e.findPointerIndex(lookId)
                     if (k >= 0) {
                         val x = e.getX(k); val y = e.getY(k)
-                        fieldMap?.let { it.lookX -= (x - lookX) / d * 0.011f; it.lookY += (y - lookY) / d * 0.006f }
+                        world?.let { it.lookX -= (x - lookX) / d * 0.011f; it.lookY += (y - lookY) / d * 0.006f }
                         lookX = x; lookY = y
                     }
                 }
@@ -2265,8 +2272,8 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     /** A button goes down or comes up (from a thumb or a controller): 0 sword, 1 jump / roll, 2 item, 3 shield. */
     private fun press(b: Int, down: Boolean, cancel: Boolean = false) {
         btnHeld[b] = down
-        if (phase != 1 || paused) { if (!down) { swordDown = -1f; guard = false; fieldMap?.let { it.swordHeld = false; it.shieldHeld = false } }; return }
-        val f = if (inField) fieldMap else null
+        if (phase != 1 || paused) { if (!down) { swordDown = -1f; guard = false; world?.let { it.swordHeld = false; it.shieldHeld = false } }; return }
+        val f = world
         when (b) {
             0 -> if (down) { swordDown = phaseT; if (f != null) f.swordHeld = true else attack() }
                  else { if (f != null) f.swordHeld = false else if (!cancel && swordDown >= 0f && phaseT - swordDown > 0.6f) spinAttack(); swordDown = -1f }
@@ -2390,7 +2397,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     /** Back out of fullscreen to the page. The run is saved at the last door (or out in the valley). */
     fun leave() {
         release(); paused = false
-        if (phase == 1 && inField) RunSave.save(context, RunSave.Run(chapter, 6, hp, maxHp, relics.toList(), jarUsed, glim, kills, entry, altarUsed))
+        if (phase == 1 && inField) RunSave.save(context, RunSave.Run(chapter, if (inDungeon) 0 else 6, hp, maxHp, relics.toList(), jarUsed, glim, kills, entry, altarUsed))
         phase = 0; phaseT = 0f; syncMusic()
         onFullscreen?.invoke(false)
     }
@@ -2543,7 +2550,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             val m = hypot(gx2, gy2); stickX = if (m > 1f) gx2 / m else gx2; stickY = if (m > 1f) gy2 / m else gy2
         }
         if (phase == 1 && !paused) { if (inField) playField(s) else play(s) }
-        if (inField) { fieldMap?.shopCam = phase == 6; if (phase != 1 || paused) fieldMap?.idle(s) }
+        if (inField) { fieldMap?.shopCam = phase == 6; if (phase != 1 || paused) world?.idle(s) }
         menuNav(s)
         invalidate()
     }
@@ -3080,7 +3087,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         p.color = argb(0xFF070B0A); canvas.drawRect(0f, 0f, w, h, p)
         if (phase == 0) { drawTitle(canvas, w, h); return }
         if (inField) drawField(canvas, w, h) else if (view3d) draw3d(canvas, w) else draw2d(canvas)
-        if (!inField) drawBossBar(canvas, w)
+        if (!inField) drawBossBar(canvas, w) else dungeon?.let { if (it.bossOn && !it.bossDead && phase == 1) bossBar(canvas, w, Story.BOSSES[0], it.bossHp / it.bossMax.toFloat(), HEART) }
         if (!inField && roomT < 2.4f && phase == 1) {
             val a = minOf(1f, (2.4f - roomT) * 2f)
             tp.typeface = Rune.title; tp.textSize = 18 * d; tp.textAlign = Paint.Align.CENTER; tp.color = al(TEXT, a)
@@ -3228,11 +3235,23 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
             }
         }
         override fun rumble(ms: Int, amp: Float) { this@Shrine.rumble(ms, amp) }
+        override fun bossStart() { hitInRoom = false; rumble(200, 0.6f); tell(Story.bossIntro(chapter)) {} }
+        override fun bossDown() {
+            guardians++; kills++
+            onBoss?.invoke(20 + chapter, !hitInRoom)
+            glim += 10; Purse.add(context, 10)
+            tell(Story.bossDown(chapter)) {
+                choose {
+                    val done = chapter; chapter++; plan()
+                    dungeon = null; toField(done)
+                }
+            }
+        }
     }
 
     /** Up into the valley: at the camp for a new run, or outside the door of dungeon [from] after its guardian. */
     private fun toField(from: Int) {
-        inField = true; step = 6
+        inField = true; step = 6; dungeon = null
         foes.clear(); spawn.clear(); orbs.clear(); marks.clear(); flames.clear(); drops.clear(); boom = null
         val f = fieldMap ?: Field64(rnd.nextLong()).also { fieldMap = it }
         f.chapter = chapter
@@ -3249,19 +3268,26 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     /** Down into dungeon [k] from its door in the valley. */
     private fun enterDungeon(k: Int) {
         if (!inField || k != chapter || phase != 1) return
-        inField = false; step = 0; entry = 2; fade = 0.45f; rollT = 0f
+        step = 0; entry = 2; fade = 0.45f; rollT = 0f; keys = 0; hitInRoom = false
         release()
         synth.play(low(36), 0.4f); rumble(60, 0.4f)
-        makeRoom()
+        foes.clear(); spawn.clear(); orbs.clear(); marks.clear(); flames.clear(); drops.clear(); boom = null
+        if (k == 0) {
+            // the caverns are walked in 3D now: the whole dungeon, one place
+            dungeon = Dungeon64(0, rnd.nextLong())
+            roomT = 0f; inv = 0f
+            RunSave.save(context, RunSave.Run(chapter, 0, hp, maxHp, relics.toList(), jarUsed, glim, kills, entry, altarUsed))
+            if (!resuming) say("${Field64.SITE_NAMES[0]}. Clear a room and its bars lift.")
+        } else { inField = false; makeRoom() }
         syncMusic()
     }
 
     private fun playField(s: Float) {
-        val f = fieldMap ?: return
+        val f = world ?: return
         roomT += s
         f.moveX = stickX; f.moveY = stickY
         if (padRX != 0f || padRY != 0f) { f.lookX -= padRX * 2.6f * s; f.lookY += padRY * 1.4f * s }
-        f.chapter = chapter
+        if (f is Field64) f.chapter = chapter
         f.update(s, fieldHost)
     }
 
@@ -3273,7 +3299,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     private fun drawField(canvas: Canvas, w: Float, h: Float) {
-        val f = fieldMap ?: return
+        val f = world ?: return
         val fw = (w / d * (if (wide) 0.46f else 0.6f)).toInt().coerceIn(200, 420)
         val fh = (fw * h / w).toInt().coerceAtLeast(60)
         r3.size(fw, fh)
@@ -3492,6 +3518,16 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     /** A long bar along the top of the room for a chapter's guardian or the wolf. */
+    /** The guardian's life, along the bottom the way the old games did it, in a 3D dungeon. */
+    private fun bossBar(canvas: Canvas, w: Float, name: String, frac: Float, col: Int) {
+        val bw = minOf(w * 0.5f, 320 * d); val l = (w - bw) / 2; val r = l + bw; val y = height - 30 * d
+        p.color = al(0xFF070B0A, 0.8f); canvas.drawRoundRect(l - 4 * d, y - 18 * d, r + 4 * d, y + 10 * d, 5 * d, 5 * d, p)
+        p.color = argb(0xFF2A1010); canvas.drawRect(l, y, r, y + 6 * d, p)
+        p.color = col; canvas.drawRect(l, y, l + bw * frac.coerceIn(0f, 1f), y + 6 * d, p)
+        tp.typeface = Rune.title; tp.textSize = 10.5f * d; tp.color = GOLD_LT; tp.textAlign = Paint.Align.CENTER
+        canvas.drawText(name.uppercase(), w / 2, y - 5 * d, tp); tp.textAlign = Paint.Align.LEFT
+    }
+
     private fun drawBossBar(canvas: Canvas, w: Float) {
         val f = foes.firstOrNull { it.kind in 20..23 } ?: return
         val l = ox + ts * 1.2f; val r = ox + ts * (COLS - 1.2f); val y = oy + ts * 0.35f
@@ -3918,12 +3954,21 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
         tp.color = al(0xFF000000, 0.7f); canvas.drawText(ws, 34.5f * d, wy + 1.5f * d, tp)
         tp.color = argb(0xFFF4F2EC); canvas.drawText(ws, 33 * d, wy, tp)
         var after = 33 * d + tp.measureText(ws) + 14 * d
-        if (keys > 0 && !inField) { drawKey(canvas, after + 4 * d, wy - 5 * d); tp.color = argb(0xFFF4F2EC); canvas.drawText("×$keys", after + 13 * d, wy, tp); after += 46 * d }
+        val ky = dungeon?.keys?.takeIf { inDungeon } ?: if (inField) 0 else keys
+        if (ky > 0) { drawKey(canvas, after + 4 * d, wy - 5 * d); tp.color = argb(0xFFF4F2EC); canvas.drawText("×$ky", after + 13 * d, wy, tp); after += 46 * d }
+        if (inDungeon && dungeon?.bigKey == true) {
+            // the big key: bigger, and red-gold
+            canvas.save(); canvas.scale(1.5f, 1.5f, after + 4 * d, wy - 5 * d); drawKey(canvas, after + 4 * d, wy - 5 * d); canvas.restore()
+            after += 28 * d
+        }
         // gear, small, under that
         var gx2 = 20 * d; val gy = wy + 18 * d
         for (k in relics) { drawRelic(canvas, p, path, k, gx2, gy, 6.5f * d, phaseT); gx2 += 16 * d; if (gx2 > w * 0.4f) break }
         if (has("jar") && jarUsed) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = al(HEART, 0.9f); val jx = 20 * d + relics.indexOf("jar") * 16 * d; canvas.drawLine(jx - 6 * d, gy + 6 * d, jx + 6 * d, gy - 6 * d, p); p.style = Paint.Style.FILL }
         // where you are, small, in the rooms
+        if (inDungeon && phase != 0) {
+            tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(argb(0xFFF4F2EC), 0.75f); canvas.drawText("${Story.NUMERALS[chapter]} · ${Field64.SITE_NAMES[chapter]}", 14 * d, gy + 20 * d, tp)
+        }
         if (!inField && phase != 0) {
             val where = when { chapter >= 3 -> "the lair"; kind == 9 -> "${Story.NUMERALS[chapter]} · rest"; step == 4 -> "${Story.NUMERALS[chapter]} · guardian"; else -> "${Story.NUMERALS[chapter]} · ${step + 1}/4" }
             tp.typeface = Rune.mid; tp.textSize = 11 * d; tp.color = al(argb(0xFFF4F2EC), 0.75f); canvas.drawText(where, 14 * d, gy + 20 * d, tp)
@@ -3940,7 +3985,7 @@ class Shrine(ctx: Context) : SoundView(ctx, 16L) {
     }
 
     /** What the jump button does right now. */
-    private fun jumpWord(): String = if (inField) (fieldMap?.prompt ?: if (hypot(stickX, stickY) > 0.5f) "Roll" else "Jump") else "Roll"
+    private fun jumpWord(): String = if (inField) (world?.prompt ?: if (hypot(stickX, stickY) > 0.5f) "Roll" else "Jump") else "Roll"
 
     /** Top right, the way the old games showed it: what B, A and the yellow C buttons do right now. */
     private fun actionIcons(canvas: Canvas, w: Float) {

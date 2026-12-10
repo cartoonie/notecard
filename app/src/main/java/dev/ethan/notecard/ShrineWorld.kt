@@ -552,7 +552,7 @@ object ShrineWorld {
         for (i in 0 until 4) { val a = i * 1.57f + k; r.cube(x + cos(a) * 0.24f, 0.33f + (i % 2) * 0.08f, z + sin(a) * 0.2f + 0.06f, 0.03f, 0.03f, 0.03f, c(0xFFE8E0C8)) }
     }
 
-    private fun crystal(r: Raster3D, s: ShrineState, x: Float, z: Float, lit: Boolean, left: Float, k: Int) {
+    internal fun crystal(r: Raster3D, s: ShrineState, x: Float, z: Float, lit: Boolean, left: Float, k: Int) {
         shadow(r, x, z + 0.05f, 0.32f, 0.25f)
         r.box(x - 0.28f, 0f, z - 0.28f, x + 0.28f, 0.22f, z + 0.28f, c(0xFF4E5A54), c(0xFF64726C))
         val bob = sin(s.t * 2f + k) * 0.04f

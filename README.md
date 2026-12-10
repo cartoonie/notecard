@@ -281,7 +281,9 @@ app/src/main/java/dev/ethan/notecard/
   Descent.kt        Ocarina: the Shrine's story, its gear for a run, and the saved run
   Trail.kt          Ocarina: glimmers, Mossback's cart, the bestiary, and the adventure log's quests and ranks
   Pond.kt           Ocarina: the fishing pond, its fish, and the fish log
+  World64.kt        Ocarina: what the 3D Shrine worlds share: running, jumping, rolling, the sword, the trailing camera, creatures   (pure Kotlin)
   Field64.kt        Ocarina: the valley above the Shrine: terrain, camp, the four ways down, secrets, day and night   (pure Kotlin)
+  Dungeon64.kt      Ocarina: a Shrine dungeon walked in 3D, built from a text map: gates, keys, blocks, crystals, the guardian   (pure Kotlin)
   ShrineWorld.kt    Ocarina: the Shrine in 3D: the room, its lights, and models of the wanderer, creatures and guardians   (pure Kotlin)
   Raster3D.kt       a tiny software 3D renderer: low-res, z-buffered, lit and fogged, no libraries             (pure Kotlin)
   Cards.kt          card names, backups and achievements (stored on the phone)
