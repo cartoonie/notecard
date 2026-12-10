@@ -4,6 +4,15 @@ All notable changes to NoteCard. Versions match `versionName` in `app/build.grad
 
 ## [Unreleased]
 
+### Added
+- **Shrine 64, stage 3: the Burning Forge in 3D.** The second dungeon is now a single 3D place too, built of red brick with orange braziers, and its pits are full of lava. The lava glows, lights the rooms from below, and bubbles. Falling in costs a whole heart.
+  - **The Great Forge**: a river of lava cuts the hall in two. Jump across on a stepping stone, or climb the hot rock in the middle for a chest.
+  - **The Quench Pit**: the small key sits across a moat too wide to jump. Push the stone block into the lava and it cools into a step.
+  - **The Bellows Hall**: strike the three orange crystals before the first one fades to open the way to the big key. There's a chest up on a ledge too.
+  - **New creatures**: ember imps that hover and throw fire, and skeletons that wind up a heavy swing.
+  - **The Cinder Smith**, as a proper 3D fight. Up close he brings his hammer down and a ring of fire runs out from it, so jump it. The hammer sticks in the floor afterwards, and hits then do double damage. From a distance he leaps at you, and a glowing ring on the floor shows where he'll land. Hurt him badly and embers start raining down.
+  - A block pushed into a corner goes back to its starting place once you leave the room, so the puzzles can't get stuck. Fire no longer flies through walls.
+
 ### Fixed
 - **The Flooded Caverns: you can reach the platforms now.** Jumping only worked standing still and couldn't carry you over water, so the island chest and the ledge in the west wing were out of reach. Now it works the way the old adventures did:
   - **Running at a low ledge** pulls you up onto it.
