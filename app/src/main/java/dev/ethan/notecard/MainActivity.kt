@@ -392,6 +392,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onBackPressed() {
         when {
+            ShrineHost.game != null -> ShrineHost.game?.back()
             screen == Screen.EDIT -> closeEdit()
             screen == Screen.TUTORIAL -> finishTutorial()
             screen == Screen.CARDS -> { screen = Screen.TAB; render() }

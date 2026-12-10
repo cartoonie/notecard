@@ -117,6 +117,12 @@ class Raster3D {
     var tintR = 1f; var tintG = 1f; var tintB = 1f
     /** 0 solid, 1 shadow (darkens what's under it by the colour), 2 glow (adds the colour). */
     var mode = 0
+    /** Glows and shapes drawn while this is on ignore the fog (the sun, the moon, stars). */
+    var noFog = false
+    /** Raises everything drawn by this much, transform or not (glows too). Lets models made for a flat floor stand on a hill. */
+    var lift = 0f
+    /** The texture [texTri] and [texQuad] paint with. */
+    var tex: Tex? = null
 
     // ------------------------------------------------------------------ the transform stack
     private val st = FloatArray(24 * 12)
@@ -166,8 +172,21 @@ class Raster3D {
         }
         java.util.Arrays.fill(zb, 0f)
         nShade = 0; nGlow = 0; lights = 0; tris = 0
-        emissive = false; flashWhite = false; tintR = 1f; tintG = 1f; tintB = 1f; mode = 0
+        emissive = false; flashWhite = false; tintR = 1f; tintG = 1f; tintB = 1f; mode = 0; noFog = false; tex = null; lift = 0f
         identity()
+    }
+
+    /** Clears to a sky: [top] at the top of the picture, blending into [horizon] by row [y0], and [horizon] from there down. Starts a new frame. */
+    fun beginSky(top: Int, horizon: Int, y0: Float) {
+        begin(top, horizon)
+        val tr = (top shr 16) and 255; val tg = (top shr 8) and 255; val tb = top and 255
+        val hr = (horizon shr 16) and 255; val hg = (horizon shr 8) and 255; val hb = horizon and 255
+        for (y in 0 until h) {
+            val k = if (y0 <= 1f) 1f else (y / y0).coerceIn(0f, 1f)
+            val e = k * k
+            val c = (0xFF shl 24) or ((tr + (hr - tr) * e).toInt() shl 16) or ((tg + (hg - tg) * e).toInt() shl 8) or (tb + (hb - tb) * e).toInt()
+            java.util.Arrays.fill(px, y * w, y * w + w, c)
+        }
     }
 
     /** Draws the queued shadows, then the queued glows. */
@@ -214,7 +233,7 @@ class Raster3D {
 
     private fun xf(x: Float, y: Float, z: Float, o: Int) {
         wv[o] = m[0] * x + m[1] * y + m[2] * z + m[3]
-        wv[o + 1] = m[4] * x + m[5] * y + m[6] * z + m[7]
+        wv[o + 1] = m[4] * x + m[5] * y + m[6] * z + m[7] + lift
         wv[o + 2] = m[8] * x + m[9] * y + m[10] * z + m[11]
     }
 
@@ -256,7 +275,7 @@ class Raster3D {
             val vz = dx * fx + dy * fy + dz * fz
             val o = k * 6
             cv[o] = dx * rx + dy * ry + dz * rz; cv[o + 1] = dx * ux + dy * uy + dz * uz; cv[o + 2] = vz
-            var f = ((vz - fogNear) / (fogFar - fogNear)).coerceIn(0f, fogMax)
+            var f = if (noFog) 0f else ((vz - fogNear) / (fogFar - fogNear)).coerceIn(0f, fogMax)
             var r = cc[k * 3]; var g = cc[k * 3 + 1]; var b = cc[k * 3 + 2]
             when (md) {
                 0 -> { r += (fogR - r) * f; g += (fogG - g) * f; b += (fogB - b) * f }
@@ -381,6 +400,194 @@ class Raster3D {
 
     private fun cl(v: Float): Int { val i = v.toInt(); return if (i < 0) 0 else if (i > 255) 255 else i }
 
+    // ------------------------------------------------------------------ textured triangles
+    //
+    // A textured triangle carries a texture position (u, v) at each corner, counted in whole
+    // repeats of [tex], so u = 3 means three copies across. Its colour tints the texture and is lit
+    // like anything else, and the texture is smoothed between texels the way old consoles did.
+
+    private val tuv = FloatArray(6)
+    /** When on, [texQuad4] lights its corners with the normals in [qn] (x, y, z for each of the four corners) instead of the flat face: smooth hills. */
+    var smooth = false
+    val qn = FloatArray(12)
+    private var qa = 0; private var qb = 1; private var qc = 2
+
+    /** A triangle painted with [tex], tinted by [c] and lit. */
+    fun texTri(x0: Float, y0: Float, z0: Float, u0: Float, v0: Float, x1: Float, y1: Float, z1: Float, u1: Float, v1: Float,
+               x2: Float, y2: Float, z2: Float, u2: Float, v2: Float, c: Int) = texTri3(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, c, c, c)
+
+    fun texTri3(x0: Float, y0: Float, z0: Float, u0: Float, v0: Float, x1: Float, y1: Float, z1: Float, u1: Float, v1: Float,
+                x2: Float, y2: Float, z2: Float, u2: Float, v2: Float, c0: Int, c1: Int, c2: Int) {
+        if (tex == null || mode != 0) { tri3(x0, y0, z0, x1, y1, z1, x2, y2, z2, c0, c1, c2); return }
+        xf(x0, y0, z0, 0); xf(x1, y1, z1, 3); xf(x2, y2, z2, 6)
+        val ax = wv[3] - wv[0]; val ay = wv[4] - wv[1]; val az = wv[5] - wv[2]
+        val bx = wv[6] - wv[0]; val by = wv[7] - wv[1]; val bz = wv[8] - wv[2]
+        var nx = ay * bz - az * by; var ny = az * bx - ax * bz; var nz = ax * by - ay * bx
+        val l = sqrt(nx * nx + ny * ny + nz * nz)
+        if (l < 1e-9f) return
+        nx /= l; ny /= l; nz /= l
+        if (nx * (ex - wv[0]) + ny * (ey - wv[1]) + nz * (ez - wv[2]) < 0f) { nx = -nx; ny = -ny; nz = -nz }
+        for (k in 0..2) {
+            val cc = if (k == 0) c0 else if (k == 1) c1 else c2
+            if (smooth) { val q = (if (k == 0) qa else if (k == 1) qb else qc) * 3; shadeVertex(wv[k * 3], wv[k * 3 + 1], wv[k * 3 + 2], qn[q], qn[q + 1], qn[q + 2], cc) }
+            else shadeVertex(wv[k * 3], wv[k * 3 + 1], wv[k * 3 + 2], nx, ny, nz, cc)
+            // textured colours are stored at half, so a light brighter than white can still show
+            col[k * 3] = lit[0] * 0.5f; col[k * 3 + 1] = lit[1] * 0.5f; col[k * 3 + 2] = lit[2] * 0.5f
+        }
+        tuv[0] = u0; tuv[1] = v0; tuv[2] = u1; tuv[3] = v1; tuv[4] = u2; tuv[5] = v2
+        emitTex(wv, col, tuv)
+    }
+
+    fun texQuad(x0: Float, y0: Float, z0: Float, u0: Float, v0: Float, x1: Float, y1: Float, z1: Float, u1: Float, v1: Float,
+                x2: Float, y2: Float, z2: Float, u2: Float, v2: Float, x3: Float, y3: Float, z3: Float, u3: Float, v3: Float, c: Int) {
+        texTri(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, c)
+        texTri(x0, y0, z0, u0, v0, x2, y2, z2, u2, v2, x3, y3, z3, u3, v3, c)
+    }
+
+    fun texQuad4(x0: Float, y0: Float, z0: Float, u0: Float, v0: Float, x1: Float, y1: Float, z1: Float, u1: Float, v1: Float,
+                 x2: Float, y2: Float, z2: Float, u2: Float, v2: Float, x3: Float, y3: Float, z3: Float, u3: Float, v3: Float, c0: Int, c1: Int, c2: Int, c3: Int) {
+        qa = 0; qb = 1; qc = 2
+        texTri3(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, c0, c1, c2)
+        qa = 0; qb = 2; qc = 3
+        texTri3(x0, y0, z0, u0, v0, x2, y2, z2, u2, v2, x3, y3, z3, u3, v3, c0, c2, c3)
+        qa = 0; qb = 1; qc = 2
+    }
+
+    /** A textured box: each face gets the texture once per unit of its size (times [k]). [top] tints the top face. */
+    fun texBox(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, c: Int, top: Int = c, k: Float = 1f) {
+        val w = (x1 - x0) * k; val d = (z1 - z0) * k; val h = (y1 - y0) * k
+        texQuad(x0, y1, z0, 0f, 0f, x1, y1, z0, w, 0f, x1, y1, z1, w, d, x0, y1, z1, 0f, d, top)
+        texQuad(x0, y0, z1, 0f, h, x1, y0, z1, w, h, x1, y1, z1, w, 0f, x0, y1, z1, 0f, 0f, c)
+        texQuad(x0, y0, z0, 0f, h, x1, y0, z0, w, h, x1, y1, z0, w, 0f, x0, y1, z0, 0f, 0f, c)
+        texQuad(x0, y0, z0, 0f, h, x0, y0, z1, d, h, x0, y1, z1, d, 0f, x0, y1, z0, 0f, 0f, c)
+        texQuad(x1, y0, z0, 0f, h, x1, y0, z1, d, h, x1, y1, z1, d, 0f, x1, y1, z0, 0f, 0f, c)
+    }
+
+    private val tcv = FloatArray(3 * 9)
+    private val tclip = FloatArray(4 * 9)
+    private val ttmp = FloatArray(3 * 9)
+
+    private fun emitTex(wp: FloatArray, cc: FloatArray, uv: FloatArray) {
+        tris++
+        var behind = 0
+        for (k in 0..2) {
+            val dx = wp[k * 3] - ex; val dy = wp[k * 3 + 1] - ey; val dz = wp[k * 3 + 2] - ez
+            val vz = dx * fx + dy * fy + dz * fz
+            val o = k * 9
+            tcv[o] = dx * rx + dy * ry + dz * rz; tcv[o + 1] = dx * ux + dy * uy + dz * uz; tcv[o + 2] = vz
+            tcv[o + 3] = cc[k * 3].coerceIn(0f, 254.6f); tcv[o + 4] = cc[k * 3 + 1].coerceIn(0f, 254.6f); tcv[o + 5] = cc[k * 3 + 2].coerceIn(0f, 254.6f)
+            tcv[o + 6] = uv[k * 2]; tcv[o + 7] = uv[k * 2 + 1]
+            tcv[o + 8] = if (noFog) 0f else ((vz - fogNear) / (fogFar - fogNear)).coerceIn(0f, fogMax)
+            if (vz < NEAR) behind++
+        }
+        if (behind == 3) return
+        if (behind == 0) { putTex(tcv, 0, 9, 18); return }
+        var n = 0
+        for (k in 0..2) {
+            val a = k * 9; val b = ((k + 1) % 3) * 9
+            val za = tcv[a + 2]; val zb2 = tcv[b + 2]
+            if (za >= NEAR) { System.arraycopy(tcv, a, tclip, n * 9, 9); n++ }
+            if ((za >= NEAR) != (zb2 >= NEAR)) {
+                val t = (NEAR - za) / (zb2 - za)
+                for (j in 0..8) tclip[n * 9 + j] = tcv[a + j] + (tcv[b + j] - tcv[a + j]) * t
+                n++
+            }
+        }
+        if (n >= 3) putTex(tclip, 0, 9, 18)
+        if (n == 4) putTex(tclip, 0, 18, 27)
+    }
+
+    private fun putTex(src: FloatArray, a: Int, b: Int, c: Int) {
+        for (i in 0..2) {
+            val so = if (i == 0) a else if (i == 1) b else c
+            val vz = src[so + 2]; val iz = 1f / vz; val o = i * 9
+            ttmp[o] = cx + focal * src[so] * iz; ttmp[o + 1] = cy - focal * src[so + 1] * iz; ttmp[o + 2] = iz
+            ttmp[o + 3] = src[so + 3]; ttmp[o + 4] = src[so + 4]; ttmp[o + 5] = src[so + 5]
+            ttmp[o + 6] = src[so + 6] * iz; ttmp[o + 7] = src[so + 7] * iz; ttmp[o + 8] = src[so + 8]
+        }
+        rasterTex(ttmp)
+    }
+
+    /** Fills a textured triangle: per pixel, the texture position is corrected for depth, smoothed between texels, tinted, lit and fogged. */
+    private fun rasterTex(v: FloatArray) {
+        val t = tex ?: return
+        val tp = t.px; val sz = t.size.toFloat(); val msk = t.size - 1; val sh = t.shift
+        // corners: a, b, q
+        var ia = 0; var ib = 9; var iq = 18
+        var area = (v[ib] - v[ia]) * (v[iq + 1] - v[ia + 1]) - (v[ib + 1] - v[ia + 1]) * (v[iq] - v[ia])
+        if (!(area > 1e-6f || area < -1e-6f)) return
+        if (area < 0f) { val k = ib; ib = iq; iq = k; area = -area }
+        val ax = v[ia]; val ay = v[ia + 1]; val bx = v[ib]; val by = v[ib + 1]; val qx = v[iq]; val qy = v[iq + 1]
+        val minX = max(0, ceil(min(ax, min(bx, qx)) - 0.5f).toInt())
+        val maxX = min(w - 1, floor(max(ax, max(bx, qx)) - 0.5f).toInt())
+        val minY = max(0, ceil(min(ay, min(by, qy)) - 0.5f).toInt())
+        val maxY = min(h - 1, floor(max(ay, max(by, qy)) - 0.5f).toInt())
+        if (minX > maxX || minY > maxY) return
+        val d0x = -(qy - by); val d0y = qx - bx
+        val d1x = -(ay - qy); val d1y = ax - qx
+        val d2x = -(by - ay); val d2y = bx - ax
+        val inv = 1f / area
+        // per-pixel steps of each attribute: 1/z, r, g, b, u/z, v/z, fog
+        for (j in 0..6) {
+            val k = j + 2
+            dxs[j] = (d0x * v[ia + k] + d1x * v[ib + k] + d2x * v[iq + k]) * inv
+        }
+        val fr = fogR; val fg = fogG; val fb = fogB
+        val sx = minX + 0.5f; val sy = minY + 0.5f
+        var e0r = (qx - bx) * (sy - by) - (qy - by) * (sx - bx)
+        var e1r = (ax - qx) * (sy - qy) - (ay - qy) * (sx - qx)
+        var e2r = (bx - ax) * (sy - ay) - (by - ay) * (sx - ax)
+        val span = maxX - minX
+        val zdx = dxs[0]; val rdx = dxs[1]; val gdx = dxs[2]; val bdx = dxs[3]; val udx = dxs[4]; val vdx = dxs[5]; val fdx = dxs[6]
+        val scale = sz * 256f
+        for (y in minY..maxY) {
+            var lo = 0; var hi = span
+            if (d0x > 0f) lo = max(lo, ceil(-e0r / d0x).toInt()) else if (d0x < 0f) hi = min(hi, floor(-e0r / d0x).toInt()) else if (e0r < 0f) hi = -1
+            if (d1x > 0f) lo = max(lo, ceil(-e1r / d1x).toInt()) else if (d1x < 0f) hi = min(hi, floor(-e1r / d1x).toInt()) else if (e1r < 0f) hi = -1
+            if (d2x > 0f) lo = max(lo, ceil(-e2r / d2x).toInt()) else if (d2x < 0f) hi = min(hi, floor(-e2r / d2x).toInt()) else if (e2r < 0f) hi = -1
+            if (lo <= hi) {
+                val w0 = (e0r + d0x * lo) * inv; val w1 = (e1r + d1x * lo) * inv; val w2 = 1f - w0 - w1
+                var z = w0 * v[ia + 2] + w1 * v[ib + 2] + w2 * v[iq + 2]
+                var r = w0 * v[ia + 3] + w1 * v[ib + 3] + w2 * v[iq + 3]
+                var g = w0 * v[ia + 4] + w1 * v[ib + 4] + w2 * v[iq + 4]
+                var b = w0 * v[ia + 5] + w1 * v[ib + 5] + w2 * v[iq + 5]
+                var uz = w0 * v[ia + 6] + w1 * v[ib + 6] + w2 * v[iq + 6]
+                var vz = w0 * v[ia + 7] + w1 * v[ib + 7] + w2 * v[iq + 7]
+                var f = w0 * v[ia + 8] + w1 * v[ib + 8] + w2 * v[iq + 8]
+                var i = y * w + minX + lo
+                val end = y * w + minX + hi
+                while (i <= end) {
+                    if (z > zb[i]) {
+                        zb[i] = z
+                        val wz = 1f / z
+                        val tu = (uz * wz * scale).toInt() - 128; val tv = (vz * wz * scale).toInt() - 128
+                        val fu = tu and 255; val fv = tv and 255
+                        val x0 = (tu shr 8) and msk; val y0 = (tv shr 8) and msk
+                        val x1 = (x0 + 1) and msk; val y1 = (y0 + 1) and msk
+                        val c00 = tp[(y0 shl sh) or x0]; val c10 = tp[(y0 shl sh) or x1]
+                        val c01 = tp[(y1 shl sh) or x0]; val c11 = tp[(y1 shl sh) or x1]
+                        // blend red and blue together, then green
+                        val iu = 256 - fu; val iv = 256 - fv
+                        val rbTop = (((c00 and 0xFF00FF) * iu + (c10 and 0xFF00FF) * fu) ushr 8) and 0xFF00FF
+                        val rbBot = (((c01 and 0xFF00FF) * iu + (c11 and 0xFF00FF) * fu) ushr 8) and 0xFF00FF
+                        val gTop = (((c00 and 0xFF00) * iu + (c10 and 0xFF00) * fu) ushr 8) and 0xFF00
+                        val gBot = (((c01 and 0xFF00) * iu + (c11 and 0xFF00) * fu) ushr 8) and 0xFF00
+                        val rb = ((rbTop * iv + rbBot * fv) ushr 8) and 0xFF00FF
+                        val gg = ((gTop * iv + gBot * fv) ushr 8) and 0xFF00
+                        var cr = (((rb shr 16) * r.toInt()) shr 7); if (cr > 255) cr = 255
+                        var cg = (((gg shr 8) * g.toInt()) shr 7); if (cg > 255) cg = 255
+                        var cb = (((rb and 255) * b.toInt()) shr 7); if (cb > 255) cb = 255
+                        if (f > 0.004f) { cr += ((fr - cr) * f).toInt(); cg += ((fg - cg) * f).toInt(); cb += ((fb - cb) * f).toInt() }
+                        px[i] = -0x1000000 or (cr shl 16) or (cg shl 8) or cb
+                    }
+                    z += zdx; r += rdx; g += gdx; b += bdx; uz += udx; vz += vdx; f += fdx; i++
+                }
+            }
+            e0r += d0y; e1r += d1y; e2r += d2y
+        }
+    }
+    private val dxs = FloatArray(7)
+
     // ------------------------------------------------------------------ shapes, in the current transform
 
     /** An axis-aligned box from (x0, y0, z0) to (x1, y1, z1). [top] colours the top face. */
@@ -465,8 +672,9 @@ class Raster3D {
     }
 
     /** A soft round glow facing the camera, added on top of everything (and hidden behind walls). Ignores the transform. */
-    fun glowAt(x: Float, y: Float, z: Float, radius: Float, c: Int, n: Int = 10) {
+    fun glowAt(x: Float, y0: Float, z: Float, radius: Float, c: Int, n: Int = 10) {
         val pm = mode; mode = 2
+        val y = y0 + lift
         // pulled towards the camera so the thing that glows doesn't hide its own glow
         val dx = ex - x; val dy = ey - y; val dz = ez - z
         val l = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-4f)
@@ -488,7 +696,8 @@ class Raster3D {
     }
 
     /** A four-pointed sparkle facing the camera, added on top. */
-    fun sparkAt(x: Float, y: Float, z: Float, r: Float, c: Int) {
+    fun sparkAt(x: Float, y0: Float, z: Float, r: Float, c: Int) {
+        val y = y0 + lift
         val cr = ((c shr 16) and 255).toFloat(); val cg = ((c shr 8) and 255).toFloat(); val cb = (c and 255).toFloat()
         val t = r * 0.18f
         for (k in 0..3) {
@@ -508,4 +717,10 @@ class Raster3D {
         const val NEAR = 0.05f
         const val MAX_LIGHTS = 14
     }
+}
+
+/** A square texture for [Raster3D]: [size] is a power of two, [px] its colours row by row. */
+class Tex(val size: Int, val px: IntArray) {
+    val shift = Integer.numberOfTrailingZeros(size)
+    init { require(size > 0 && size and (size - 1) == 0 && px.size == size * size) }
 }

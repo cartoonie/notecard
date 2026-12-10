@@ -39,6 +39,8 @@ class ShrineState {
     var swing = -1f; var swingTime = 0.22f; var spin = -1f; var reach = 0.8f; var charging = false
     var hat = 0; var scarf = 0xFFEFE2BF.toInt(); var shield = false; var shieldUp = false; var shieldFlash = 0f
     var lantern = false; var keen = false; var wide = false; var ember = false; var bombs = false; var down = false
+    /** Out in the field: how high the wanderer is off the ground, how far through a roll (0 if not rolling), and whether the shield is held up. */
+    var jumpY = 0f; var roll = 0f; var guarding = false
     // the room's things
     var pots: List<IntArray> = emptyList(); var bushes: List<IntArray> = emptyList()
     var vents: List<FloatArray> = emptyList(); var crystals: List<FloatArray> = emptyList(); var flames: List<FloatArray> = emptyList()
@@ -439,7 +441,7 @@ object ShrineWorld {
     }
 
     /** A flame: three nested cones flickering, a glow round it. */
-    private fun flame(r: Raster3D, s: ShrineState, x: Float, y: Float, z: Float, size: Float, col: Int, core: Int, ph: Float) {
+    internal fun flame(r: Raster3D, s: ShrineState, x: Float, y: Float, z: Float, size: Float, col: Int, core: Int, ph: Float) {
         r.emissive = true
         val f = 1f + 0.18f * sin(s.t * 17f + ph) * sin(s.t * 9f + ph * 2f)
         r.push(); r.translate(x, y, z); r.rotY(s.t * 2f + ph)
@@ -452,7 +454,7 @@ object ShrineWorld {
 
     // =============================================================== things in the room
 
-    private fun shadow(r: Raster3D, x: Float, z: Float, a: Float, b: Float, k: Float = 0.55f) {
+    internal fun shadow(r: Raster3D, x: Float, z: Float, a: Float, b: Float, k: Float = 0.55f) {
         val pm = r.mode; r.mode = 1
         val v = (255 * k).toInt().coerceIn(0, 255)
         r.disc(x, 0.012f, z, a, b, (0xFF shl 24) or (v shl 16) or (v shl 8) or v, 10, WHITE)
@@ -523,12 +525,12 @@ object ShrineWorld {
         }
     }
 
-    private fun gem(r: Raster3D, size: Float, col: Int) {
+    internal fun gem(r: Raster3D, size: Float, col: Int) {
         r.cone(6, size * 0.6f, 0f, size, mix(col, WHITE, 0.25f))
         r.rotX(PI.toFloat()); r.cone(6, size * 0.6f, 0f, size, dim(col, 0.8f)); r.rotX(PI.toFloat())
     }
 
-    private fun pot(r: Raster3D, s: ShrineState, x: Float, z: Float) {
+    internal fun pot(r: Raster3D, s: ShrineState, x: Float, z: Float) {
         shadow(r, x, z + 0.05f, 0.3f, 0.22f)
         val body = if (s.bombs) c(0xFF8A5A4A) else c(0xFFB8743E)
         val dark = dim(body, 0.75f)
@@ -542,7 +544,7 @@ object ShrineWorld {
         if (s.bombs) { r.emissive = true; r.ball(x, 0.64f, z, 0.04f, 0.04f, 0.04f, c(0xFFFFA23A), 4, 2); r.emissive = false; r.sparkAt(x, 0.66f, z, 0.08f * (1f + 0.4f * sin(s.t * 12f)), c(0xFFFFB04A)) }
     }
 
-    private fun bush(r: Raster3D, x: Float, z: Float, k: Int) {
+    internal fun bush(r: Raster3D, x: Float, z: Float, k: Int) {
         shadow(r, x, z + 0.05f, 0.42f, 0.32f)
         for (i in 0 until 5) { val a = i * 1.26f + k
             r.ball(x + cos(a) * 0.2f, 0.2f, z + sin(a) * 0.16f, 0.22f, 0.2f, 0.22f, if (i % 2 == 0) c(0xFF3E7A3A) else c(0xFF2F6A2E), 6, 3) }
@@ -566,7 +568,7 @@ object ShrineWorld {
         }
     }
 
-    private fun chest(r: Raster3D, s: ShrineState, x: Float, z: Float, opened: Boolean, k: Int) {
+    internal fun chest(r: Raster3D, s: ShrineState, x: Float, z: Float, opened: Boolean, k: Int) {
         val wood = if (k > 0) c(0xFF5A3A6A) else c(0xFF8A5A2E); val lid = if (k > 0) c(0xFF6A4A7A) else c(0xFF9A6A36)
         shadow(r, x, z + 0.05f, 0.46f, 0.32f)
         if (k > 0 && !opened) r.glowAt(x, 0.45f, z, 1.1f, dim(c(0xFF4A3A18), 0.8f + 0.2f * sin(s.t * 4f)))
@@ -600,7 +602,7 @@ object ShrineWorld {
         r.project(3.5f, 0.8f, 4.0f, pt); stallAt[0] = pt[0]; stallAt[1] = pt[1]; stallAt[2] = pt[2]
     }
 
-    private fun tortoise(r: Raster3D, s: ShrineState, x: Float, z: Float) {
+    internal fun tortoise(r: Raster3D, s: ShrineState, x: Float, z: Float) {
         shadow(r, x, z, 0.5f, 0.38f)
         val nod = if (s.talking) sin(s.t * 9f) * 0.04f else sin(s.t * 1.5f) * 0.015f
         r.push(); r.translate(x, 0f, z)
@@ -618,7 +620,7 @@ object ShrineWorld {
 
     // =============================================================== the wanderer
 
-    private fun hero(r: Raster3D, s: ShrineState) {
+    internal fun hero(r: Raster3D, s: ShrineState) {
         if (s.inv > 0f && !s.down && ((s.inv * 20f).toInt() % 2 == 0)) return
         val x = s.hx; val z = s.hy
         shadow(r, x, z, 0.3f, 0.24f, 0.5f)
@@ -626,7 +628,8 @@ object ShrineWorld {
         val walk = if (s.walking) s.t * 14f else 0f
         val bob = if (s.walking) abs(sin(walk)) * 0.035f else sin(s.t * 2.2f) * 0.006f
         val attacking = s.swing >= 0f || s.spin >= 0f
-        r.push(); r.translate(x, bob, z); r.rotY(yaw); r.scale(CHAR)
+        r.push(); r.translate(x, bob + s.jumpY, z); r.rotY(yaw); r.scale(CHAR)
+        if (s.roll > 0f) { r.translate(0f, 0.32f, 0f); r.rotX(s.roll * 2 * PI.toFloat()); r.translate(0f, -0.32f, 0f) }
         // fallen: lying on one side
         if (s.down) { r.translate(0f, 0.17f, 0f); r.rotZ(1.45f) }
         // legs and boots
@@ -658,7 +661,8 @@ object ShrineWorld {
         r.push(); r.translate(-0.06f, 0.36f, -0.12f); r.rotX(-0.5f - (if (s.walking) 0.6f + 0.25f * sin(s.t * 18f) else 0.15f * sin(s.t * 3f)))
         r.box(-0.04f, -0.01f, -0.18f, 0.04f, 0.01f, 0f, dim(s.scarf, 0.92f)); r.pop()
         // the pot lid on the back
-        if (s.shield) { r.push(); r.translate(0f, 0.25f, -0.15f); r.rotX(PI.toFloat() / 2); r.prism(8, 0.14f, 0f, 0.12f, 0.04f, if (s.shieldUp) c(0xFFB8C0C8) else c(0xFF6A727A), if (s.shieldUp) c(0xFFD0D8E0) else c(0xFF6A727A)); r.cube(0f, -0.03f, 0f, 0.03f, 0.02f, 0.03f, c(0xFF4A4A4A)); r.pop() }
+        if (s.shield && s.guarding) { r.push(); r.translate(-0.05f, 0.3f, 0.2f); r.rotX(PI.toFloat() / 2); r.prism(8, 0.17f, 0f, 0.15f, 0.045f, c(0xFFC9D2DA), c(0xFFE0E8EE)); r.cube(0f, -0.03f, 0f, 0.035f, 0.02f, 0.035f, c(0xFF4A4A4A)); r.pop() }
+        else if (s.shield) { r.push(); r.translate(0f, 0.25f, -0.15f); r.rotX(PI.toFloat() / 2); r.prism(8, 0.14f, 0f, 0.12f, 0.04f, if (s.shieldUp) c(0xFFB8C0C8) else c(0xFF6A727A), if (s.shieldUp) c(0xFFD0D8E0) else c(0xFF6A727A)); r.cube(0f, -0.03f, 0f, 0.03f, 0.02f, 0.03f, c(0xFF4A4A4A)); r.pop() }
         // the head
         r.push(); r.translate(0f, 0.53f, 0.01f); r.scale(1.12f)
         r.ball(0f, 0f, 0f, 0.175f, 0.15f, 0.16f, FUR, 8, 5)
@@ -734,7 +738,7 @@ object ShrineWorld {
 
     // =============================================================== creatures
 
-    private fun foe(r: Raster3D, s: ShrineState, f: Body3) {
+    internal fun foe(r: Raster3D, s: ShrineState, f: Body3) {
         val x = f.x; val z = f.y
         r.flashWhite = f.flash > 0f && ((f.flash * 30f).toInt() % 2 == 0)
         if (f.slow > 0f) { r.tintR = 0.75f; r.tintG = 0.9f; r.tintB = 1.25f; val pm = r.mode; r.mode = 2; r.disc(x, 0.02f, z, if (f.big) 1.1f else 0.45f, if (f.big) 0.9f else 0.36f, c(0xFF1A3040), 12, c(0xFF000000)); r.mode = pm }
@@ -1062,7 +1066,7 @@ object ShrineWorld {
     }
 
     /** The goose. It knows what it did. */
-    private fun goose(r: Raster3D, x: Float, z: Float, t: Float, flip: Float, peck: Float) {
+    internal fun goose(r: Raster3D, x: Float, z: Float, t: Float, flip: Float, peck: Float) {
         shadow(r, x, z, 0.3f, 0.22f)
         r.push(); r.translate(x, 0f, z); r.rotY(if (flip >= 0f) PI.toFloat() / 2 else -PI.toFloat() / 2); r.scale(CHAR)
         val step = sin(t * 9f) * 0.3f
